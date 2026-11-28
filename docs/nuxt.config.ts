@@ -16,6 +16,10 @@ export default defineNuxtConfig({
     // The landing page highlights its code samples while rendering. That needs the highlight route.
     highlight: { noApiRoute: false },
   },
+  nitro: {
+    // Workers Builds MUST NOT pick the Cloudflare preset. It writes a Wrangler config for a server bundle that `nuxt generate` does not keep.
+    preset: "static",
+  },
   fonts: {
     // Nuxt Fonts only loads the first family of a font stack.
     // Inter Tight stands in for headings until the Nimbus Sans files are in `public/fonts`.
