@@ -197,7 +197,7 @@ describe("scaffold", () => {
           }
   });
 
-  it("approves the dependency builds the layers need, for pnpm", async () => {
+  it("approves the dependency builds the layers need, for pnpm and npm", async () => {
     const dir = project();
     const choices = {
       name: "a",
@@ -215,6 +215,11 @@ describe("scaffold", () => {
     const npm = project();
     await scaffold(templates, npm, { ...choices, pm: "npm" });
     expect(existsSync(join(npm, "pnpm-workspace.yaml"))).toBe(false);
+    expect(JSON.parse(read(npm, "package.json")).allowScripts).toEqual({
+      esbuild: true,
+      workerd: true,
+    });
+    expect(JSON.parse(read(dir, "package.json")).allowScripts).toBeUndefined();
   });
 
   it("writes the sign-in methods and adds the passkey package", async () => {

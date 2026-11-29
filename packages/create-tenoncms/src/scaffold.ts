@@ -59,7 +59,7 @@ export type Choices = {
   email?: string;
   /** The sign-in methods. Default: password only. */
   auth?: AuthMethod[];
-  /** With `pnpm`, the layers' `builds` are approved in `pnpm-workspace.yaml`. */
+  /** The layers' `builds` are approved in `pnpm-workspace.yaml` for `pnpm`, and in `allowScripts` of `package.json` for `npm`. */
   pm?: string;
   /** The version `latest` of `tenoncms` becomes, without a range. `undefined` keeps `latest`. */
   tenonVersion?: string;
@@ -164,6 +164,8 @@ export async function scaffold(root: string, dir: string, choices: Choices) {
   );
 
   pkg.name = choices.name;
+  if (choices.pm === "npm" && builds.length)
+    pkg.allowScripts = Object.fromEntries(builds.map((name) => [name, true]));
   if (pkg.dependencies?.tenoncms === "latest" && choices.tenonVersion)
     pkg.dependencies.tenoncms = `^${choices.tenonVersion}`;
   await writeFile(join(dir, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);

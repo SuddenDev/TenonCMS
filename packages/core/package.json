@@ -252,8 +252,8 @@
     "prepublishOnly": "test -f dist/index.mjs || (echo \"Run pnpm build:packages in the repository root first.\" && exit 1)"
   },
   "dependencies": {
-    "@better-auth/api-key": "1.7.14",
-    "@clack/prompts": "1.8.1",
+    "@better-auth/api-key": "^1.7.14",
+    "@clack/prompts": "^1.8.1",
     "@tiptap/core": "^3.32.0",
     "@tiptap/extension-highlight": "^3.32.0",
     "@tiptap/extension-image": "^3.32.0",
@@ -267,7 +267,7 @@
     "@tiptap/starter-kit": "^3.32.0",
     "@tiptap/static-renderer": "^3.32.0",
     "aws4fetch": "^1.0.20",
-    "better-auth": "^1.7.12",
+    "better-auth": "^1.7.14",
     "client-zip": "^2.5.1",
     "consola": "^3.4.2",
     "croner": "^11.0.0",
@@ -278,7 +278,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@better-auth/passkey": "1.7.14",
+    "@better-auth/passkey": "^1.7.14",
     "@cloudflare/vitest-plugin": "^1.4.9",
     "@cloudflare/workers-types": "^5.20261028.1",
     "@electric-sql/pglite": "^0.5.13",
@@ -308,7 +308,7 @@
     "vue": "^3.5.44"
   },
   "peerDependencies": {
-    "@better-auth/passkey": ">=1.7",
+    "@better-auth/passkey": "^1.7.14",
     "@electric-sql/pglite": ">=0.3",
     "@libsql/client": ">=0.15",
     "@nuxt/kit": ">=3",
