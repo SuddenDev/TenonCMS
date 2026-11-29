@@ -17,7 +17,12 @@
   "templates": {
     "minimal": {
       "label": "Minimal",
-      "hint": "one collection and two pages",
+      "hint": "one static page, no collections",
+      "frameworks": ["astro", "nuxt", "tanstack", "standalone"]
+    },
+    "blog": {
+      "label": "Blog",
+      "hint": "a posts collection and two pages",
       "frameworks": ["astro", "nuxt", "tanstack", "standalone"]
     },
     "website": {

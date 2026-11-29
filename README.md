@@ -31,7 +31,7 @@ Needs Node 24 or newer.
 npm create tenoncms@latest
 ```
 
-Follow the wizard, select your preferred framework, database, media storage and starter template: `minimal`, or `website` for pages built from blocks with sample content.
+Follow the wizard, select your preferred framework, database, media storage and starter template: `minimal` for one static page, `blog` for a posts collection, or `website` for pages built from blocks with sample content.
 
 ```sh
 cd my-site

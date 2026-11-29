@@ -1,24 +1,22 @@
 <script setup lang="ts">
-// The site title from Settings in the admin.
+// The site title from Settings in the admin. The rest of the page is static.
 const { data: general } = await useTenon().getGlobal("general");
+const title = computed(() => general.value?.title);
+useHead({ title: () => title.value || "Welcome to Tenon" });
 </script>
 
 <template>
-  <header class="wrap header">
-    <NuxtLink class="brand" to="/">{{ general?.title || "Home" }}</NuxtLink>
-    <div class="header-end">
-      <a href="/admin">Admin ↗</a>
-      <ThemeSwitch />
+  <main class="wrap hero">
+    <code class="chip">{{ title || "Untitled site" }}</code>
+    <h1>Welcome to Tenon</h1>
+    <p class="intro">
+      A blank start: one static page and no collections. The name above is the site title. Change it
+      under Settings in the admin and reload.
+    </p>
+    <div class="actions">
+      <a class="button" href="/admin">Open the admin</a>
+      <a href="https://tenoncms.com/docs">Read the docs</a>
     </div>
-  </header>
-  <NuxtPage />
-  <footer class="wrap">
-    <div class="footer">
-      <span>Built with tenoncms</span>
-      <nav aria-label="Tenon">
-        <a href="https://tenoncms.com/docs">Docs</a>
-        <a href="https://github.com/SuddenDev/TenonCMS">GitHub</a>
-      </nav>
-    </div>
-  </footer>
+    <p class="hint">Edit <code class="chip">app/app.vue</code> and save to see this page change.</p>
+  </main>
 </template>

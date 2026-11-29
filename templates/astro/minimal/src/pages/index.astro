@@ -1,20 +1,24 @@
 ---
-import { edit } from "tenoncms/preview";
-import Layout from "../layouts/Layout.astro";
+import "@fontsource-variable/geist";
+import "../styles/site.css";
 
-// The newest posts come first.
-const posts = await Astro.locals.tenon.find("posts");
-const date = (value: string) =>
-  new Date(value).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
+// The site title from Settings in the admin. The rest of the page is static.
+const { title } = await Astro.locals.tenon.getGlobal("general");
 ---
 
-<Layout title="Welcome to Tenon">
-  <main class="wrap">
-    <section class="hero">
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title || "Welcome to Tenon"}</title>
+  </head>
+  <body>
+    <main class="wrap hero">
+      <code class="chip">{title || "Untitled site"}</code>
       <h1>Welcome to Tenon</h1>
       <p class="intro">
-        This page reads the posts collection. Add a post in the admin, reload, and the count below
-        goes up.
+        A blank start: one static page and no collections. The name above is the site title. Change
+        it under Settings in the admin and reload.
       </p>
       <div class="actions">
         <a class="button" href="/admin">
@@ -25,69 +29,6 @@ const date = (value: string) =>
       <p class="hint">
         Edit <code class="chip">src/pages/index.astro</code> and save to see this page change.
       </p>
-    </section>
-
-    <section class="section">
-      <div class="split">
-        <div class="stack">
-          <p class="count">{posts.length}</p>
-          <p class="label">
-            {posts.length === 1 ? "Post" : "Posts"} in the <code class="chip">posts</code>{" "}
-            collection
-          </p>
-          <p class="muted">
-            Read with <code>Astro.locals.tenon.find("posts")</code>
-          </p>
-        </div>
-        {posts.length > 0 ? (
-          <ul class="rows posts">
-            {posts.map((post) => (
-              <li>
-                <a href={`/posts/${post.slug}`}>
-                  <strong data-cms={edit("posts", post.id, "title")}>{post.title}</strong>
-                  <time class="date">{date(post.publishedAt ?? post.createdAt)}</time>
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div class="empty">
-            <p class="label">No posts yet.</p>
-            <p class="muted">Sign in, write the first one and reload this page.</p>
-            <a href="/admin">Write a post</a>
-          </div>
-        )}
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="split">
-        <div class="stack">
-          <h2>Make it yours</h2>
-          <p class="muted">Change these files. The page reloads on save.</p>
-        </div>
-        <ul class="rows">
-          <li>
-            <code class="chip">cms/collections/posts.ts</code>
-            <span>
-              The fields of a post: a title, an image and the text. Add one, and the admin shows it
-              after a reload.
-            </span>
-          </li>
-          <li>
-            <code class="chip">src/pages/index.astro</code>
-            <span>This page and how it reads the posts.</span>
-          </li>
-          <li>
-            <code class="chip">src/pages/posts/[slug].astro</code>
-            <span>The page of one post, with its image and text.</span>
-          </li>
-          <li>
-            <code class="chip">tenon.config.ts</code>
-            <span>The collections, the database, media and sign-in.</span>
-          </li>
-        </ul>
-      </div>
-    </section>
-  </main>
-</Layout>
+    </main>
+  </body>
+</html>
