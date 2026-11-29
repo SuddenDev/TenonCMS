@@ -14,6 +14,7 @@ everything: { type: 'richtext', allowed: RICHTEXT_FEATURES } // from "tenoncms/r
 - Features: `heading`, `bold`, `italic`, `underline`, `strike`, `subscript`, `superscript`, `code`, `codeBlock`, `bulletList`, `orderedList`, `taskList`, `blockquote`, `horizontalRule`, `textAlign`, `color`, `highlight`, `table`, `link`, `image`, and the keys that plugins register.
 - Paragraphs, text, line breaks and undo/redo are always on. List and table dependencies are automatic.
 - A rich text field cannot be used in `where` or as `unique`.
+- When an editor removes all content, the admin saves `null`, so `{post.summary && ...}` skips a cleared field.
 - Changed published content MUST fit the enabled features. Drafts only get structure and URL safety checks. Publishing runs the full check.
 - Saved formatting the field does not offer (a mark or an attribute, like a pasted color) is hidden in the editor, with a note, and removed on the next edit. The site still renders it until then.
 - Saved content of a type the field does not offer, like a table, stays read-only in the editor, with its JSON intact, because removing it would lose content. Unrelated writes still pass it through.

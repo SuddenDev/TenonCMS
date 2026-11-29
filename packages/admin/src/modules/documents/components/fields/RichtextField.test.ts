@@ -110,3 +110,15 @@ it("hides saved formatting the field does not offer and stays editable", async (
   expect(root.querySelector('[role="status"]')?.textContent).toContain("textStyle");
   expect(value.value).toEqual(colored);
 });
+
+it("writes null when the text is gone and keeps the empty block the cursor is in", async () => {
+  const value = await render(document);
+  const editor = (root.querySelector(".ProseMirror") as any).editor;
+
+  editor.chain().setNode("heading", { level: 2 }).setTextSelection({ from: 1, to: 6 }).run();
+  editor.commands.deleteSelection();
+  await nextTick();
+
+  expect(value.value).toBeNull();
+  expect(editor.getJSON().content[0].type).toBe("heading");
+});
