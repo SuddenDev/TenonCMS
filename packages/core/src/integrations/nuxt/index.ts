@@ -17,6 +17,7 @@ import { loadEnv } from "vite";
 import { API_BASE } from "../../client/index.ts";
 import { clientModules } from "../admin/client-refs/client-modules.ts";
 import { clientReferences } from "../admin/client-refs/client-references.ts";
+import { bytesImports } from "../bytes-imports.ts";
 import type { AdapterOptions } from "../admin/types.ts";
 import { configResolver, readAdminPath } from "../admin/read-admin-path.ts";
 import { setupAdmin } from "./lib/setup-admin.ts";
@@ -122,6 +123,7 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
         clientModules({ root: nuxt.options.rootDir, server: true }) as NonNullable<
           typeof config.rollupConfig.plugins
         >[number],
+        bytesImports() as NonNullable<typeof config.rollupConfig.plugins>[number],
         ...(config.rollupConfig.plugins ?? []),
       ];
       config.externals ??= {};

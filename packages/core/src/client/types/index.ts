@@ -1,5 +1,6 @@
 export type {
   BlockOf,
+  BlockProps,
   Collections,
   DocumentOf,
   GlobalOf,

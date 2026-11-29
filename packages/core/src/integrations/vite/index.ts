@@ -4,6 +4,7 @@ import { loadEnv, type Plugin, type ViteDevServer } from "vite";
 import { adminChunk, adminInput } from "../admin/build.ts";
 import { clientModules } from "../admin/client-refs/client-modules.ts";
 import { clientReferences } from "../admin/client-refs/client-references.ts";
+import { bytesImports } from "../bytes-imports.ts";
 import { faviconDefine } from "../admin/favicon.ts";
 import { adminHtml } from "../admin/html.ts";
 import { configResolver, readAdminPath } from "../admin/read-admin-path.ts";
@@ -107,6 +108,7 @@ export function tenonAdmin({
     developmentAuth(),
     clientModules(),
     clientReferences(configEntry),
+    bytesImports(),
     {
       name: "tenoncms:admin",
       nitro: nitroModule(configEntry, jobs),

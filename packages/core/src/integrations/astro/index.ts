@@ -4,6 +4,7 @@ import { loadEnv } from "vite";
 import { API_BASE } from "../../client/index.ts";
 import { clientModules } from "../admin/client-refs/client-modules.ts";
 import { clientReferences } from "../admin/client-refs/client-references.ts";
+import { bytesImports } from "../bytes-imports.ts";
 import { faviconDefine } from "../admin/favicon.ts";
 import type { AdapterOptions } from "../admin/types.ts";
 import { configResolver, readAdminPath } from "../admin/read-admin-path.ts";
@@ -107,7 +108,12 @@ export default function tenonCms({
 
         updateConfig({
           vite: {
-            plugins: [developmentAuth(devHost), clientModules(), clientReferences(entry)],
+            plugins: [
+              developmentAuth(devHost),
+              clientModules(),
+              clientReferences(entry),
+              bytesImports(),
+            ],
             resolve: { alias: { "#tenon/config": entryPath } },
             define: {
               ...admin.define,
@@ -164,12 +170,16 @@ export {}
 `;
 }
 
-// Types the `#tenon/config` alias.
-// No `export {}`: the declaration MUST stay ambient to declare the alias.
+// Types the `#tenon/config` alias and `?bytes` imports, as `tenoncms/register` does for other hosts.
+// No `export {}`: the declarations MUST stay ambient.
 function configTypes(module: string) {
   return `declare module '#tenon/config' {
   const cms: typeof import(${module}).default
   export default cms
+}
+declare module '*?bytes' {
+  const bytes: Uint8Array<ArrayBuffer>
+  export default bytes
 }
 `;
 }

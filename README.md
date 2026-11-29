@@ -69,12 +69,18 @@ https://github.com/user-attachments/assets/cb3e7e26-48cb-42e9-829d-0b81afeff1c9
 
 ### Create a project
 
-Run the wizard and pick your framework, database and media storage:
+Run the wizard and pick your framework, database, media storage and starter:
 
 ```sh
 # or pnpm, yarn or bun
 npm create tenoncms@latest
 ```
+
+The wizard offers three starters:
+
+- `minimal`: one static page and no collections.
+- `blog`: a **Posts** collection, a post list and a post page.
+- `website`: pages built from blocks, a menu and sample content. Not for standalone.
 
 Start the dev server:
 
@@ -85,7 +91,7 @@ npm run dev
 
 Open the URL the dev server prints and add `/admin`. Create your account. The first account is the admin. After that, sign-up closes and admins invite everyone else.
 
-The starter comes with a **Posts** collection. Create a post and select **Publish**. Your home page now lists it.
+With the `blog` starter, create a post and select **Publish**. Your home page now lists it.
 
 To add Tenon to an app you already have, see [Add to an existing site][existing-site].
 

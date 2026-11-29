@@ -12,6 +12,7 @@ Each of these cost a debugging round. Check here when something behaves strangel
 - libsql loads its native binary (`@libsql/<platform>`) with a dynamic require, on import of the Node entry. The dialect imports it only for file URLs; remote URLs use `@libsql/client/web`.
   - If Vite bundles core, the binding breaks. That is why the Astro adapter and `tenonAdmin()` set core external in builds. Dev does not bundle, so core stays internal there.
   - Nitro 2 (Nuxt) does not trace the binary, so the Nuxt module adds it by hand. Nitro 3 (TanStack Start) traces it on its own.
+- In Nuxt, only Nitro bundles `tenon.config.ts`, so a Vite plugin never sees its imports. A plugin for those imports (`?bytes`, `.client` modules) MUST go into Nitro's `rollupConfig.plugins`.
 - `tsdown` `copy` with a directory `from` nests that directory under `to`. Use the parent as `to`.
 - Build on the OS and CPU you deploy to. libsql ships one binary per platform.
 - esbuild (wrangler) reads the nearest `tsconfig.json` of each file. In this repo that applies core's `paths` to `packages/core/dist`, so `tenoncms/media/default` resolves to `src/` and pulls in IPX and sharp. Pass `--tsconfig tsconfig.json` to wrangler. Published installs ship no tsconfig and are not affected. Vite builds (the Astro adapter on Cloudflare) do not read `paths`.
@@ -77,6 +78,7 @@ Each of these cost a debugging round. Check here when something behaves strangel
 - `defineCms()` infers literal locales through a `const` type parameter. The locale type is `never` without `localization` and `string` for an untyped instance. Check both builds after changing read options or locale metadata.
 - A callback on a read result (`docs.map((doc) => …)`, `filter`) makes TypeScript instantiate the read type again. With `Simplify` around `Resolve`, a collection with a group, array or blocks field hits TS2589 there. Only the types that wrap `Resolve` simplify. Type tests MUST include such a callback, because property access alone does not trigger it.
 - `Extract<X, Fields>` on a nested level of a type that follows shared blocks overflows the stack in `tsc`: it makes TypeScript check the endless type against `Fields`. Use `Replace` inside, and `Extract` only at the top.
+- A shared block MAY contain itself, so a type that walks the block definitions never ends on its own. `BlockOf<"name">` stops six levels down: it does not find a block nested deeper by its name.
 - `@ts-expect-error` covers the next line only. When the formatter wraps a call, the directive MUST sit directly above the line with the invalid value.
 
 ## Server, data and HTTP

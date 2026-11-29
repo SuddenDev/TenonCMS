@@ -1,28 +1,34 @@
 ---
-import { edit } from "tenoncms/preview";
+import "@fontsource-variable/geist";
+import "../styles/site.css";
 
-const posts = await Astro.locals.tenon.find("posts");
+// The site title from Settings in the admin. The rest of the page is static.
+const { title } = await Astro.locals.tenon.getGlobal("general");
 ---
 
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>My site</title>
+    <title>{title || "Welcome to Tenon"}</title>
   </head>
   <body>
-    <h1>Posts</h1>
-    <ul>
-      {posts.map((post) => (
-        <li>
-          <a href={`/posts/${post.slug}`} data-cms={edit("posts", post.id, "title")}>
-            {post.title}
-          </a>
-        </li>
-      ))}
-    </ul>
-    <p>
-      <a href="/admin">Admin</a>
-    </p>
+    <main class="wrap hero">
+      <code class="chip">{title || "Untitled site"}</code>
+      <h1>Welcome to Tenon</h1>
+      <p class="intro">
+        A blank start: one static page and no collections. The name above is the site title. Change
+        it under Settings in the admin and reload.
+      </p>
+      <div class="actions">
+        <a class="button" href="/admin">
+          Open the admin
+        </a>
+        <a href="https://tenoncms.com/docs">Read the docs</a>
+      </div>
+      <p class="hint">
+        Edit <code class="chip">src/pages/index.astro</code> and save to see this page change.
+      </p>
+    </main>
   </body>
 </html>

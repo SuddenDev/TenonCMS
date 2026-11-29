@@ -32,6 +32,23 @@ Every project gets `secret: $TENON_SECRET` (`SECRET_PART`) and `site: { url: $TE
 
 Astro and Nuxt read `admin.path` from `tenon.config.ts`, and standalone's `server.ts` reads `cms.adminPath`. The TanStack route file (`src/routes/admin.$.ts`) MUST match `admin.path`.
 
+## README
+
+Each starter has a `README.md`. The scaffolder replaces its `<!-- @tenon-setup -->` with the site name, the stack, the variables to set and how to start (`readmeSetup()` in `packages/create-tenoncms/src/next-steps.ts`). The CLI prints the same notes from `setupNotes()`. The rest of the README belongs to the starter: the files to change first and the next steps. A starter's README MUST name its own files, so each framework has its own.
+
+## minimal, blog and website
+
+`minimal`, `blog` and `website` (Astro, Nuxt and TanStack Start) share one look: a `site.css` with `light-dark()` colors. `blog` and `website` add a `ThemeSwitch` in the header. Each starter's `site.css` and `ThemeSwitch` are the same file in all three frameworks, so change them together. Standalone has no site: its `minimal` is the admin alone, and its `blog` adds the collection.
+
+`minimal` is one static page and an empty `tenon.config.ts`. It reads only the site title from the `general` global. Its `site.css` keeps the classes of that page; the system setting picks light or dark.
+
+The `website` starter is the same site in each framework. Its `cms/blocks.ts`, `cms/seed.ts`, `tenon.config.ts` and `site.css` differ only in the paths and component names they mention. A change to one MUST go to all three.
+
+- The seed passes `cms.site.name` through `siteName()`, a function with a return type. Reading `cms` inside `defineCms()` directly makes TypeScript lose the config's types.
+- The seed image is `cms/seed.webp`, imported with `?bytes`. The adapters inline it in the server bundle, so it uploads on every host, Workers included. Its caption credits the photo on Unsplash.
+- The theme switch sets `data-theme` on `<html>` and keeps it in `localStorage`. A script in the head sets it before the first paint, so React (`suppressHydrationWarning`) and Vue find it already there.
+- One catch-all route renders every page by `path`; `/` is the page with the slug `index`. The hero's links are plain `<a>` elements, because a link such as `/admin` is no route of the app.
+
 ## Checks
 
 A new template MUST work with each database and storage of its targets. Locally run `pnpm tarball`, then `pnpm smoke:templates <framework> <target> [database] [storage] [template] [auth]`, where `auth` is the `--auth` list. CI runs the jobs of `scripts/template-matrix.mjs`; each framework runs once with `passkey,magic-link` and no password.

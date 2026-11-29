@@ -8,6 +8,7 @@ const vercel = { config: { images: { sizes: [320, 640, 1024, 1536, 1920], domain
 export default defineConfig({
   plugins: [
     nitro({ vercel }),
+    // Builds the admin page that server.ts serves.
     // Vercel Hobby allows one cron job a day, so the every-minute job clock is off. Call the clock route instead:
     // https://tenoncms.com/docs/core/operations/jobs/clock#the-clock-route
     tenonAdmin({ jobs: false }),

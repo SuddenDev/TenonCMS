@@ -3,3 +3,9 @@ declare module "#tenon/admin-html" {
   const html: string;
   export default html;
 }
+
+declare module "*?bytes" {
+  /** The file's bytes, inlined in the server bundle by `bytesImports()`. */
+  const bytes: Uint8Array<ArrayBuffer>;
+  export default bytes;
+}

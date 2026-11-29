@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import type { BlockOf } from "../client/index.ts";
+import type { BlockOf, BlockProps, DocumentOf } from "../client/index.ts";
 import { type Block, ConflictError, defineCms, defineCollection } from "../index.ts";
 import { admin, setup, testDatabase } from "./setup.ts";
 
@@ -89,6 +89,22 @@ describe("shared blocks", () => {
     }
     const note = page.content![2];
     if (note.blockType === "note") expectTypeOf(note.body).toEqualTypeOf<string>();
+  });
+
+  it("type a block by its name, from any blocks field", () => {
+    type Cms = ReturnType<typeof make>;
+    type Content = DocumentOf<"pages", {}, Cms>["content"];
+
+    expectTypeOf<BlockOf<"hero", never, Cms>>().toEqualTypeOf<BlockOf<Content, "hero">>();
+    expectTypeOf<BlockOf<"note", never, Cms>["body"]>().toEqualTypeOf<string>();
+    expectTypeOf<BlockOf<"text", never, Cms>["body"]>().toEqualTypeOf<string>();
+    expectTypeOf<BlockProps<"hero", Cms>["block"]["heading"]>().toEqualTypeOf<
+      BlockOf<Content, "hero">["heading"]
+    >();
+    // @ts-expect-error: no blocks field has a block with this name.
+    expectTypeOf<BlockOf<"nope", never, Cms>>();
+    // Without a registered CMS, any name gives a loose item.
+    expectTypeOf<BlockOf<"hero">["blockType"]>().toEqualTypeOf<"hero">();
   });
 
   it("type items in the client and are sent by name in /schema", async () => {

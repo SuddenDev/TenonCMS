@@ -32,8 +32,22 @@ export type Part = {
 
 /** Every project has one. It comes first. */
 export const SECRET_PART: Part = {
-  files: { "tenon.config.ts": { options: ["secret: $TENON_SECRET,"] } },
-  env: [{ name: "TENON_SECRET", example: "change-me-to-at-least-32-random-chars-please", min: 32 }],
+  files: {
+    "tenon.config.ts": {
+      options: [
+        "// Signs sessions and tokens. It MUST stay secret, so it comes from the environment.",
+        "secret: $TENON_SECRET,",
+      ],
+    },
+  },
+  env: [
+    {
+      name: "TENON_SECRET",
+      comment: "Signs sessions and tokens. At least 32 characters.",
+      example: "change-me-to-at-least-32-random-chars-please",
+      min: 32,
+    },
+  ],
 };
 
 /** The `site` block: the name, and the public origin from `TENON_SITE_URL`, which development leaves unset. */
@@ -41,14 +55,17 @@ export function sitePart(name: string): Part {
   return {
     files: {
       "tenon.config.ts": {
-        options: [`site: { url: $TENON_SITE_URL, name: ${JSON.stringify(name)} },`],
+        options: [
+          "// The public origin, detected in development, and the name the admin shows.",
+          "// Visitors see the site title from Settings in the admin.",
+          `site: { url: $TENON_SITE_URL, name: ${JSON.stringify(name)} },`,
+        ],
       },
     },
     env: [
       {
         name: "TENON_SITE_URL",
-        comment:
-          "Public site origin. Set in production; development detects the origin automatically",
+        comment: "The public origin of the site. Set it in production; development detects it.",
         optional: true,
         url: true,
       },
@@ -68,7 +85,7 @@ const AUTH_PLUGINS: Record<Exclude<AuthMethod, "password">, { plugin: string; fr
 const CMS_URL: EnvVar = {
   name: "TENON_CMS_URL",
   comment:
-    "The CMS origin, when the site runs on another one. Set it with TENON_SITE_URL, else sign-in uses the site's origin",
+    "The CMS origin, when the site runs on another one. Set it with TENON_SITE_URL, else sign-in uses the site's origin.",
   optional: true,
   url: true,
 };

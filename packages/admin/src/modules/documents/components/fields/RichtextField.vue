@@ -128,7 +128,10 @@ onMounted(async () => {
       },
       onUpdate: ({ editor: e }) => {
         hidden.value = [];
-        model.value = storedRichtext(e.getJSON() as RichtextDocument) as RichtextDocument;
+        // A cleared field saves null, like a cleared text input, so templates can skip it.
+        model.value = e.isEmpty
+          ? null
+          : (storedRichtext(e.getJSON() as RichtextDocument) as RichtextDocument);
         refreshReferences();
       },
       onContentError: ({ error }) => {
@@ -154,7 +157,7 @@ watch(
   model,
   (value) => {
     const e = editor.value;
-    if (!e) return;
+    if (!e || (value == null && e.isEmpty)) return;
 
     const next = pruneRichtext(value ?? empty, editorSchema);
     if (
