@@ -68,6 +68,8 @@ A page that is not written yet holds its headlines and a few bullets on what bel
 
 Without `NUXT_SITE_URL`, the sitemap and the OG images point to `localhost`.
 
+[`public/_redirects`](public/_redirects) sends `/docs` to the first page. Cloudflare serves it as an HTTP redirect, so it only works on the deployed site and in `wrangler dev`, not in `nuxt dev`.
+
 ## Docus skill
 
 ```sh
