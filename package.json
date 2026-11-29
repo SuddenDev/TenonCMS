@@ -1,6 +1,6 @@
 {
   "name": "tenoncms-monorepo",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "private": true,
   "license": "MIT",
   "author": {
@@ -32,7 +32,8 @@
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "smoke:templates": "node scripts/smoke-template.mjs",
-    "release": "bumpp -r"
+    "release": "bumpp -r",
+    "release:notes": "npx -y changelogithub@15.0.5 --dry"
   },
   "devDependencies": {
     "bumpp": "^12.3.0",
