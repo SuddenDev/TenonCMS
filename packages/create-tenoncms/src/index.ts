@@ -6,6 +6,7 @@ import { basename, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import * as p from "@clack/prompts";
 import { fetchTemplates, readIndex, scaffold, toPackageName } from "./scaffold.ts";
+import { devCommands, firstUserNote, setupNotes } from "./next-steps.ts";
 import { type AuthMethod, requireAuthMethods } from "./stack.ts";
 
 const SOURCE = "gh:SuddenDev/TenonCMS/templates";
@@ -17,17 +18,6 @@ const AUTH_OPTIONS: { value: AuthMethod; label: string; hint?: string }[] = [
   { value: "email-otp", label: "Email code", hint: "a one-time code by email" },
 ];
 type PackageManager = (typeof PACKAGE_MANAGERS)[number];
-const BUCKET_CORS =
-  "Its CORS MUST allow PUT from the site and expose ETag: https://github.com/SuddenDev/TenonCMS/blob/main/docs/guide/media.md#s3-and-r2";
-/** The variable with the URL of each hosted image provider. */
-const IMAGE_URLS: Record<string, string> = {
-  imgix: "IMGIX_URL",
-  cloudinary: "CLOUDINARY_BASE_URL",
-  imagekit: "IMAGEKIT_URL",
-  bunny: "BUNNY_URL",
-  imgproxy: "IMGPROXY_URL",
-  thumbor: "THUMBOR_URL",
-};
 
 const HELP = `Usage: npm create tenoncms [dir] [options]
 
@@ -135,14 +125,7 @@ async function main() {
     index.frameworks[framework]!.targets.includes(key),
   );
   const target = await choose(targets, flags.target, "Where will it run?", ask);
-  const {
-    databases,
-    storages,
-    images: providers,
-    emails,
-    envFile = ".env",
-  } = index.targets[target]!;
-  const env = index.frameworks[framework]!.runtimeConfig ? "NUXT_" : "";
+  const { databases, storages, images: providers, emails } = index.targets[target]!;
   // The target's order: its first database and storage are the defaults.
   const database = await choose(
     Object.fromEntries(databases.map((id) => [id, index.databases[id]!])),
@@ -199,7 +182,7 @@ async function main() {
     (ask ? await answer(p.confirm({ message: "Initialize a git repository?" })) : true);
 
   spin.start("Creating the project");
-  await scaffold(root, dir, {
+  const choices = {
     name: toPackageName(basename(dir)),
     siteName,
     framework,
@@ -212,54 +195,18 @@ async function main() {
     auth,
     pm,
     tenonVersion: await latestTenon(),
-  });
+  };
+  await scaffold(root, dir, choices);
   spin.stop(`Created ${relative(process.cwd(), dir) || "."}`);
 
   if (install) run(pm, ["install"], dir, `${pm} install`);
   if (git) initGit(dir);
 
   const cd = relative(process.cwd(), dir);
-  const steps = [
-    cd && `cd ${cd}`,
-    !install && `${pm} install`,
-    target === "cloudflare" && `${pm} run types`,
-    `${pm} run dev`,
-  ].filter(Boolean);
-  p.note(steps.join("\n"), "Next steps");
-  if (database === "postgres")
-    p.log.info(`Set ${env}DATABASE_URL in ${envFile} to your Postgres database.`);
-  if (storage === "s3")
-    p.log.info(
-      `Set the bucket in ${envFile}: ${env}S3_BUCKET and the ${env}AWS_* keys. ${BUCKET_CORS}`,
-    );
-  if (storage === "r2" && target !== "cloudflare")
-    p.log.info(
-      `Set the bucket in ${envFile}: ${env}CLOUDFLARE_ACCOUNT_ID, ${env}R2_BUCKET and the ${env}R2_* keys. ${BUCKET_CORS}`,
-    );
-  if (target === "vercel")
-    p.log.info(
-      `On Vercel, set the variables of ${envFile} in the project settings.${database === "libsql" ? ` ${env}DATABASE_URL MUST be a Turso URL there.` : ""}`,
-    );
-  if (IMAGE_URLS[images]) p.log.info(`Set ${env}${IMAGE_URLS[images]} in ${envFile}.`);
-  if (images === "vercel")
-    p.log.info(
-      "Vercel Image Optimization needs `images` in the Vercel config: https://github.com/SuddenDev/TenonCMS/blob/main/docs/guide/media.md#vercel",
-    );
-  if (email === "smtp")
-    p.log.info(`Set the SMTP server and sender in ${envFile}: ${env}SMTP_* and ${env}EMAIL_FROM.`);
-  else if (email === "cloudflare")
-    p.log.info(
-      `Set ${target === "cloudflare" ? "" : `${env}CLOUDFLARE_ACCOUNT_ID, ${env}CLOUDFLARE_EMAIL_API_TOKEN and `}${env}EMAIL_FROM in ${envFile}. The sender's domain MUST be onboarded to Cloudflare Email Service: https://github.com/SuddenDev/TenonCMS/blob/main/docs/guide/email.md#cloudflare-email-service`,
-    );
-  else if (auth.includes("magic-link") || auth.includes("email-otp"))
-    p.log.info(
-      "Magic links and email codes need `email` in tenon.config.ts: https://github.com/SuddenDev/TenonCMS/blob/main/docs/guide/email.md. Until then, `npx tenon users recover <email>` prints a sign-in link.",
-    );
-  p.outro(
-    auth.includes("password")
-      ? "Open /admin to create the first admin user."
-      : "Open /admin to create the first admin user. It needs no password. `npx tenon users create` works too.",
-  );
+  const steps = [cd && `cd ${cd}`, !install && `${pm} install`, ...devCommands(pm, target)];
+  p.note(steps.filter(Boolean).join("\n"), "Next steps");
+  for (const note of setupNotes(choices, index)) p.log.info(note);
+  p.outro(firstUserNote(auth));
 }
 
 /** Empties or keeps a folder that has files, after asking. Without a terminal it MUST be empty. */

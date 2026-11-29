@@ -4,6 +4,7 @@ import { appendFile, cp, mkdtemp, readFile, readdir, writeFile } from "node:fs/p
 import { tmpdir } from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
 import { join, resolve } from "node:path";
+import { readmeSetup } from "./next-steps.ts";
 import {
   type AuthMethod,
   authPart,
@@ -104,8 +105,8 @@ export async function readIndex(root: string): Promise<TemplateIndex> {
  * Copies the layers into `dir`: the template, the shared target, the framework's target, then the database, the
  * storage, the image provider and the email adapter, then `_auth/<method>/` for each sign-in method that has one. A target MAY have its own version of a database, storage, image provider or email adapter in `_databases/`, `_storages/`, `_images/` or `_emails/`. Later files
  * overwrite earlier ones; `package.json` files are merged instead. Then fills the markers of the copied files with each
- * layer's `part.json`, names the package (and on Cloudflare the Worker and its bucket), pins `tenoncms`, and writes the env file with a new
- * `TENON_SECRET`.
+ * layer's `part.json`, names the package (and on Cloudflare the Worker and its bucket), pins `tenoncms`, fills the README's `<!-- @tenon-setup -->`, and writes
+ * the env file with a new `TENON_SECRET`.
  */
 export async function scaffold(root: string, dir: string, choices: Choices) {
   const index = await readIndex(root);
@@ -172,6 +173,15 @@ export async function scaffold(root: string, dir: string, choices: Choices) {
     await writeFile(
       wrangler,
       (await readFile(wrangler, "utf8")).replaceAll("tenon-site", toWorkerName(choices.name)),
+    );
+  const readme = join(dir, "README.md");
+  if (existsSync(readme))
+    await writeFile(
+      readme,
+      (await readFile(readme, "utf8")).replace(
+        "<!-- @tenon-setup -->",
+        readmeSetup(choices, index, siteName),
+      ),
     );
   await writeEnvFiles(dir);
 }

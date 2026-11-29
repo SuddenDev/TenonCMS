@@ -38,6 +38,36 @@ describe("scaffold", () => {
     );
   });
 
+  it("writes a README with the stack, the run steps and what to set up", async () => {
+    const dir = project();
+    await scaffold(templates, dir, {
+      name: "a",
+      siteName: "My Site",
+      framework: "nuxt",
+      template: "blog",
+      target: "vercel",
+      database: "postgres",
+      storage: "s3",
+      pm: "pnpm",
+    });
+    const readme = read(dir, "README.md");
+    expect(readme).toMatch(/^# My Site$/m);
+    expect(readme).toContain("Postgres");
+    expect(readme).toContain("`pnpm run dev`");
+    expect(readme).toContain("NUXT_DATABASE_URL");
+    expect(readme).toContain("cms/collections/posts.ts");
+    expect(readme).not.toContain("@tenon-");
+  });
+
+  it("gives every starter a README with the setup marker", async () => {
+    const index = await readIndex(templates);
+    for (const [template, { frameworks }] of Object.entries(index.templates))
+      for (const framework of frameworks)
+        expect(read(join(templates, framework, template), "README.md")).toContain(
+          "<!-- @tenon-setup -->",
+        );
+  });
+
   it("layers the template, the shared target and the framework's target", async () => {
     const dir = project();
     await scaffold(templates, dir, {

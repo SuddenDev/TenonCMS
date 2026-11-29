@@ -32,6 +32,10 @@ Every project gets `secret: $TENON_SECRET` (`SECRET_PART`) and `site: { url: $TE
 
 Astro and Nuxt read `admin.path` from `tenon.config.ts`, and standalone's `server.ts` reads `cms.adminPath`. The TanStack route file (`src/routes/admin.$.ts`) MUST match `admin.path`.
 
+## README
+
+Each starter has a `README.md`. The scaffolder replaces its `<!-- @tenon-setup -->` with the site name, the stack, the variables to set and how to start (`readmeSetup()` in `packages/create-tenoncms/src/next-steps.ts`). The CLI prints the same notes from `setupNotes()`. The rest of the README belongs to the starter: the files to change first and the next steps. A starter's README MUST name its own files, so each framework has its own.
+
 ## minimal, blog and website
 
 `minimal`, `blog` and `website` (Astro, Nuxt and TanStack Start) share one look: a `site.css` with `light-dark()` colors. `blog` and `website` add a `ThemeSwitch` in the header. Each starter's `site.css` and `ThemeSwitch` are the same file in all three frameworks, so change them together. Standalone has no site: its `minimal` is the admin alone, and its `blog` adds the collection.
