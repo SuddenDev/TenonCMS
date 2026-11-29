@@ -122,6 +122,7 @@ export async function loadConfig(config = "tenon.config.ts"): Promise<LocalCms> 
   const path = resolve(config);
   const { loadEnv, runnerImport } = await import("vite");
   const { clientModules } = await import("../integrations/vite/index.ts");
+  const { bytesImports } = await import("../integrations/bytes-imports.ts");
   for (const [key, value] of Object.entries(loadEnv("production", process.cwd(), "")))
     process.env[key] ??= value;
   const runtimeConfig = await loadNuxtRuntimeConfig(process.cwd());
@@ -131,7 +132,7 @@ export async function loadConfig(config = "tenon.config.ts"): Promise<LocalCms> 
     const defaults = await astroEnvDefaults((id) => runnerImport(id, inline));
     const { module } = await runnerImport<{ default?: LocalCms }>(path, {
       ...inline,
-      plugins: [clientModules({ server: true }), astroEnv(defaults)],
+      plugins: [clientModules({ server: true }), bytesImports(), astroEnv(defaults)],
     });
     if (!module.default?.export) throw new Error(`${path} has no default export of defineCms()`);
     return module.default;

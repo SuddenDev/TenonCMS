@@ -27,7 +27,8 @@ export type LifecycleHooks = {
    * the first time the plugin starts on a database. All seeds of one start run in one transaction with their markers,
    * so a failed seed leaves nothing and runs again on the next start. Media files are not part of the transaction.
    * @example
-   * seed: async ({ cms }) => { await cms.import(await openAsBlob("seed/tenon.zip")) }
+   * import archive from "./seed/tenon.zip?bytes"
+   * seed: async ({ cms }) => { await cms.import(new Blob([archive])) }
    */
   seed?: (ctx: { cms: LocalApi }) => unknown;
   /** Runs on every start, after `seed` and before the first request. Serverless hosts start often: keep it cheap. */

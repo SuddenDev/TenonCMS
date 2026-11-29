@@ -16,12 +16,12 @@ Nothing runs at import time. Every query waits until the steps are done. A failu
 Fills a new database, for example with sample content:
 
 ```ts
-import { openAsBlob } from "node:fs";
+import archive from "./seed/content.zip?bytes";
 
 export default defineCms({
   // ...
   seed: async ({ cms }) => {
-    await cms.import(await openAsBlob("seed/content.zip"));
+    await cms.import(new Blob([archive]));
     await cms.create("posts", { title: "Welcome" });
   },
 });
@@ -32,6 +32,7 @@ export default defineCms({
 - A plugin's seed runs the first time the plugin starts on a database, also on one with content. Use it to install defaults. A plugin that is removed and added again does not seed again.
 - All seeds of one start run in one transaction, together with their records. If one throws, nothing is kept, and all of them run again on the next start. Media files that a seed uploads stay in storage.
 - Use the `cms` the seed gets. Inside the transaction, any other instance waits forever on a single-connection database.
+- A `?bytes` import gives a file as a `Uint8Array`. The adapters and the `tenon` CLI inline the file in the server bundle, so the seed needs no file system and runs on every host, Cloudflare included. Upload an image the same way: `cms.media.upload(photo, { filename: "photo.webp", mimeType: "image/webp" })`. The types come with `tenoncms/register`, and Astro adds them itself.
 
 Make a seed archive by building the content in the admin, then downloading it under **Manage → Backup**. See [Backup and restore](./backup.md).
 
