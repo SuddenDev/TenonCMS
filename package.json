@@ -32,8 +32,7 @@
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "smoke:templates": "node scripts/smoke-template.mjs",
-    "release": "bumpp -r",
-    "release:notes": "npx -y changelogithub@15.0.5 --dry"
+    "release": "bumpp -r"
   },
   "devDependencies": {
     "bumpp": "^12.3.0",
