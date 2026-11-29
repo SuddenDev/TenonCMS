@@ -46,6 +46,7 @@ Docus registers the Nuxt UI prose components. A page uses them where they help, 
 | A hint, a limit, a data-loss risk | `::note`, `::tip`, `::warning`, `::caution` |
 | Links to the next pages           | `::card-group` with `::card`                |
 | Long optional detail              | `::accordion`, `::collapsible`              |
+| A screenshot in light and dark    | `:themed-image{light dark alt}`             |
 
 `sync` keeps the reader's framework and package manager across pages. It stores the position of the tab, not its label. So every `sync="framework"` group MUST have exactly three tabs, Astro, Nuxt and TanStack Start, in that order. Every `sync="pm"` group MUST have npm, pnpm, yarn and bun.
 
