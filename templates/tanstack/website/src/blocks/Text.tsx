@@ -1,5 +1,4 @@
-import { Richtext } from "tenoncms/react";
-import type { BlockProps } from "./types";
+import { type BlockProps, Richtext } from "tenoncms/react";
 
 export function Text({ block, edit }: BlockProps<"text">) {
   return (

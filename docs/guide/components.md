@@ -126,9 +126,10 @@ With `edit`, the blocks can bind their fields for click-to-edit in the [live pre
 ```vue
 <!-- blocks/Hero.vue -->
 <script setup lang="ts">
+import type { BlockOf } from "tenoncms/client";
 import { useBlockEdit } from "tenoncms/vue"; // auto-imported in Nuxt
 
-const props = defineProps<{ block: { id: string; title: string } }>();
+const props = defineProps<{ block: BlockOf<"hero"> }>();
 const edit = useBlockEdit(props.block);
 </script>
 
@@ -137,12 +138,12 @@ const edit = useBlockEdit(props.block);
 </template>
 ```
 
-In React and Astro, each block component gets the same function as the `edit` prop:
+In React and Astro, each block component gets the same function as the `edit` prop. `BlockProps` types both props:
 
 ```tsx
 import type { BlockProps } from "tenoncms/react";
 
-export function Hero({ block, edit }: BlockProps<{ title: string }>) {
+export function Hero({ block, edit }: BlockProps<"hero">) {
   return <h2 data-cms={edit("title")}>{block.title}</h2>;
 }
 ```
@@ -150,11 +151,21 @@ export function Hero({ block, edit }: BlockProps<{ title: string }>) {
 ```astro
 ---
 // blocks/Hero.astro
+import type { BlockProps } from "tenoncms/astro/components";
+
+type Props = BlockProps<"hero">;
 const { block, edit } = Astro.props;
 ---
 
 <h2 data-cms={edit("title")}>{block.title}</h2>
 ```
+
+`BlockOf<"hero">` and `BlockProps<"hero">` find the block by its name in the registered CMS, so a component needs no type of its own:
+
+- The name MUST be a block of some `blocks` field, in a collection or a global, also inside a group, an array or another block. A typo is a type error.
+- The block reads like a document's field with default options. For a read with `select` or its own `populate`, type it from that read: `BlockOf<DocumentOf<"pages", typeof options>["content"], "hero">`.
+- Blocks of different fields with the same name give the union of their types. A shared block from `defineCms({ blocks })` is the same type everywhere.
+- `BlockProps<{ title: string }>` still takes the block's type itself.
 
 - `edit` names the document and the blocks field: `id` is `null` for a global. A field inside a group is a dot path, like `path: 'layout.content'`.
 - `edit()` without a path binds the whole block.

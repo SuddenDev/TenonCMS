@@ -1,10 +1,7 @@
 <script setup lang="ts">
-import type { PropType } from "vue";
-import type { BlockProps } from "./types";
+import type { BlockOf } from "tenoncms/client";
 
-const props = defineProps({
-  block: { type: Object as PropType<BlockProps<"list">["block"]>, required: true },
-});
+const props = defineProps<{ block: BlockOf<"list"> }>();
 const edit = useBlockEdit(props.block);
 </script>
 

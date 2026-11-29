@@ -1,5 +1,4 @@
-import { Image as CmsImage, Richtext } from "tenoncms/react";
-import type { BlockProps } from "./types";
+import { type BlockProps, Image as CmsImage, Richtext } from "tenoncms/react";
 
 export function Image({ block, edit }: BlockProps<"image">) {
   return (

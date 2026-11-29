@@ -4,3 +4,4 @@ export { default as Link } from "./Link.astro";
 export { default as Picture } from "./Picture.astro";
 export { default as Richtext } from "./Richtext.astro";
 export { default as Seo } from "./Seo.astro";
+export type { BlockProps } from "tenoncms/client";

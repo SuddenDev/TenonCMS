@@ -1,5 +1,4 @@
-import { Link } from "tenoncms/react";
-import type { BlockProps } from "./types";
+import { type BlockProps, Link } from "tenoncms/react";
 
 export function Hero({ block, edit }: BlockProps<"hero">) {
   return (

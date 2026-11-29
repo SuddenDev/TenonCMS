@@ -146,6 +146,8 @@ type Section = BlockOf<Page["blocks"], "section">;
 type SectionChild = BlockOf<Section["children"]>;
 ```
 
+With a block name alone, `BlockOf` finds the block in every `blocks` field of the registered `cms`, read with default options: `BlockOf<"hero">`. A third type argument overrides the `cms`. Block components use it through `BlockProps`, see [Components](./components.md#blocks).
+
 `Image`, `File` and `LinkRead` from `tenoncms` type a populated `image`, `file` and `link` field.
 
 ## Reading from another server

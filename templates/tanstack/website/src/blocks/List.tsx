@@ -1,4 +1,4 @@
-import type { BlockProps } from "./types";
+import type { BlockProps } from "tenoncms/react";
 
 export function List({ block, edit }: BlockProps<"list">) {
   return (

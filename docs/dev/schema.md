@@ -62,6 +62,7 @@ Types are a big part of the product: reads, populate and select all change the r
 - Inference lives in type-only files, one per concern: stored data, read results, populate and select, checked references, locale.
 - `Resolve` takes the read's select spec as `Sel`, because a relation's own `select` applies only where `Sel` is not an object at that key. `Selected` then trims by the read's spec. `SelAt` is the type twin of `specAt()` in `content/population/default-select.ts`.
 - Keep recursion guarded for untyped schemas (the admin uses one), or TypeScript fails with "excessively deep" errors.
+- `BlockOf<"name">` (`client/types/schema.ts`) walks the field definitions of every collection and global for `blocks` fields, at most six levels deep, because a shared block can contain itself. Each field it finds reads with `Read` on its own. An untyped schema skips the walk and gives a loose item.
 - Generic inference skips excess property checks, so option objects need an `Exact` wrapper to reject unknown keys.
 - **After any change to read types or locale types, run both `pnpm typecheck` and the `tsdown` build.** Some mistakes pass one and break the other.
 - Keep type tests for success and for rejection.

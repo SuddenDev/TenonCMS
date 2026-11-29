@@ -1,21 +1,17 @@
 import { type ComponentType, createElement, type HTMLAttributes, type ReactNode } from "react";
 import { type BlocksEdit, editBlock } from "../../preview/runtime/bind-elements.ts";
+import type { BlockProps } from "../../client/types/schema.ts";
 import { type PrimitiveProps, renderPrimitive } from "./primitive.ts";
 
 export type { BlocksEdit } from "../../preview/runtime/bind-elements.ts";
+export type { BlockProps } from "../../client/types/schema.ts";
 
 type Block = { id?: string; blockType: string };
-
-/** The props of a block component. `edit(path)` is the `data-cms` value of a field inside the block. */
-export type BlockProps<B = Record<string, unknown>> = {
-  block: B & Block;
-  edit: (path?: string) => string | undefined;
-};
 
 export type BlocksProps = PrimitiveProps &
   HTMLAttributes<HTMLElement> & {
     blocks?: readonly Block[] | null;
-    components: Record<string, ComponentType<BlockProps<any>>>;
+    components: Record<string, ComponentType<{ block: any; edit: BlockProps["edit"] }>>;
     edit?: BlocksEdit;
     children?: ReactNode;
   };
