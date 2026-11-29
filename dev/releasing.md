@@ -16,7 +16,8 @@ bumpp (`bumpp -r`) asks for the next version, writes it into every `package.json
 
 1. `build`: checks that the tag matches the version of `packages/core`, runs `pnpm build:packages` and `pnpm test`, and packs the two public packages (`pnpm pack` turns `workspace:` ranges into versions).
 2. `stage`: downloads the packed files and runs `npm stage publish` on each, with provenance. It installs nothing, so no dependency's install script runs while the job holds the publish right (`id-token: write`). Published versions are skipped. A prerelease (`1.0.0-beta.1`) gets the dist-tag `next` instead of `latest`.
-3. `github-release`: `changelogithub --draft` prepares a draft GitHub release from the conventional commits since the previous tag. It is the changelog; there is no `CHANGELOG.md`. `tenon upgrade` links to the release once it is public.
+3. `release-notes`: changelogithub writes the notes from the conventional commits since the previous tag. It runs code from npm, so it has only read access.
+4. `github-release`: `gh release create --draft` makes a draft GitHub release with those notes. It has write access and runs nothing from npm. The release is the changelog; there is no `CHANGELOG.md`. `tenon upgrade` links to the release once it is public.
 
 After the workflow succeeds:
 
