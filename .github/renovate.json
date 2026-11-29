@@ -27,6 +27,33 @@
       "matchFileNames": ["templates/**"],
       "groupName": "template dependencies",
       "groupSlug": "templates"
+    },
+    {
+      "description": "Peer ranges state what tenoncms supports. Bumping them drops support for older versions, so they change by hand.",
+      "matchDepTypes": ["peerDependencies"],
+      "enabled": false
+    },
+    {
+      "description": "Nuxt and vue-tsc do not support TypeScript 7 yet.",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7"
+    },
+    {
+      "description": "h3 follows Nuxt: Nuxt 4 uses h3 v1.",
+      "matchPackageNames": ["h3"],
+      "allowedVersions": "<2"
+    },
+    {
+      "description": "Pinned in dev/gotchas.md until vuejs/language-tools#6305 is fixed.",
+      "matchPackageNames": ["vue-tsc"],
+      "enabled": false
+    },
+    {
+      "description": "The better-auth packages require each other's exact version, so a major update moves them in one PR.",
+      "matchPackageNames": ["better-auth", "@better-auth/**"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "better-auth",
+      "groupSlug": "better-auth-major"
     }
   ]
 }

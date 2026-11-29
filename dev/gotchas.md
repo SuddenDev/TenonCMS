@@ -51,10 +51,10 @@ Each of these cost a debugging round. Check here when something behaves strangel
 
 **Dependencies**
 
-- `vue-tsc` is pinned to `3.3.11`. From 3.3.12, an imported binding inside an arrow function in a template fails with `Property 'value' does not exist` ([vuejs/language-tools#6305](https://github.com/vuejs/language-tools/issues/6305)). Unpin it in `packages/admin`, `packages/plugins` and `examples/nuxt` once that is fixed.
+- `vue-tsc` is pinned to `3.3.11`. From 3.3.12, an imported binding inside an arrow function in a template fails with `Property 'value' does not exist` ([vuejs/language-tools#6305](https://github.com/vuejs/language-tools/issues/6305)). Unpin it in `packages/admin`, `packages/plugins` and `examples/nuxt` once that is fixed, and remove its rule from `.github/renovate.json`.
 - taze skips exact pins. Move these by hand with their partner:
   - `@nuxt/nitro-server` in core MUST match `nuxt`. Since Nuxt 4.6 it supplies the Nitro types; a mismatch fails with `Property 'externals' does not exist on type 'NitroConfigFallback'`.
-- `better-auth`, `@better-auth/api-key` and `@better-auth/passkey` MUST share one caret range, the peer range of `@better-auth/passkey` in core included. They release together, and each plugin requires the same `better-auth` and `better-call`. A pinned plugin next to a ranged `better-auth` gives npm users an `ERESOLVE overriding peer dependency` warning for `better-call`.
+- `better-auth`, `@better-auth/api-key` and `@better-auth/passkey` MUST share one caret range, the peer range of `@better-auth/passkey` in core included. They release together, and each plugin requires the same `better-auth` and `better-call`. A pinned plugin next to a ranged `better-auth` gives npm users an `ERESOLVE overriding peer dependency` warning for `better-call`. Renovate leaves peer ranges alone, so a better-auth major MUST move the peer range by hand.
 - pnpm 12 refuses packages published less than a day ago (`minimumReleaseAge`). Right after an update, install can fail with `ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`. Wait a day, or run `pnpm clean --lockfile && pnpm install` to resolve older versions.
 - pnpm 12 runs dependency build scripts only for packages listed in `allowBuilds` in `pnpm-workspace.yaml`.
 - pnpm 10 cannot switch itself to pnpm 12 through `packageManager` (`ENOEXEC`). Install pnpm 12 globally.
