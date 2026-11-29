@@ -5,6 +5,7 @@ import tenonCms from "tenoncms/astro";
 export default defineConfig({
   output: "server",
   // @tenon-options
+  // Adds the admin at /admin, the CMS API at /_tenon and `Astro.locals.tenon`.
   integrations: [tenonCms()],
   env: {
     schema: {

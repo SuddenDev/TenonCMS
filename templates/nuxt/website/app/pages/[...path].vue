@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { menuItems } from "tenoncms/client";
+// `edit()` gives a `data-cms` value. In the admin's live preview, an element with one is click-to-edit.
 import { edit } from "tenoncms/preview";
 import Hero from "~/blocks/Hero.vue";
 import Image from "~/blocks/Image.vue";
@@ -8,6 +9,7 @@ import Text from "~/blocks/Text.vue";
 
 // Every URL lands here and shows the page with that path. `/` is the page with the slug `index`.
 const route = useRoute();
+// `useTenon()` reads in `useAsyncData`, with the admin's preview drafts merged in.
 const tenon = useTenon();
 const [{ data: page, status, error }, { data: general }, { data: menu }] = await Promise.all([
   tenon.findOne("pages", () => ({ where: { path: route.path } })),
@@ -22,6 +24,7 @@ watchEffect(() => {
 await useTenonSeo(page);
 
 const links = computed(() => menuItems(menu.value?.items));
+// One component per block type. `<TenonBlocks>` renders each block of the page with the component of its `blockType`.
 const blocks = { hero: Hero, image: Image, text: Text, list: List };
 </script>
 

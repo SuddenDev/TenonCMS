@@ -1,7 +1,8 @@
 <script setup lang="ts">
+// `edit()` gives a `data-cms` value. In the admin's live preview, an element with one is click-to-edit.
 import { edit } from "tenoncms/preview";
 
-// The newest posts come first.
+// The newest posts come first. `useTenon()` reads in `useAsyncData`, with the admin's preview drafts merged in.
 const { data: posts } = await useTenon().find("posts");
 const count = computed(() => posts.value?.length ?? 0);
 const date = (value: string) =>

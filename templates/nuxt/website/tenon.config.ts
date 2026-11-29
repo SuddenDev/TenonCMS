@@ -4,9 +4,11 @@ import { blocks } from "./cms/blocks";
 import { seed } from "./cms/seed";
 // @tenon-imports
 
+// The collections, the database, media and sign-in. Docs: https://tenoncms.com/docs
 const cms = defineCms({
   // @tenon-options
   presets: [pagesPreset({ seo: true, blocks }), menuPreset({ name: "mainMenu" })],
+  // Optional: Fills each new database once with the sample content. See README.md#sample-content.
   seed: ({ cms: api }) => seed(api, siteName()),
 });
 

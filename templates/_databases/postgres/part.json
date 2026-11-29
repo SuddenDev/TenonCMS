@@ -8,7 +8,7 @@
   "env": [
     {
       "name": "DATABASE_URL",
-      "comment": "DB connection string",
+      "comment": "The Postgres connection string.",
       "example": "postgres://postgres:postgres@localhost:5432/cms"
     }
   ]

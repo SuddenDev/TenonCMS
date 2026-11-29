@@ -1,8 +1,10 @@
 ---
+// `edit()` gives a `data-cms` value. In the admin's live preview, an element with one is click-to-edit.
 import { edit } from "tenoncms/preview";
 import Layout from "../layouts/Layout.astro";
 
-// The newest posts come first.
+// The newest posts come first. `Astro.locals.tenon` reads with the visitor's session, so the admin's preview
+// shows drafts.
 const posts = await Astro.locals.tenon.find("posts");
 const date = (value: string) =>
   new Date(value).toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });

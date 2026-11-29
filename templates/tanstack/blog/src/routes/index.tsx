@@ -1,5 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+// `edit()` gives a `data-cms` value. In the admin's live preview, an element with one is click-to-edit.
 import { edit } from "tenoncms/preview";
 import cms from "../../tenon.config";
 

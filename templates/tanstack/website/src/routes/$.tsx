@@ -2,10 +2,12 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { menuItems, seoHead } from "tenoncms/client";
+// `edit()` gives a `data-cms` value. In the admin's live preview, an element with one is click-to-edit.
 import { edit } from "tenoncms/preview";
 import { useDraft } from "tenoncms/preview/react";
 import { Blocks } from "tenoncms/react";
 import cms from "../../tenon.config";
+// One component per block type. `<Blocks>` renders each block of the page with the component of its `blockType`.
 import { Hero } from "../blocks/Hero";
 import { Image } from "../blocks/Image";
 import { List } from "../blocks/List";

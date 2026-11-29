@@ -3,14 +3,17 @@ import "@fontsource-variable/geist";
 import "../styles/site.css";
 import { menuItems } from "tenoncms";
 import { Blocks, Seo } from "tenoncms/astro/components";
+// `edit()` gives a `data-cms` value. In the admin's live preview, an element with one is click-to-edit.
 import { edit } from "tenoncms/preview";
 import ThemeSwitch from "../components/ThemeSwitch.astro";
+// One component per block type. `<Blocks>` renders each block of the page with the component of its `blockType`.
 import Hero from "../blocks/Hero.astro";
 import Image from "../blocks/Image.astro";
 import List from "../blocks/List.astro";
 import Text from "../blocks/Text.astro";
 
 // Every URL lands here and shows the page with that path. `/` is the page with the slug `index`.
+// `Astro.locals.tenon` reads with the visitor's session, so the admin's preview shows drafts.
 const { tenon } = Astro.locals;
 const path = `/${Astro.params.path ?? ""}`;
 const [page, general, menu] = await Promise.all([
