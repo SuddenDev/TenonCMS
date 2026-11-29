@@ -1,4 +1,4 @@
-import { Image as CmsImage } from "tenoncms/react";
+import { Image as CmsImage, Richtext } from "tenoncms/react";
 import type { BlockProps } from "./types";
 
 export function Image({ block, edit }: BlockProps<"image">) {
@@ -9,7 +9,9 @@ export function Image({ block, edit }: BlockProps<"image">) {
         sizes="(min-width: 1200px) 1120px, 100vw"
         data-cms={edit("image")}
       />
-      {block.caption && <figcaption data-cms={edit("caption")}>{block.caption}</figcaption>}
+      {block.caption && (
+        <Richtext as="figcaption" content={block.caption} data-cms={edit("caption")} />
+      )}
     </figure>
   );
 }

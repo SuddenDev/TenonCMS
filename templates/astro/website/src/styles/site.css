@@ -220,6 +220,10 @@ main {
   font-size: 15px;
 }
 
+.figure figcaption p {
+  margin: 0;
+}
+
 .split {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);

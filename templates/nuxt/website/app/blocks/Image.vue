@@ -15,6 +15,11 @@ const edit = useBlockEdit(props.block);
       sizes="(min-width: 1200px) 1120px, 100vw"
       :data-cms="edit('image')"
     />
-    <figcaption v-if="block.caption" :data-cms="edit('caption')">{{ block.caption }}</figcaption>
+    <TenonRichtext
+      v-if="block.caption"
+      as="figcaption"
+      :content="block.caption"
+      :data-cms="edit('caption')"
+    />
   </figure>
 </template>

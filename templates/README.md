@@ -39,7 +39,7 @@ Astro and Nuxt read `admin.path` from `tenon.config.ts`, and standalone's `serve
 The `website` starter is the same site in each framework. Its `cms/blocks.ts`, `cms/seed.ts`, `tenon.config.ts` and `site.css` differ only in the paths and component names they mention. A change to one MUST go to all three.
 
 - The seed passes `cms.site.name` through `siteName()`, a function with a return type. Reading `cms` inside `defineCms()` directly makes TypeScript lose the config's types.
-- The seed image is an SVG built in code, so it needs no file and uploads on every host.
+- The seed image is `cms/seed.webp`, imported with `?bytes`. The adapters inline it in the server bundle, so it uploads on every host, Workers included. Its caption credits the photo on Unsplash.
 - The theme switch sets `data-theme` on `<html>` and keeps it in `localStorage`. A script in the head sets it before the first paint, so React (`suppressHydrationWarning`) and Vue find it already there.
 - One catch-all route renders every page by `path`; `/` is the page with the slug `index`. The hero's links are plain `<a>` elements, because a link such as `/admin` is no route of the app.
 

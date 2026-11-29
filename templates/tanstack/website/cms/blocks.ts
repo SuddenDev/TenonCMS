@@ -22,7 +22,10 @@ export const image = {
   label: "Image",
   description: "A wide image with a caption",
   icon: "image",
-  fields: { image: { type: "image", required: true }, caption: { type: "text" } },
+  fields: {
+    image: { type: "image", required: true },
+    caption: { type: "richtext", allowed: ["bold", "italic", "link"] },
+  },
 } as const satisfies Block;
 
 export const text = {
