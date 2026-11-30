@@ -1,13 +1,14 @@
 #!/usr/bin/env node
-import { parseArgs, styleText } from "node:util";
+import { inspect, parseArgs, styleText } from "node:util";
 import * as p from "@clack/prompts";
 import { backupCommand } from "./commands/backup.command.ts";
 import { loginCommand, logoutCommand } from "./commands/login.command.ts";
 import { mediaCommand } from "./commands/media.command.ts";
 import { restoreCommand } from "./commands/restore.command.ts";
-import { Cancelled } from "./ui.ts";
+import { Cancelled, enableVerbose, logDetail } from "./ui.ts";
 import { upgradeCommand } from "./commands/upgrade.command.ts";
 import { usersCommand } from "./commands/users.command.ts";
+import { traceFetch } from "./verbose.ts";
 
 const HELP = `Usage: tenon <command> [options]
 
@@ -44,6 +45,7 @@ Options
   --password           users create: create the user with a password instead of an invite, locally only
   --no-open            login: print the link instead of opening the browser
   --force              media regenerate: render every variant again, e.g. after a sharp upgrade
+  --verbose            Print each HTTP request and the full error, to find out why a command fails
 `;
 
 const OPTIONS = {
@@ -60,8 +62,16 @@ const OPTIONS = {
   backup: { type: "boolean" },
   open: { type: "boolean" },
   force: { type: "boolean" },
+  verbose: { type: "boolean" },
   help: { type: "boolean", short: "h" },
 } as const;
+
+// Read before `parseArgs()`, so a failure to parse the flags is reported in full too.
+const verbose = process.argv.slice(2).includes("--verbose");
+if (verbose) {
+  enableVerbose();
+  globalThis.fetch = traceFetch(globalThis.fetch, logDetail);
+}
 
 async function main() {
   const [major] = process.versions.node.split(".").map(Number);
@@ -91,7 +101,13 @@ main().then(
   () => process.exit(0),
   (error: unknown) => {
     if (error instanceof Cancelled) p.cancel(error.message);
-    else p.log.error((error as Error).message);
+    else {
+      p.log.error(
+        (error as Error).message ||
+          `Failed without a message.${verbose ? "" : " Run again with --verbose for details."}`,
+      );
+      logDetail(inspect(error, { depth: 6 }));
+    }
     process.exit(1);
   },
 );

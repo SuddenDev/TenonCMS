@@ -64,11 +64,13 @@ export async function remoteClient(url: string, apiKey: string | undefined) {
   if (!apiKey && !token)
     throw new Error(`Not signed in to ${origin}. Run tenon login ${origin}, or pass --api-key.`);
   // The key or session goes to this origin only. Presigned storage URLs refuse a second credential.
+  // Writes without a JSON body, like a DELETE, need the `Origin` for the CSRF check.
   const fetchFn: typeof fetch = (input, init) => {
     const headers = new Headers(init?.headers);
     if (new URL(String(input instanceof Request ? input.url : input)).origin === origin) {
       if (apiKey) headers.set(API_KEY_HEADER, apiKey);
       else headers.set("authorization", `Bearer ${token}`);
+      headers.set("origin", origin);
     }
     return fetch(input, { ...init, headers });
   };

@@ -8,9 +8,9 @@ It is its own build entry (`dist/cli/index.mjs`), so no host bundle includes it.
 
 `index.ts` → `commands/backup.command.ts` → `target.ts` → `cms.export()` or `client.exportLink()`
 
-`index.ts` parses flags with `node:util` `parseArgs` (`allowNegative`, so `--no-media`) and runs one command. `openTarget()` picks the target once:
+`index.ts` parses flags with `node:util` `parseArgs` (`allowNegative`, so `--no-media`) and runs one command. `--verbose` calls `enableVerbose()` (`ui.ts`) and replaces the global `fetch` with `traceFetch()` (`verbose.ts`), so every command logs its requests through `logDetail()`, and a failure prints the whole error with `util.inspect()`. `spinning()` then prints a plain line before and after the work, because an animated spinner would redraw over the log. `openTarget()` picks the target once:
 
-- `--url` (or `TENON_URL`): `createClient()` over HTTP. Its `fetch` adds `x-api-key` (`--api-key`, `TENON_API_KEY`) or `Authorization: Bearer` with the session of `tenon login`, only for that origin, so presigned storage URLs get no second credential.
+- `--url` (or `TENON_URL`): `createClient()` over HTTP. Its `fetch` adds `x-api-key` (`--api-key`, `TENON_API_KEY`) or `Authorization: Bearer` with the session of `tenon login`, only for that origin, so presigned storage URLs get no second credential. It also sends that origin as `Origin`, which the CSRF check needs for a write without a JSON body, like the `DELETE` of a failed upload.
 - Without a URL: Vite's `runnerImport()` loads `tenon.config.ts` like a server build. `clientModules({ server: true })` transforms `.client` modules, `bytesImports()` serves `?bytes` imports, and `astro:env/*` becomes `process.env` over the defaults of `env.schema` in `astro.config.*`. `.env` fills `process.env` first. Next to a `nuxt.config.*`, `nuxt-runtime-config.ts` loads it with `loadNuxtConfig()` of `@nuxt/kit` and sets a global `useRuntimeConfig()`: its `runtimeConfig` with the `NITRO_*` and `NUXT_*` variables over it, by Nitro's rule. A config that imports `cloudflare:*` fails with a hint to use `--url`.
 
 A backup is a `full` archive unless `--content-only`. It writes `<file>.part` and renames it, so a failed download leaves no file.
@@ -37,16 +37,17 @@ A backup is a `full` archive unless `--content-only`. It writes `<file>.part` an
 
 ## Files
 
-| File                          | Role                                                                          |
-| ----------------------------- | ----------------------------------------------------------------------------- |
-| `index.ts`                    | Node check, flags, help, dispatch, exit codes                                 |
-| `target.ts`                   | `openTarget()`, `loadConfig()`, `remoteClient()`, the archive download        |
-| `credentials.ts`              | Sessions per origin in `$XDG_CONFIG_HOME/tenon/credentials.json` (mode 600)   |
-| `nuxt-runtime-config.ts`      | `useRuntimeConfig()` for a Nuxt config: `@nuxt/kit`, then `applyEnv()`        |
-| `ui.ts`                       | Counts, bytes, file names, `answer()`, `spinning()`, `canAsk()`               |
-| `commands/backup.command.ts`  | `tenon backup`                                                                |
-| `commands/restore.command.ts` | `tenon restore`                                                               |
-| `commands/login.command.ts`   | `tenon login` (device flow, RFC 8628 polling) and `tenon logout`              |
-| `commands/upgrade.command.ts` | `tenon upgrade`: npm registry, lockfile, `<pm> add`                           |
-| `commands/users.command.ts`   | `tenon users create`, `list`, `recover`, `deactivate`, `reactivate`, `remove` |
-| `commands/media.command.ts`   | `tenon media regenerate`, `regenerateReport()`                                |
+| File                          | Role                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| `index.ts`                    | Node check, flags, help, dispatch, exit codes                                  |
+| `target.ts`                   | `openTarget()`, `loadConfig()`, `remoteClient()`, the archive download         |
+| `credentials.ts`              | Sessions per origin in `$XDG_CONFIG_HOME/tenon/credentials.json` (mode 600)    |
+| `nuxt-runtime-config.ts`      | `useRuntimeConfig()` for a Nuxt config: `@nuxt/kit`, then `applyEnv()`         |
+| `ui.ts`                       | Counts, bytes, file names, `answer()`, `spinning()`, `canAsk()`, `logDetail()` |
+| `verbose.ts`                  | `traceFetch()`: the request log of `--verbose`, without headers or query       |
+| `commands/backup.command.ts`  | `tenon backup`                                                                 |
+| `commands/restore.command.ts` | `tenon restore`                                                                |
+| `commands/login.command.ts`   | `tenon login` (device flow, RFC 8628 polling) and `tenon logout`               |
+| `commands/upgrade.command.ts` | `tenon upgrade`: npm registry, lockfile, `<pm> add`                            |
+| `commands/users.command.ts`   | `tenon users create`, `list`, `recover`, `deactivate`, `reactivate`, `remove`  |
+| `commands/media.command.ts`   | `tenon media regenerate`, `regenerateReport()`                                 |
