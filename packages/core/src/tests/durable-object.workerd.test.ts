@@ -220,3 +220,61 @@ describe("over HTTP through the Worker", () => {
     expect(await client.getSession()).toMatchObject({ user: { email: "e@b.co", role: "editor" } });
   });
 });
+
+describe("full backup", () => {
+  const clientOf = (stub: DurableObjectStub) => {
+    const jar = new Map<string, string>();
+    const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      headers.set("origin", "http://localhost");
+      if (jar.size) headers.set("cookie", [...jar].map(([k, v]) => `${k}=${v}`).join("; "));
+      const res = await stub.fetch(new Request(input, { ...init, headers }));
+      for (const c of res.headers.getSetCookie()) {
+        const [name, value] = c.split(";")[0].split(/=(.*)/);
+        if (value) jar.set(name, value);
+        else jar.delete(name);
+      }
+      return res;
+    };
+    return createClient({ baseUrl: "http://localhost", fetch });
+  };
+
+  it("restores users and content into an object that has its own admin", async () => {
+    const [a, b] = [fresh(), fresh()];
+    const source = clientOf(a);
+    await source.signUp({ name: "Ada", email: "a@b.co", password: "password123" });
+    await source.create("posts", { title: "from a" });
+    const archive = await inCms(a, async (cms) =>
+      new Response(await cms.export({ scope: "full" })).blob(),
+    );
+
+    const target = clientOf(b);
+    await target.signUp({ name: "Bob", email: "b@b.co", password: "password123" });
+    await target.import(archive, { mode: "replace" });
+
+    expect((await target.find("posts")).map((p: any) => p.title)).toEqual(["from a"]);
+    await target.signIn({ email: "a@b.co", password: "password123" });
+    expect(await target.getSession()).toMatchObject({ user: { email: "a@b.co" } });
+  });
+});
+
+describe("import", () => {
+  // SQLite in a Durable Object binds at most 100 parameters per query.
+  it("restores more rows than one query may bind, in every mode", async () => {
+    const [a, b] = [fresh(), fresh()];
+    const archive = await inCms(a, async (cms) => {
+      for (let i = 0; i < 120; i++) await cms.create("authors", { name: `Author ${i}` });
+      return new Response(await cms.export()).blob();
+    });
+
+    await inCms(b, async (cms) => {
+      // `missing` skips the documents that `replace` wrote.
+      const written = { replace: 120, missing: 0, merge: 120 } as const;
+      for (const [mode, n] of Object.entries(written))
+        expect(await cms.import(archive, { mode: mode as keyof typeof written })).toMatchObject({
+          cms_documents: n,
+        });
+      expect(await cms.find("authors", { limit: 200 })).toHaveLength(120);
+    });
+  });
+});
