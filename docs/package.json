@@ -10,10 +10,10 @@
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",
-    "docus": "^5.15.0",
-    "nuxt": "^4.6.2"
+    "docus": "^5.15.1",
+    "nuxt": "^4.7.0"
   },
   "devDependencies": {
-    "wrangler": "^4.154.0"
+    "wrangler": "^4.168.0"
   }
 }
