@@ -1,18 +1,32 @@
 import type { MiddlewareHandler } from "hono";
 import { csrf } from "hono/csrf";
+import { HTTPException } from "hono/http-exception";
 import { API_BASE, API_KEY_HEADER } from "../../client/constants.ts";
 import type { Env } from "../../http/middleware/types.ts";
 
 /**
  * Hono's CSRF check, skipped for a request with an API key: a cross-site form cannot set the header, and a
  * cross-origin `fetch` with it needs a preflight, which fails unless the host's `cors` option allows the header. A
- * key wins over the cookie, so such a request never acts as the signed-in user. Server-side callers send no
- * `Origin`, so the check would refuse them.
+ * key wins over the cookie, so such a request never acts as the signed-in user. Server-side callers MUST send JSON
+ * or the CMS's `Origin`, as `createRequestClient()` does.
  * @returns The Hono middleware.
+ * @throws {HTTPException} 403 with a message for a refused request. Hono's own check answers with none.
  */
 export function csrfUnlessApiKey(): MiddlewareHandler<Env> {
   const check = csrf();
-  return (c, next) => (c.req.header(API_KEY_HEADER) ? next() : check(c, next));
+  return async (c, next) => {
+    if (c.req.header(API_KEY_HEADER)) return next();
+    let passed = false;
+    try {
+      await check(c, () => ((passed = true), next()));
+    } catch (error) {
+      if (passed || !(error instanceof HTTPException)) throw error;
+      throw new HTTPException(403, {
+        message:
+          "Forbidden: a form or text write from another origin. Send JSON, or the Origin of the CMS.",
+      });
+    }
+  };
 }
 
 const BACKUP_ROUTES = new RegExp(`^${API_BASE}/(export|import)(/|$)`);

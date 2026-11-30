@@ -81,13 +81,15 @@ async function putPart(
   signal?: AbortSignal,
 ) {
   const proxied = url.startsWith("/");
+  // Without a type, the CSRF check reads the body as a form and needs an `Origin`, which only browsers send.
+  const headers = proxied ? { ...auth, "content-type": "application/octet-stream" } : undefined;
 
   for (let attempt = 0; ; attempt++) {
     signal?.throwIfAborted();
     const res = await fetchFn(proxied ? `${baseUrl}${url}` : url, {
       method: "PUT",
       body: blob,
-      headers: proxied ? auth : undefined,
+      headers,
       signal,
     }).catch((error) => {
       if (signal?.aborted || attempt >= 3) throw error;

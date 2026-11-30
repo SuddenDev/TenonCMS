@@ -39,7 +39,7 @@ describe("createRequestClient", () => {
     expect(sent[0]!.headers.has("cookie")).toBe(false);
   });
 
-  it("sends the cookie only to the CMS origin, not to direct storage", async () => {
+  it("sends the cookie and Origin only to the CMS, not to direct storage", async () => {
     const sent: Request[] = [];
     const bucket = "https://bucket.s3.test/a.txt?sig=1";
     const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -55,5 +55,8 @@ describe("createRequestClient", () => {
     expect(cookies).toContainEqual(["https://bucket.s3.test", null]);
     expect(cookies).toContainEqual([cms, "session=1"]);
     expect(cookies.filter(([origin, cookie]) => origin === cms && !cookie)).toEqual([]);
+    const origins = sent.map((r) => [new URL(r.url).origin, r.headers.get("origin")]);
+    expect(origins).toContainEqual(["https://bucket.s3.test", null]);
+    expect(origins.filter(([url, origin]) => url === cms && origin !== cms)).toEqual([]);
   });
 });

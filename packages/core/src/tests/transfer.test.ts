@@ -2,11 +2,13 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { makeZip } from "client-zip";
 import { describe, expect, it, vi } from "vitest";
+import { createClient } from "../client/index.ts";
 import { defineCms } from "../index.ts";
 import { local } from "../media/storage/local/index.ts";
 import { readZip } from "../transfer/read-zip.ts";
 import { png, png4 } from "./fixtures.ts";
 import {
+  admin,
   base,
   localized,
   origin,
@@ -511,6 +513,31 @@ describe("staged export and import", () => {
     expect(await b.cms.find("media")).toEqual(await a.cms.find("media"));
     expect(new Uint8Array(readFileSync(join(target.dir, file.key)))).toEqual(png);
     expect(zips(target.dir)).toEqual([]);
+  });
+
+  it("takes the parts from a signed-in client that sends no Origin, like the CLI", async () => {
+    const a = withMedia();
+    await a.cms.media!.upload(png, { filename: "hero.png", mimeType: "image/png" });
+    const archive = await archiveOf(a.cms);
+    const b = await withAdmin(withMedia().cms);
+    const signIn = await b.cms.fetch(
+      new Request(`${origin}/_tenon/auth/sign-in/email`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin },
+        body: JSON.stringify({ email: admin.email, password: admin.password }),
+      }),
+    );
+    const { token } = (await signIn.json()) as { token: string };
+    const cli = createClient({
+      baseUrl: origin,
+      fetch: (input, init) => {
+        const headers = new Headers(init?.headers);
+        headers.set("authorization", `Bearer ${token}`);
+        return b.cms.fetch(new Request(input, { ...init, headers }));
+      },
+    });
+
+    expect(await cli.import(archive, { mode: "replace" })).toMatchObject({ media: 1 });
   });
 
   it("deletes the staged archive when the import fails", async () => {

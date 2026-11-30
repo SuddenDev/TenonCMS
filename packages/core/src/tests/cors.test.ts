@@ -1,5 +1,6 @@
 import { cors } from "hono/cors";
 import { beforeAll, describe, expect, it } from "vitest";
+import { createRequestClient } from "../client/index.ts";
 import { defineCms, definePlugin } from "../index.ts";
 import { admin, base, origin, post, setup } from "./setup.ts";
 
@@ -179,5 +180,32 @@ describe("the `cors` option", () => {
     const res = await call("/auth-status", partner, {}, defineCms({ ...base, plugins: [open] }));
     expect(res.status).toBe(200);
     expect(res.headers.get("access-control-allow-origin")).toBe(partner);
+  });
+});
+
+describe("CSRF", () => {
+  it("refuses a form write from another origin, and says why", async () => {
+    const res = await call("/collections/posts", "https://evil.example", {
+      method: "POST",
+      headers: { cookie, "content-type": "application/x-www-form-urlencoded" },
+      body: "title=x",
+    });
+
+    expect(res.status).toBe(403);
+    expect((await res.json()).message).toMatch(/Origin/);
+  });
+
+  it("lets the site's server publish and delete with the editor's cookie", async () => {
+    const page = new Request(`${site}/blog`, { headers: { cookie } });
+    const client = createRequestClient<typeof cms>(page, {
+      baseUrl: origin,
+      fetch: (input, init) => cms.fetch(new Request(input, init)),
+    });
+    const draft = await client.createDraft("posts", { title: "From the site" });
+
+    await client.publish("posts", draft.id);
+    expect((await client.findById("posts", draft.id))?.title).toBe("From the site");
+    await client.delete("posts", draft.id);
+    expect(await client.findById("posts", draft.id).catch((e) => e.status)).toBe(404);
   });
 });
