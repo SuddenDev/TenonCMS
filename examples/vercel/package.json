@@ -9,10 +9,10 @@
     "typecheck": "astro sync && tsc --noEmit"
   },
   "dependencies": {
-    "@astrojs/vercel": "^11.0.17",
-    "@vercel/functions": "^3.10.4",
-    "astro": "^7.4.2",
-    "ipx": "4.0.0-beta.1",
+    "@astrojs/vercel": "^11.0.22",
+    "@vercel/functions": "^3.11.4",
+    "astro": "^7.4.13",
+    "ipx": "4.1.0",
     "pg": "^8.23.1",
     "tenoncms": "workspace:*"
   },

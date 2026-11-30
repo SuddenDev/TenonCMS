@@ -12,12 +12,12 @@
     "typecheck": "wrangler types > /dev/null && astro sync && tsc --noEmit"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.3",
-    "astro": "^7.4.2",
+    "@astrojs/cloudflare": "^14.4.9",
+    "astro": "^7.4.13",
     "tenoncms": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^6.0.3",
-    "wrangler": "^4.154.0"
+    "wrangler": "^4.168.0"
   }
 }

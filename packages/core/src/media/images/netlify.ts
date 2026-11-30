@@ -25,9 +25,8 @@ const FIT = {
 export function netlify({ baseURL = "/.netlify/images" }: NetlifyOptions = {}): ImageProvider {
   return {
     getImage({ url }, modifiers) {
-      const params = providerParams(modifiers, PARAMS, FIT).map(
-        ([name, value]): [string, string] =>
-          name === "fm" && value === "jpeg" ? [name, "jpg"] : [name, value],
+      const params = providerParams(modifiers, PARAMS, FIT).map(([name, value]): [string, string] =>
+        name === "fm" && value === "jpeg" ? [name, "jpg"] : [name, value],
       );
       return { url: `${baseURL}?${new URLSearchParams([["url", url], ...params])}` };
     },

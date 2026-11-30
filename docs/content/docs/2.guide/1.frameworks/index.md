@@ -20,6 +20,7 @@ The Astro integration, the Nuxt module and `tenonAdmin()` also run due [jobs](/d
 ## Pick your framework
 
 ::card-group
+
 :::card{title="Astro" icon="i-simple-icons-astro" to="/docs/guide/frameworks/astro"}
 The `tenoncms/astro` integration and a typed `Astro.locals.tenon`.
 :::
@@ -39,6 +40,7 @@ Only the API and the admin, for frontends that read over HTTP.
 :::card{title="Other frameworks" icon="i-lucide-boxes" to="/docs/guide/frameworks/other-frameworks"}
 Any server that speaks `Request` and `Response`.
 :::
+
 ::
 
 ## What works where

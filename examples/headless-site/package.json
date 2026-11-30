@@ -10,8 +10,8 @@
     "typecheck": "astro sync && tsc --noEmit"
   },
   "dependencies": {
-    "@astrojs/node": "^11.1.9",
-    "astro": "^7.4.2",
+    "@astrojs/node": "^11.1.14",
+    "astro": "^7.4.13",
     "tenoncms": "workspace:*"
   },
   "devDependencies": {

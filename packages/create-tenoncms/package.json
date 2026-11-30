@@ -27,16 +27,16 @@
     "prepublishOnly": "test -f dist/index.mjs || (echo \"Run pnpm build:packages in the repository root first.\" && exit 1)"
   },
   "dependencies": {
-    "@clack/prompts": "1.8.1",
+    "@clack/prompts": "1.9.0",
     "giget": "3.3.1"
   },
   "devDependencies": {
-    "@types/node": "^24.19.2",
-    "tsdown": "^0.23.1",
+    "@types/node": "^24.19.4",
+    "tsdown": "^0.23.7",
     "typescript": "^6.0.3",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.2"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=24.22.3"
   }
 }
