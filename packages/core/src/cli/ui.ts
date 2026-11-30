@@ -1,4 +1,5 @@
-import { isCancel, spinner } from "@clack/prompts";
+import { styleText } from "node:util";
+import { isCancel, log, spinner } from "@clack/prompts";
 import type { ArchiveCounts } from "../client/index.ts";
 
 /** `1.2 MB`, in powers of 1000. */
@@ -54,6 +55,13 @@ export async function spinning<T>(
   work: (update: (message: string) => void) => Promise<T>,
   done: (result: T) => string,
 ) {
+  // An animated spinner redraws over the request log, so `--verbose` prints plain lines around it.
+  if (verbose) {
+    log.step(message);
+    const result = await work(() => {});
+    log.success(done(result));
+    return result;
+  }
   const spin = spinner();
   spin.start(message);
   try {
@@ -64,6 +72,18 @@ export async function spinning<T>(
     spin.error(message);
     throw error;
   }
+}
+
+let verbose = false;
+
+/** Turns on `--verbose` output: {@link spinning} prints plain lines, and {@link logDetail} prints. */
+export function enableVerbose() {
+  verbose = true;
+}
+
+/** A dim line in the output's gutter, for `--verbose` only. */
+export function logDetail(text: string) {
+  if (verbose) log.message(styleText("dim", text));
 }
 
 /** Whether the CLI MAY ask: a terminal, and no `--yes`. */

@@ -12,6 +12,6 @@ export class CmsError extends Error {
      */
     public body: any,
   ) {
-    super(body?.message ?? `Request failed (${status})`);
+    super(body?.message || `Request failed (${status})`);
   }
 }

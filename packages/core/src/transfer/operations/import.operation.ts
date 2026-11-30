@@ -1,8 +1,9 @@
 import { consola } from "consola";
-import type { Kysely } from "kysely";
+import { type Kysely, sql } from "kysely";
 import type { Core, Scope } from "../../cms/runtime/types.ts";
 import { afterCommit, databaseForScope, transaction } from "../../cms/runtime/transaction.ts";
 import { syncLocalizedIn } from "../../db/migrations/sync-localized.ts";
+import { inIds } from "../../db/queries/document-sql.ts";
 import { existingIds } from "../../db/queries/references/existing-ids.query.ts";
 import type { Db } from "../../db/types.ts";
 import { ValidationError } from "../../errors.ts";
@@ -28,10 +29,10 @@ import { sessionTables } from "./full-tables.ts";
 type Row = Record<string, unknown>;
 type Rows = Record<TableName, Row[]>;
 
-// Rows per insert. It stays below SQLite's limit of bound parameters.
-const BATCH = 50;
-// Bound parameters per insert of an extra table, whose rows have more columns. SQLite's lowest limit is 999.
-const PARAMETERS = 900;
+// Bound parameters per insert. SQLite in a Durable Object allows 100, the lowest limit of the supported databases.
+const PARAMETERS = 100;
+const rowsPerInsert = (columns: readonly string[]) =>
+  Math.max(1, Math.floor(PARAMETERS / columns.length));
 
 /**
  * Writes an archive from `exportContent()` into the database, with its ids, times, drafts, locales and versions. Runs
@@ -193,7 +194,7 @@ async function newRows(db: Db, rows: Rows): Promise<Rows> {
   const names = rows.cms_globals.map((r) => r.name as string);
   const docs = new Set(
     ids.length
-      ? (await db.selectFrom("cms_documents").select("id").where("id", "in", ids).execute()).map(
+      ? (await db.selectFrom("cms_documents").select("id").where(inIds(db, ids)).execute()).map(
           (r) => r.id,
         )
       : [],
@@ -201,7 +202,11 @@ async function newRows(db: Db, rows: Rows): Promise<Rows> {
   const globals = new Set(
     names.length
       ? (
-          await db.selectFrom("cms_globals").select("name").where("name", "in", names).execute()
+          await db
+            .selectFrom("cms_globals")
+            .select("name")
+            .where(inIds(db, names, sql.ref("name")))
+            .execute()
         ).map((r) => r.name)
       : [],
   );
@@ -224,8 +229,15 @@ async function deleteLocaleRows(db: Db, rows: Rows) {
   const ids = rows.cms_documents.map((r) => r.id as string);
   const names = rows.cms_globals.map((r) => r.name as string);
   if (ids.length)
-    await db.deleteFrom("cms_document_locales").where("document_id", "in", ids).execute();
-  if (names.length) await db.deleteFrom("cms_global_locales").where("name", "in", names).execute();
+    await db
+      .deleteFrom("cms_document_locales")
+      .where(inIds(db, ids, sql.ref("document_id")))
+      .execute();
+  if (names.length)
+    await db
+      .deleteFrom("cms_global_locales")
+      .where(inIds(db, names, sql.ref("name")))
+      .execute();
 }
 
 // Users and API keys are not part of an archive. `createdBy` keeps an id only when it exists here.
@@ -247,7 +259,7 @@ const withActors = (actors: Set<string>) => (row: Row) => {
 };
 
 async function insertExtraRows(db: Db, table: string, columns: string[], rows: Row[]) {
-  const batch = Math.max(1, Math.floor(PARAMETERS / columns.length));
+  const batch = rowsPerInsert(columns);
   for (let i = 0; i < rows.length; i += batch) {
     const values = rows
       .slice(i, i + batch)
@@ -260,9 +272,10 @@ async function insertExtraRows(db: Db, table: string, columns: string[], rows: R
 async function insertRows(db: Db, table: TableName, rows: Row[], mode: ImportMode) {
   const { key, columns } = TABLES[table];
   const update = columns.filter((c) => !(key as readonly string[]).includes(c));
-  for (let i = 0; i < rows.length; i += BATCH) {
+  const batch = rowsPerInsert(columns);
+  for (let i = 0; i < rows.length; i += batch) {
     const values = rows
-      .slice(i, i + BATCH)
+      .slice(i, i + batch)
       .map((r) => Object.fromEntries(columns.map((c) => [c, r[c] ?? null])));
     await (db as Kysely<any>)
       .insertInto(table)

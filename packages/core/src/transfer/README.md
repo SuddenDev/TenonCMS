@@ -34,7 +34,7 @@ Since format version 2, every manifest also holds `targets` and `counts`. Versio
    - `replace` deletes the content tables, `cms_locks` and queued jobs with a target.
    - `missing` drops rows of documents and globals that exist, with their locale rows and versions.
    - `merge` deletes the locale rows of the documents and globals it overwrites.
-   - Then the rows are inserted in batches of 50 with `ON CONFLICT` (`DO UPDATE` for `merge`, `DO NOTHING` otherwise).
+   - Then the rows are inserted with `ON CONFLICT` (`DO UPDATE` for `merge`, `DO NOTHING` otherwise), as many per insert as fit into 100 bound parameters. Id lists go in as one parameter (`inIds()`).
    - `created_by` / `updated_by` become `NULL` unless the id is a user or `key:<id>` of an API key here.
    - `replace` writes the archive's localized keys to `cms_schema_state` and runs `syncLocalizedIn()`, which moves values to the config's keys.
 5. After the commit: `cms.media.regenerate()` when the image provider prerenders, then `afterImport`.

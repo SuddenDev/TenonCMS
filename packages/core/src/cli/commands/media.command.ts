@@ -1,5 +1,6 @@
 import * as p from "@clack/prompts";
 import { loadConfig, type TargetFlags } from "../target.ts";
+import { spinning } from "../ui.ts";
 
 export type MediaFlags = TargetFlags & { force?: boolean };
 
@@ -19,14 +20,12 @@ export async function mediaCommand(action: string | undefined, flags: MediaFlags
   const cms = await loadConfig(flags.config);
   if (!cms.media) throw new Error("The media library is off (`media: false`).");
 
-  const spin = p.spinner();
-  spin.start(flags.force ? "Rendering every image again" : "Regenerating images");
-  const result = await cms.media.regenerate(undefined, { force: flags.force }).catch((error) => {
-    spin.error("Regenerating images");
-    throw error;
-  });
-  const report = regenerateReport(result!);
-  spin.stop(report.done);
+  const media = cms.media;
+  const report = await spinning(
+    flags.force ? "Rendering every image again" : "Regenerating images",
+    async () => regenerateReport((await media.regenerate(undefined, { force: flags.force }))!),
+    (report) => report.done,
+  );
   if (report.previews) p.log.info(report.previews);
 }
 

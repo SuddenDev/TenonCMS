@@ -10,7 +10,7 @@
 
 `createClient()` binds each method to its route and splits `where` and `limit` from the read options. `readQuery()` turns `populate` and `select` objects into dotted paths. `request()` builds the URL under `API_BASE`, sends the body as JSON and parses the response with `readReply()`. A non-2xx status throws a `CmsError` with the status and the parsed body. So does a 2xx answer that is not JSON, such as a host page for a method that the host's route does not hand to the CMS. Only a `204` resolves to `null` without a body.
 
-`client.media.upload()` runs through `upload.ts`: it creates an upload, sends the parts 4 at a time with retries, and completes it. On failure or abort it deletes the upload.
+`client.media.upload()` runs through `upload.ts`: it creates an upload, sends the parts 4 at a time with retries, and completes it. Parts to the CMS go as `application/octet-stream`, so the CSRF check passes them without an `Origin`, as the CLI sends them. On failure or abort it deletes the upload.
 
 ## Files
 
@@ -35,7 +35,7 @@ Each client keeps its own closures, so two clients with different origins or `fe
 
 ## Request client
 
-`createRequestClient(request, { baseUrl })` is for server code that renders one page, such as a site on another origin than the CMS. It wraps `fetch` so that every call to the origin of `baseUrl` carries the page request's `cookie` header, and no other header of it. Direct storage URLs (S3 parts) never get the cookie. Without a cookie it reads as a visitor. It belongs to one request and MUST NOT be shared. Its writes with a JSON body pass; a write without one (`publish()`, `delete()`, upload parts) answers 403, because Hono's `csrf()` treats a missing content type as a form and a server sends no `Origin`. `createObjectClient()` of `tenoncms/cloudflare` is this client over a Durable Object stub.
+`createRequestClient(request, { baseUrl })` is for server code that renders one page, such as a site on another origin than the CMS. It wraps `fetch` so that every call to the origin of `baseUrl` carries the page request's `cookie` header, and no other header of it. Direct storage URLs (S3 parts) never get the cookie. Without a cookie it reads as a visitor. It belongs to one request and MUST NOT be shared. Calls to the CMS also carry its origin as `Origin`. Hono's `csrf()` treats a missing content type as a form, so `publish()` and `delete()` need it, and a server sends none. `createObjectClient()` of `tenoncms/cloudflare` is this client over a Durable Object stub.
 
 `requestPasswordReset({ email, redirectTo })` asks Better Auth to send a reset link. Its response does not reveal whether an account exists. `resetPassword({ token, newPassword })` consumes that link's single-use token and does not sign in. Both methods use the existing auth endpoints; the host must configure email delivery or its own `sendResetPassword` callback.
 

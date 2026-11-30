@@ -183,6 +183,11 @@ describe("replies", () => {
     );
   });
 
+  it("names the status when an error answer has an empty message", async () => {
+    const empty = new Response(JSON.stringify({ message: "" }), { status: 403 });
+    await expect(answering(empty).find("posts")).rejects.toThrow("Request failed (403)");
+  });
+
   it("resolves to null for a 204 and for a JSON null", async () => {
     expect(await answering(new Response(null, { status: 204 })).media.delete("m1")).toBeNull();
     expect(await answering(new Response("null")).getSession()).toBeNull();
