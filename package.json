@@ -37,11 +37,11 @@
   "devDependencies": {
     "bumpp": "^12.3.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.0",
-    "oxfmt": "^0.71.0",
-    "oxlint": "^1.89.0",
-    "prettier": "^3.9.10",
-    "prettier-plugin-astro": "^1.1.1",
+    "lint-staged": "^17.6.2",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "prettier": "^3.10.1",
+    "prettier-plugin-astro": "^1.1.2",
     "typescript": "^6.0.3"
   },
   "lint-staged": {
@@ -49,5 +49,5 @@
     "*": "oxfmt --no-error-on-unmatched-pattern",
     "*.astro": "prettier --write"
   },
-  "packageManager": "pnpm@12.16.1"
+  "packageManager": "pnpm@12.23.0"
 }

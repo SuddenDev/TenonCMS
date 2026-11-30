@@ -3,6 +3,9 @@
     "deploy": "astro build && wrangler deploy"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.3"
+    "@astrojs/cloudflare": "^14.4.9"
+  },
+  "devDependencies": {
+    "wrangler": "^4.168.0"
   }
 }

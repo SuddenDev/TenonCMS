@@ -624,8 +624,7 @@ function table(action: (typeof tableActions)[number]) {
     <!-- Custom Media Dialog -->
     <Dialog v-model:open="imageOpen"
       ><DialogContent
-        ><DialogHeader
-          ><DialogTitle>{{ t("richtext.image") }}</DialogTitle></DialogHeader
+        ><DialogHeader><DialogTitle>{{ t("richtext.image") }}</DialogTitle></DialogHeader
         ><MediaField v-model="imageId" :field="{ type: 'image' }" />
         <p v-if="operationError" role="alert" class="text-destructive text-sm">
           {{ operationError }}
