@@ -30,6 +30,7 @@ Tenon deploys with your site: one build, one server, one deploy. This page lists
 Other hosts work the same way. A host that runs a Node server follows the Node guide. A serverless host follows the Vercel guide: a database server, a bucket and an outside clock for jobs.
 
 ::card-group
+
 :::card{title="Node" icon="i-simple-icons-nodedotjs" to="/docs/guide/deployment/node"}
 A server or a container, with a disk that persists.
 :::
@@ -41,6 +42,7 @@ Serverless functions with Postgres or Turso and a bucket.
 :::card{title="Cloudflare" icon="i-simple-icons-cloudflare" to="/docs/guide/deployment/cloudflare"}
 Workers, with the CMS in a Durable Object.
 :::
+
 ::
 
 To choose the parts, see [Databases](/docs/guide/databases-and-storage/databases), [Media storage](/docs/guide/databases-and-storage/media-storage) and [Image providers](/docs/guide/databases-and-storage/image-providers).
