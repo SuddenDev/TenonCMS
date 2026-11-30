@@ -208,14 +208,13 @@ For more, read [Configuration][configuration] and [How Tenon works][how-it-works
 - [x] Image providers, including Vercel
 - [x] Users, roles, invites, access rules, API keys, edit locks
 - [x] Jobs and cron, webhooks, plugins, SMTP email
-- [x] Postgres and PGlite, Vercel, Cloudflare (Durable Objects)
+- [x] Postgres and PGlite, Vercel, Cloudflare (Durable Objects) for Astro, Nuxt, TanStack Start and standalone
 - [x] Backup and restore, seeding, `create-tenoncms`, the `tenon` CLI
 - [x] The docs site
 
 **Next**
 
 - [ ] SvelteKit, Solidjs 2
-- [ ] Cloudflare for Nuxt, TanStack Start and standalone
 - [ ] The admin on phones
 - [ ] MCP and AI integration for docs
 - [ ] MCP and AI Skills for editors / coding agents

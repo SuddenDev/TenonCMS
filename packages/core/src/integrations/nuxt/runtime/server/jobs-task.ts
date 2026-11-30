@@ -1,4 +1,4 @@
-import cms from "#tenon/config";
+import cms from "#tenon/server-cms";
 
 /** The Nitro task that ticks the job queue. Nitro runs it every minute. */
 export default {

@@ -24,7 +24,7 @@ const HELP = `Usage: npm create tenoncms [dir] [options]
   --site-name <name>    The site's name (site.name). Default: Tenon
   --framework <name>    astro, nuxt, tanstack or standalone
   --template <name>     minimal (the default), blog or website (Astro, Nuxt and TanStack Start)
-  --target <name>       node, vercel or cloudflare (Astro only)
+  --target <name>       node, vercel or cloudflare
   --database <name>     node: libsql, postgres, pglite or sqlite. vercel: libsql or postgres
   --storage <name>      node: local, s3 or r2. vercel: s3 or r2
   --images <name>       How images are resized. node: ipx, none, cloudflare-url, netlify, imgix, cloudinary,

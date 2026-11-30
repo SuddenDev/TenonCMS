@@ -22,6 +22,7 @@ import type { AdapterOptions } from "../admin/types.ts";
 import { configResolver, readAdminPath } from "../admin/read-admin-path.ts";
 import { setupAdmin } from "./lib/setup-admin.ts";
 import { libsqlBinaries } from "./lib/libsql.ts";
+import { SERVER_CMS, setupCloudflare } from "./lib/cloudflare.ts";
 import { siteRoutes } from "../admin/seo-routes.ts";
 import { JOBS_TASK, withJobsTask } from "../nitro-jobs.ts";
 
@@ -56,8 +57,10 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
     );
     const { path } = admin;
 
-    // Nuxt forwards aliases to Nitro and to the generated tsconfig paths.
+    // Nuxt forwards aliases to Nitro and to the generated tsconfig paths. On Cloudflare, `setupCloudflare()` points
+    // the server's CMS elsewhere.
     nuxt.options.alias["#tenon/config"] = configFile;
+    nuxt.options.alias[SERVER_CMS] = configFile;
     nuxt.options.build.transpile.push(runtime);
     // A linked install would resolve its own copy of Vue from the tenoncms checkout.
     const resolveOptions = (nuxt.options.vite.resolve ??= {});
@@ -141,14 +144,16 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
       config.scheduledTasks = withJobsTask(config.scheduledTasks);
     });
 
-    // Nitro 2 makes no Vercel Cron Job of a scheduled task, so the jobs would never run there.
-    if (options.jobs !== false)
-      nuxt.hook("nitro:init", (nitro) => {
-        if (nitro.options.preset.startsWith("vercel"))
-          useLogger("tenoncms").warn(
-            "Jobs do not run on Vercel: Nitro 2 has no Vercel cron. Set `tenonCms: { jobs: false }` and call the clock route: https://tenoncms.com/docs/core/operations/jobs/clock#the-clock-route",
-          );
-      });
+    // The preset is known only now: Nitro reads it from the config, the environment or the CI provider.
+    nuxt.hook("nitro:init", (nitro) => {
+      const { preset } = nitro.options;
+      if (preset.startsWith("cloudflare")) setupCloudflare(nitro, `${runtime}/server`);
+      // Nitro 2 makes no Vercel Cron Job of a scheduled task, so the jobs would never run there.
+      else if (options.jobs !== false && preset.startsWith("vercel"))
+        useLogger("tenoncms").warn(
+          "Jobs do not run on Vercel: Nitro 2 has no Vercel cron. Set `tenonCms: { jobs: false }` and call the clock route: https://tenoncms.com/docs/core/operations/jobs/clock#the-clock-route",
+        );
+    });
   },
 });
 

@@ -21,7 +21,13 @@ Databases. Each returns `{ dialect }` and imports its driver, an optional peer d
 
 Runtime adapter:
 
-- `tenoncms/cloudflare`: runs the CMS inside a SQLite-backed Durable Object that is also the job clock. `durableObject()` is the config's `database`. `tenonObject(cms)` returns the object class. `createObjectClient(request, stub)` is the HTTP client for code outside the object. The Astro integration switches to it with `@astrojs/cloudflare`. Each object gets its own copy of the instance through `withDatabase()` (`src/cms/`), bound to its storage by `durableObjectDialect()` (`src/db/adapters/`). The config's own instance keeps its schema and `localization`, but every database call throws.
+- `tenoncms/cloudflare`: runs the CMS inside a SQLite-backed Durable Object that is also the job clock. `durableObject()` is the config's `database`. `tenonObject(cms)` returns the object class. `createObjectClient(request, stub)` is the HTTP client for code outside the object. Each object gets its own copy of the instance through `withDatabase()` (`src/cms/`), bound to its storage by `durableObjectDialect()` (`src/db/adapters/`). The config's own instance keeps its schema and `localization`, but every database call throws. The entry also exports `withDatabase()` for the Nuxt dev server.
+
+Each adapter switches to the object on Cloudflare:
+
+- Astro, with `@astrojs/cloudflare`: the `cloudflare/` route and middleware.
+- Nuxt, on Nitro's Cloudflare presets: `nuxt/lib/cloudflare.ts` swaps the `/_tenon` handler for `object-handler.ts`, adds `CmsObject` to the Worker entry and drops the jobs task. Nuxt 4's dev server reaches bindings through Wrangler's platform proxy, which cannot run the Worker's own objects. So `nuxt dev` points `#tenon/server-cms` at `local-cms.ts`: a copy of the CMS on `.wrangler/state/tenon/cms.db`.
+- `tenonAdmin()`, next to `@cloudflare/vite-plugin`: it bundles core, minifies the Worker and builds the client before the Worker. The host writes the Worker entry that exports `CmsObject` and the routes that call the object.
 
 Each integration points `#tenon/config` at the host's `tenon.config.ts`, mounts `/_tenon` (`cms.fetch`, see `src/http/`), serves the admin page (`src/admin/`) and starts the preview runtime (`src/preview/`). Astro and Nuxt also mount `/sitemap.xml` and `/robots.txt` on the same handler, except a path that `siteRoutes()` finds served by the host (see `src/seo/`).
 `tenoncms/vite` only serves the admin; the host mounts the API itself. (see the tanstack start example)
@@ -32,9 +38,9 @@ Each integration points `#tenon/config` at the host's `tenon.config.ts`, mounts 
 
 Each adapter starts the clock of `cms.jobs.run()` (see `src/jobs/`), unless its `jobs` option is `false`:
 
-- Nuxt and `tenonAdmin()` schedule the Nitro task `tenon:jobs` every minute. `nitro-jobs.ts` holds the task name and merges the entry into the host's `scheduledTasks`. Nuxt registers `nuxt/runtime/server/jobs-task.ts`. `tenonAdmin()` carries a Nitro module (the `nitro` key of the Vite plugin) with a virtual handler that imports the host's config.
+- Nuxt and `tenonAdmin()` schedule the Nitro task `tenon:jobs` every minute. `nitro-jobs.ts` holds the task name and merges the entry into the host's `scheduledTasks`. Nuxt registers `nuxt/runtime/server/jobs-task.ts`, which runs `#tenon/server-cms`. `tenonAdmin()` carries a Nitro module (the `nitro` key of the Vite plugin) with a virtual handler that imports the host's config.
 - The Astro middleware starts `astro/jobs-interval.ts` on the first request, on Node and in `astro dev`.
-- `tenonObject()` sets the Durable Object alarm: `arm-alarm.ts` decides, `wake(at)` moves it forward, `alarm()` runs the jobs.
+- `tenonObject()` sets the Durable Object alarm: `arm-alarm.ts` decides, `wake(at)` moves it forward, `alarm()` runs the jobs. On Cloudflare, Nuxt drops its task with `withoutJobsTask()`, and `tenonAdmin()` has no Nitro to run one.
 
 ## Frontend helpers
 
@@ -135,7 +141,7 @@ A reference is a _site_ reference when `adminBar` reaches it. The admin bar runs
 | `vue/link.ts`                              | `Link`: a populated `link` field. A component `as` gets internal paths as `to`.                                                                                                            |
 | `vue/blocks.ts`                            | `Blocks` and `useBlockEdit()`: a component per `blockType`, and `data-cms` values by block index.                                                                                          |
 | `nuxt/runtime/plugin.ts`                   | Loads the localization config into the payload, then starts the preview runtime in the browser.                                                                                            |
-| `nuxt/runtime/server/handler.ts`           | The `/_tenon` handler.                                                                                                                                                                     |
+| `nuxt/runtime/server/handler.ts`           | The `/_tenon` handler. It calls `#tenon/server-cms`: the config, or `local-cms.ts`.                                                                                                        |
 | `nuxt/runtime/server/admin.ts`             | Serves the admin page from `#tenon/admin-html`.                                                                                                                                            |
 | `vite/index.ts`                            | `tenonAdmin()`: the admin entry and `#tenon/admin-html` for frameworks without an adapter.                                                                                                 |
 | `dev-auth.ts`                              | `developmentAuth()` and `developmentOrigin()`: the development auth origin of the listener.                                                                                                |
@@ -144,7 +150,12 @@ A reference is a _site_ reference when `adminBar` reaches it. The admin bar runs
 | `cloudflare/arm-alarm.ts`                  | `armAlarm()`: moves the Durable Object alarm forward, never back.                                                                                                                          |
 | `nuxt/lib/setup-admin.ts`                  | `setupAdmin()`: the admin's Vite entry, `#tenon/admin-html` and routes in Nuxt.                                                                                                            |
 | `nuxt/lib/libsql.ts`                       | `libsqlBinaries()`: the libsql native binaries for Nitro's `traceInclude`.                                                                                                                 |
+| `nuxt/lib/cloudflare.ts`                   | `setupCloudflare()`: the CMS object on Nitro's Cloudflare presets, and the local copy in `nuxt dev`.                                                                                       |
+| `nuxt/runtime/server/object.ts`            | `CmsObject`, which the Worker entry exports.                                                                                                                                               |
+| `nuxt/runtime/server/object-handler.ts`    | The `/_tenon` handler of a Cloudflare build: passes the request to the object.                                                                                                             |
+| `nuxt/runtime/server/local-cms.ts`         | The CMS of `nuxt dev` on Cloudflare, on a SQLite file.                                                                                                                                     |
+| `vite/has-cloudflare-plugin.ts`            | `hasCloudflarePlugin()`: whether the Vite config holds `@cloudflare/vite-plugin`.                                                                                                          |
 
-Files the host compiles (`route.ts`, `middleware.ts`, `astro/cloudflare/`, `admin.astro`, `nuxt/runtime/`) ship as `.ts` source in `dist/`. Server runtime files MUST import from `h3`, not `#imports`. The admin path MUST NOT be `/` or sit under `API_BASE`. Builds keep core external in SSR, because bundling it breaks libsql's native binding; Nitro 2 also needs the libsql binaries in `traceInclude`.
+Files the host compiles (`route.ts`, `middleware.ts`, `astro/cloudflare/`, `admin.astro`, `nuxt/runtime/`) ship as `.ts` source in `dist/`. Server runtime files MUST import from `h3`, not `#imports`. The admin path MUST NOT be `/` or sit under `API_BASE`. Builds keep core external in SSR, because bundling it breaks libsql's native binding; Nitro 2 also needs the libsql binaries in `traceInclude`. Workers have no native bindings and bundle core. Nuxt's runtime files run untranspiled under Nitro 2, so they MUST stay free of TypeScript syntax (`nuxt/server-runtime.test.ts`).
 
 Nuxt reads accept reactive options and document IDs. Their `useAsyncData` keys follow the options and route, so reused pages update on navigation. `useAlternates()` shares the page's published translation URLs with `useLocale().switchLocalePath()` and `switchLocale()`; a missing translation leads to the target locale's homepage. Render the header after the page's read resolves, and compute head metadata from the reactive document.

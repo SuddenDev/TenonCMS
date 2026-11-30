@@ -1,9 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import cms from "../../tenon.config";
+import { cmsForRequest } from "../cms";
 
 // The site title from Settings in the admin. The rest of the page is static.
-const getSiteTitle = createServerFn().handler(async () => (await cms.getGlobal("general")).title);
+const getSiteTitle = createServerFn().handler(async () => {
+  const cms = await cmsForRequest();
+  return (await cms.getGlobal("general")).title;
+});
 
 export const Route = createFileRoute("/")({
   loader: () => getSiteTitle(),

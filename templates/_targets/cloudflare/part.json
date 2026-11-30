@@ -1,0 +1,5 @@
+{
+  "files": { "wrangler.jsonc": {} },
+  "ignore": [".wrangler", ".dev.vars", "worker-configuration.d.ts"],
+  "builds": ["esbuild", "workerd"]
+}

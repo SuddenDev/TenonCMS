@@ -124,6 +124,31 @@ Expect `{"id":"…"}`, then the job in the list. After the time and the next ful
 
 The Cloudflare clock is covered by `durable-object.workerd.test.ts` (`pnpm test:full`). For `wrangler dev`, queue a job from a hook or a task and expect it to run without a request.
 
+## Cloudflare
+
+Run after a change to `tenoncms/cloudflare`, an adapter's Cloudflare path or a Cloudflare template layer. Only Astro has an example (`examples/cloudflare`); the other frameworks run from a scaffold:
+
+```sh
+pnpm tarball
+pnpm smoke:templates nuxt cloudflare
+pnpm smoke:templates tanstack cloudflare
+pnpm smoke:templates standalone cloudflare
+```
+
+Each prints its folder. In it, run the build with `npx wrangler dev --port 8788`, sign up and save the site title through the object:
+
+```sh
+B=localhost:8788; J=/tmp/jar
+curl -s -c $J -H 'content-type: application/json' -H "origin: http://$B" \
+  -d '{"name":"Admin","email":"a@b.co","password":"password123"}' $B/_tenon/auth/sign-up/email
+curl -s -b $J -X PUT -H 'content-type: application/json' -H "origin: http://$B" \
+  -d '{"title":"Hello"}' $B/_tenon/globals/general
+curl -s $B/ | grep -o Hello
+curl -s $B/admin | grep -o '/assets/tenon-admin[^"]*'
+```
+
+Expect 200, 200, `Hello` in the page (not on standalone) and the admin's script. Then start the dev server and repeat: `npx vite dev` for TanStack Start and standalone, which run the object in workerd, and `npx nuxt dev --dotenv .dev.vars` for Nuxt, which runs the CMS on `.wrangler/state/tenon/cms.db`. In Nuxt dev, `curl -s $B/_nitro/tasks/tenon:jobs` runs the jobs on that copy; a Nuxt build has no `tenon:jobs` in `.output/server`.
+
 ## Nuxt production build
 
 Dev does not bundle core, so some breaks only show in `nuxt build`. The example renders no rich text, so add a throwaway page that does, build, and parse every server chunk.

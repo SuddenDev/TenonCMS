@@ -8,8 +8,11 @@
         "session: false,"
       ]
     },
-    "wrangler.jsonc": {}
-  },
-  "ignore": [".wrangler", ".dev.vars", "worker-configuration.d.ts"],
-  "builds": ["esbuild", "workerd"]
+    "wrangler.jsonc": {
+      "options": [
+        "// Exports the CMS object and passes every request to Astro.",
+        "\"main\": \"./src/worker.ts\","
+      ]
+    }
+  }
 }

@@ -1,0 +1,16 @@
+{
+  "files": {
+    "nuxt.config.ts": {
+      "options": [
+        "// A Worker, with the CMS in a Durable Object. Its bindings are in wrangler.jsonc. `nuxt dev` cannot run the",
+        "// object, so it runs the CMS on .wrangler/state/tenon/cms.db.",
+        "nitro: {",
+        "  preset: \"cloudflare_module\",",
+        "  cloudflare: { deployConfig: true, nodeCompat: true },",
+        "  // The binding types that `npm run types` writes.",
+        "  typescript: { tsConfig: { include: [\"../worker-configuration.d.ts\"] } },",
+        "},"
+      ]
+    }
+  }
+}

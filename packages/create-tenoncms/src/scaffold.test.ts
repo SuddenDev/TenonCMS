@@ -181,8 +181,10 @@ describe("scaffold", () => {
 
             const config = read(dir, "tenon.config.ts");
             const nuxt = read(dir, "nuxt.config.ts");
-            const example = read(dir, ".env.example");
-            const keys = [...nuxt.matchAll(/^ {4}(\w+): ".*",$/gm)].map((m) => m[1]!);
+            const example = read(dir, `${index.targets[target]!.envFile ?? ".env"}.example`);
+            const runtimeConfig =
+              /^ {2}runtimeConfig: \{\n([\s\S]*?)^ {2}\},$/m.exec(nuxt)?.[1] ?? "";
+            const keys = [...runtimeConfig.matchAll(/^ {4}(\w+): ".*",$/gm)].map((m) => m[1]!);
             const used = [...config.matchAll(/\bconfig\.(\w+)/g)].map((m) => m[1]!);
 
             expect(config, combo).not.toContain("process.env");
@@ -485,9 +487,43 @@ describe("scaffold", () => {
     expect(read(dir, "astro.config.ts")).toContain("session: false,");
   });
 
+  it("runs each framework's Worker on Cloudflare and keeps Nitro for Node", async () => {
+    const cloudflare = { template: "minimal", target: "cloudflare", database: "durable-object" };
+    const scaffoldFor = async (framework: string, target = cloudflare) => {
+      const dir = project();
+      await scaffold(templates, dir, { name: "a", framework, storage: "r2", ...target });
+      return dir;
+    };
+
+    const tanstack = await scaffoldFor("tanstack");
+    expect(read(tanstack, "wrangler.jsonc")).toContain('"main": "./src/server.ts",');
+    expect(read(tanstack, "src/server.ts")).toContain("export const CmsObject = tenonObject(cms);");
+    expect(read(tanstack, "src/cms.ts")).toContain("createObjectClient(");
+    expect(read(tanstack, "vite.config.ts")).toContain(
+      'cloudflare({ viteEnvironment: { name: "ssr" } }),',
+    );
+    expect(JSON.parse(read(tanstack, "package.json")).devDependencies).not.toHaveProperty("nitro");
+
+    const standalone = await scaffoldFor("standalone");
+    expect(read(standalone, "wrangler.jsonc")).toContain('"main": "./server.ts",');
+    expect(read(standalone, "server.ts")).toContain('env.CMS.getByName("cms").fetch(request)');
+
+    const nuxt = await scaffoldFor("nuxt");
+    expect(read(nuxt, "nuxt.config.ts")).toContain('preset: "cloudflare_module"');
+    expect(read(nuxt, "wrangler.jsonc")).not.toContain('"main"');
+    expect(read(nuxt, ".dev.vars.example")).toMatch(/^NUXT_TENON_SECRET=/m);
+
+    const node = await scaffoldFor("tanstack", {
+      template: "minimal",
+      target: "node",
+      database: "libsql",
+    });
+    expect(read(node, "src/cms.ts")).toContain("cms.withSession(getRequest())");
+    expect(JSON.parse(read(node, "package.json")).devDependencies).toHaveProperty("nitro");
+  });
+
   it("lists only what each framework supports", async () => {
     const index = await readIndex(templates);
-    expect(index.frameworks.nuxt!.targets).not.toContain("cloudflare");
     for (const target of Object.values(index.targets))
       for (const id of [...target.databases, ...target.storages])
         expect(index.databases[id] ?? index.storages[id]).toBeDefined();

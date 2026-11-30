@@ -1,0 +1,6 @@
+{
+  "scripts": {
+    "dev": "nuxt dev --dotenv .dev.vars",
+    "deploy": "nuxt build && wrangler deploy"
+  }
+}

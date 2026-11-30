@@ -3,14 +3,15 @@ import { HeadContent, Link, Outlet, Scripts, createRootRoute } from "@tanstack/r
 import { createServerFn } from "@tanstack/react-start";
 import { preview } from "tenoncms/preview";
 import { useEffect } from "react";
-import cms from "../../tenon.config";
+import { cmsForRequest } from "../cms";
 import { ThemeSwitch, themeScript } from "../components/ThemeSwitch";
 import site from "../styles/site.css?url";
 
 // The site title from Settings in the admin.
-const getSiteTitle = createServerFn().handler(
-  async () => (await cms.getGlobal("general")).title || "Home",
-);
+const getSiteTitle = createServerFn().handler(async () => {
+  const cms = await cmsForRequest();
+  return (await cms.getGlobal("general")).title || "Home";
+});
 
 export const Route = createRootRoute({
   loader: () => getSiteTitle(),

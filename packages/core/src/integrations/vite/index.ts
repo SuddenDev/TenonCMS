@@ -10,6 +10,7 @@ import { adminHtml } from "../admin/html.ts";
 import { configResolver, readAdminPath } from "../admin/read-admin-path.ts";
 import { JOBS_TASK, withJobsTask } from "../nitro-jobs.ts";
 import { developmentAuth } from "../dev-auth.ts";
+import { hasCloudflarePlugin } from "./has-cloudflare-plugin.ts";
 
 const adminEntry = fileURLToPath(new URL("../../admin/entry.ts", import.meta.url));
 const ADMIN_HTML = "#tenon/admin-html";
@@ -89,6 +90,8 @@ export default {
  * server route for that path and everything below it, e.g. `src/routes/cms.$.ts` for `/cms`.
  * With Nitro, it also schedules the task `tenon:jobs` every minute, unless `jobs` is `false`, and keeps PGlite and
  * `@libsql/client` packages in the server output.
+ * Next to `@cloudflare/vite-plugin`, it bundles core into the Worker and builds the client first. The host's Worker
+ * entry exports `tenonObject(cms)`, whose alarm runs the jobs.
  * @example
  * // vite.config.ts
  * plugins: [tanstackStart(), tenonAdmin()]
@@ -104,6 +107,7 @@ export function tenonAdmin({
   let path = "";
   let server: ViteDevServer | undefined;
   let html = "";
+  let cloudflare = false;
   const plugins: (Plugin | NitroPlugin)[] = [
     developmentAuth(),
     clientModules(),
@@ -111,35 +115,57 @@ export function tenonAdmin({
     bytesImports(),
     {
       name: "tenoncms:admin",
+      // One instance for every environment: the server builds read the page that the client build wrote. Without
+      // Nitro's shared config, Vite would give each build its own.
+      sharedDuringBuild: true,
       nitro: nitroModule(configEntry, jobs),
 
-      async config(config, { command, mode }) {
-        const root = resolve(config.root ?? process.cwd());
-        const admin = await readAdminPath(
-          resolve(root, configEntry),
-          configResolver,
-          loadEnv(mode, root, ""),
-        );
-        if (!admin.path)
-          throw new Error(
-            "tenoncms: tenonAdmin() serves the admin, but tenon.config.ts sets `admin: false`. Remove tenonAdmin() and the admin route, or set an admin path.",
+      // `pre`, so a framework's own `buildApp` (TanStack Start) replaces the one set here.
+      config: {
+        order: "pre",
+        async handler(config, { command, mode }) {
+          const root = resolve(config.root ?? process.cwd());
+          const admin = await readAdminPath(
+            resolve(root, configEntry),
+            configResolver,
+            loadEnv(mode, root, ""),
           );
-        path = admin.path;
+          if (!admin.path)
+            throw new Error(
+              "tenoncms: tenonAdmin() serves the admin, but tenon.config.ts sets `admin: false`. Remove tenonAdmin() and the admin route, or set an admin path.",
+            );
+          path = admin.path;
+          cloudflare = hasCloudflarePlugin(config.plugins);
 
-        return {
-          define: {
-            ...admin.define,
-            ...faviconDefine(resolve(root, config.publicDir || "public")),
-          },
-          // Bundling core breaks libsql's native binding. Dev does not bundle, so Vite reloads core when `dist/` changes.
-          ssr: command === "build" ? { external: ["tenoncms"] } : {},
-        };
+          return {
+            define: {
+              ...admin.define,
+              ...faviconDefine(resolve(root, config.publicDir || "public")),
+            },
+            // Bundling core breaks libsql's native binding. Dev does not bundle, so Vite reloads core when `dist/`
+            // changes. Workers have no native bindings and MUST bundle core.
+            ssr: command === "build" && !cloudflare ? { external: ["tenoncms"] } : {},
+            // `@cloudflare/vite-plugin` builds the Worker before the client, but the Worker inlines the admin page,
+            // which names the client's files. Its own `buildApp` hook builds the Worker afterwards.
+            ...(cloudflare && {
+              builder: { buildApp: (b) => b.build(b.environments.client!).then(() => {}) },
+            }),
+          };
+        },
       },
 
-      configEnvironment: adminInput(adminEntry),
+      configEnvironment(name) {
+        if (name === "client") return adminInput(adminEntry)(name);
+        // Every wake of the CMS object parses the Worker again. Vite leaves server code unminified by default.
+        if (cloudflare) return { build: { minify: true } };
+      },
 
-      configureServer(s) {
-        server = s;
+      // `pre`: `@cloudflare/vite-plugin` loads the Worker, and with it the admin page, in its own `configureServer`.
+      configureServer: {
+        order: "pre",
+        handler(s) {
+          server = s;
+        },
       },
 
       generateBundle(_, bundle) {
@@ -165,6 +191,10 @@ export function tenonAdmin({
         // Dev: Vite's HTML transforms add its client and framework preambles, e.g. React Refresh.
         if (this.environment.config.command === "serve" && server)
           html = await server.transformIndexHtml(path, adminHtml(path, [`/@fs${adminEntry}`]));
+        if (!html)
+          this.error(
+            `tenoncms: the "${this.environment.name}" build ran before the client build, so the admin page has no scripts. Build the client environment first.`,
+          );
         return `export default ${JSON.stringify(html)}`;
       },
     },

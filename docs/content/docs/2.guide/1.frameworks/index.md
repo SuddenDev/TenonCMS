@@ -46,13 +46,13 @@ Any server that speaks `Request` and `Response`.
 | Framework      | Setup                          | Node | Vercel | Cloudflare | Components                                |
 | -------------- | ------------------------------ | ---- | ------ | ---------- | ----------------------------------------- |
 | Astro          | `tenoncms/astro` integration   | yes  | yes    | yes        | `tenoncms/astro/components`               |
-| Nuxt           | `tenoncms/nuxt` module         | yes  | yes    | –          | `tenoncms/vue`, auto-imported as `Tenon*` |
-| TanStack Start | `tenonAdmin()` and route files | yes  | yes    | –          | `tenoncms/react`                          |
-| Standalone     | `tenonAdmin()` and `server.ts` | yes  | yes    | –          | None. Frontends read over HTTP            |
+| Nuxt           | `tenoncms/nuxt` module         | yes  | yes    | yes        | `tenoncms/vue`, auto-imported as `Tenon*` |
+| TanStack Start | `tenonAdmin()` and route files | yes  | yes    | yes        | `tenoncms/react`                          |
+| Standalone     | `tenonAdmin()` and `server.ts` | yes  | yes    | yes        | None. Frontends read over HTTP            |
 
 - `npm create tenoncms` offers each framework for the targets marked "yes".
 - Other frameworks run where their server runs. They use the components of `tenoncms/vue` or `tenoncms/react`.
-- On Cloudflare, the CMS runs in a Durable Object. Only Astro supports that for now. See [Cloudflare](/docs/guide/deployment/cloudflare).
+- On Cloudflare, the CMS runs in a Durable Object, and pages read it over HTTP. See [Cloudflare](/docs/guide/deployment/cloudflare).
 - Each library has the same components, except `Seo`: Vue has none, and Nuxt has `useTenonSeo()`. See [Components](/docs/core/building-your-site/components).
 
 ## Related resources

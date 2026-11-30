@@ -1,0 +1,8 @@
+{
+  "scripts": {
+    "deploy": "vite build && wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.66.0"
+  }
+}
