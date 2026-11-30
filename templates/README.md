@@ -19,11 +19,18 @@ It copies these folders into the project, in order. Later files overwrite earlie
 
 In `wrangler.jsonc` (Cloudflare), every `tenon-site` becomes the project's name as a Worker name (`toWorkerName()`): the Worker and the bucket `<name>-media`.
 
+## Targets per framework
+
+- `_targets/cloudflare/` holds the one `wrangler.jsonc` with the CMS object, the bucket and the Images binding. Each framework's layer adds its `main` through `part.json`: Astro `src/worker.ts`, TanStack Start `src/server.ts`, standalone `server.ts`. Nuxt adds none, because Nitro writes the Worker's config from it.
+- TanStack Start and standalone run on Nitro on Node and Vercel, and on `@cloudflare/vite-plugin` on Cloudflare. So `nitro` sits in `tanstack/_targets/{node,vercel}/package.json` and `standalone/_targets/{node,vercel}/package.json`, not in the starters.
+- TanStack pages read through `cmsForRequest()` from `src/cms.ts`, which each target provides: `cms.withSession(getRequest())` on Node and Vercel, `createObjectClient()` over the CMS object on Cloudflare. The Cloudflare layer also replaces `src/routes/[_]tenon.$.ts`, `vite.config.ts` and `tsconfig.json`.
+- Nuxt on Cloudflare starts with `nuxt dev --dotenv .dev.vars`, because Nuxt reads `.env` by default.
+
 ## part.json
 
 A layer's `part.json` is not copied. It says what the layer adds:
 
-- `files`: per file, `imports`, `setup` (statements after the imports), `options` lines and `media` lines. The `media` lines of the storage and image layers go into one `media: { … }` option. They replace the file's `// @tenon-imports` and `// @tenon-options` lines. `// @tenon-env` (in `astro.config.ts`) gets the env schema, `// @tenon-runtime-config` (in `nuxt.config.ts`) the keys of `runtimeConfig`. A file without blocks (`"nuxt.config.ts": {}`) only gets its markers filled. The Cloudflare `wrangler.jsonc` has a `// @tenon-options` marker for bindings.
+- `files`: per file, `imports`, `setup` (statements after the imports), `options` lines and `media` lines. The `media` lines of the storage and image layers go into one `media: { … }` option. They replace the file's `// @tenon-imports` and `// @tenon-options` lines. `// @tenon-env` (in `astro.config.ts`) gets the env schema, `// @tenon-runtime-config` (in `nuxt.config.ts`) the keys of `runtimeConfig`. A file without blocks (`"nuxt.config.ts": {}`) only gets its markers filled. The Cloudflare `wrangler.jsonc` has a `// @tenon-options` marker for `main` and the email binding.
 - `env`: the variables the code reads as `$NAME`, with `example`, `default`, `optional`, `url` and a `comment`. In Astro (`envModule` in `index.json`) `$NAME` is imported from `astro:env/server`. In Nuxt (`runtimeConfig`) it reads `useRuntimeConfig()`: `$DATABASE_URL` becomes `config.databaseUrl`, its default goes into `nuxt.config.ts`, and the env files name it `NUXT_DATABASE_URL`. Elsewhere it reads `process.env`.
 - `ignore`: lines for `.gitignore`.
 - `builds`: dependencies whose install scripts MUST run, such as `esbuild` and `workerd`. With pnpm, they go into `allowBuilds` of `pnpm-workspace.yaml`, because pnpm refuses an install with unapproved builds. With npm, they go into `allowScripts` of `package.json`, because npm 11.20 skips unapproved install scripts and warns. A local smoke run MAY miss a new one: the store can hold a copy built for the repository. CI starts with an empty store.

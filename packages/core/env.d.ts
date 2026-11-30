@@ -9,6 +9,12 @@ declare module "#tenon/config" {
   export default cms;
 }
 
+// The CMS behind the Nuxt module's `/_tenon` handler and jobs task. See `src/integrations/nuxt/lib/cloudflare.ts`.
+declare module "#tenon/server-cms" {
+  const cms: typeof import("#tenon/config").default;
+  export default cms;
+}
+
 // The Workers runtime, with the binding of the CMS object.
 declare module "cloudflare:workers" {
   export const env: {

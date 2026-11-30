@@ -1,0 +1,7 @@
+{
+  "files": {
+    "wrangler.jsonc": {
+      "options": ["// Exports the CMS object and serves the admin.", "\"main\": \"./server.ts\","]
+    }
+  }
+}

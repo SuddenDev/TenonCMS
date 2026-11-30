@@ -1,12 +1,12 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
 import { menuItems, seoHead } from "tenoncms/client";
 // `edit()` gives a `data-cms` value. In the admin's live preview, an element with one is click-to-edit.
 import { edit } from "tenoncms/preview";
 import { useDraft } from "tenoncms/preview/react";
 import { Blocks } from "tenoncms/react";
 import cms from "../../tenon.config";
+import { cmsForRequest } from "../cms";
 // One component per block type. `<Blocks>` renders each block of the page with the component of its `blockType`.
 import { Hero } from "../blocks/Hero";
 import { Image } from "../blocks/Image";
@@ -17,8 +17,7 @@ import { ThemeSwitch } from "../components/ThemeSwitch";
 const getPage = createServerFn()
   .validator((path: string) => path)
   .handler(async ({ data: path }) => {
-    // The request's session and preview cookie, so the admin's preview sees drafts.
-    const api = await cms.withSession(getRequest());
+    const api = await cmsForRequest();
     const [page, general, seo, menu] = await Promise.all([
       api.findOne("pages", { where: { path } }),
       api.getGlobal("general"),

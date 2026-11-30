@@ -1,17 +1,15 @@
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
 import { edit } from "tenoncms/preview";
 import { useDraft } from "tenoncms/preview/react";
 import { Image, Richtext } from "tenoncms/react";
-import cms from "../../../tenon.config";
+import { cmsForRequest } from "../../cms";
 
 const getPost = createServerFn()
   .validator((slug: string) => slug)
   .handler(async ({ data: slug }) => {
-    // The request's session and preview cookie, so the admin's preview sees drafts.
-    const api = await cms.withSession(getRequest());
-    const post = await api.findOne("posts", { where: { slug } });
+    const cms = await cmsForRequest();
+    const post = await cms.findOne("posts", { where: { slug } });
     if (!post) throw notFound();
     return post;
   });

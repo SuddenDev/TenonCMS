@@ -1,0 +1,10 @@
+{
+  "files": {
+    "wrangler.jsonc": {
+      "options": [
+        "// Exports the CMS object and passes every request to TanStack Start.",
+        "\"main\": \"./src/server.ts\","
+      ]
+    }
+  }
+}

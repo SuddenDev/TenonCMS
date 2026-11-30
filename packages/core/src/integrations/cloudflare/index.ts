@@ -10,6 +10,8 @@ import { armAlarm, type AlarmStorage } from "./arm-alarm.ts";
 
 export { durableObjectDialect, type DurableObjectStorage };
 export { createObjectClient, type DurableObjectStub } from "./object-client.ts";
+// For a dev server that cannot run the object, such as Nuxt's: it runs a copy of the CMS on a local file.
+export { withDatabase };
 
 /**
  * The `database` of a CMS that runs inside a Durable Object. Each object made by {@link tenonObject} binds its own

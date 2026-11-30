@@ -14,3 +14,17 @@ export function withJobsTask(scheduledTasks: ScheduledTasks = {}): ScheduledTask
   if (tasks.includes(JOBS_TASK)) return scheduledTasks;
   return { ...scheduledTasks, [JOBS_CRON]: [...tasks, JOBS_TASK] };
 }
+
+/** Takes the jobs task out of every entry, and drops an entry that has no task left. */
+export function withoutJobsTask(scheduledTasks: ScheduledTasks = {}): Record<string, string[]> {
+  return Object.fromEntries(
+    Object.entries(scheduledTasks)
+      .map(([cron, tasks]) => {
+        const kept = [tasks ?? []]
+          .flat()
+          .filter((task): task is string => task !== undefined && task !== JOBS_TASK);
+        return [cron, kept] as const;
+      })
+      .filter(([, tasks]) => tasks.length),
+  );
+}

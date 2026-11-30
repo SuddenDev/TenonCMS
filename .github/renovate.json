@@ -44,6 +44,11 @@
       "allowedVersions": "<2"
     },
     {
+      "description": "Nitro v3 is only out as beta and rc builds. Stay on the tested beta until a stable v3 ships.",
+      "matchPackageNames": ["nitro"],
+      "allowedVersions": "/^\\d+\\.\\d+\\.\\d+$/"
+    },
+    {
       "description": "Pinned in dev/gotchas.md until vuejs/language-tools#6305 is fixed.",
       "matchPackageNames": ["vue-tsc"],
       "enabled": false

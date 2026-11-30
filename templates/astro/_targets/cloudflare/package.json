@@ -1,7 +1,6 @@
 {
   "scripts": {
-    "deploy": "astro build && wrangler deploy",
-    "types": "wrangler types"
+    "deploy": "astro build && wrangler deploy"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.9"
