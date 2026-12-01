@@ -73,20 +73,18 @@ watch(
       </FieldSection>
     </template>
     <Tabs v-if="arranged.tabs.length" v-model="tab" class="min-w-0 gap-4">
-      <div class="min-w-0 overflow-x-auto">
-        <TabsList>
-          <TabsTrigger v-for="x in arranged.tabs" :key="x.key" :value="x.key">
-            <Icon v-if="layout.tabs?.[x.key]?.icon" :name="layout.tabs[x.key].icon!" />
-            {{ text(layout.tabs?.[x.key]?.label) ?? x.key }}
-            <span
-              v-if="x.sections.some(failed)"
-              class="bg-destructive size-1.5 rounded-full"
-              role="img"
-              :aria-label="t('documents.hasErrors')"
-            />
-          </TabsTrigger>
-        </TabsList>
-      </div>
+      <TabsList>
+        <TabsTrigger v-for="x in arranged.tabs" :key="x.key" :value="x.key">
+          <Icon v-if="layout.tabs?.[x.key]?.icon" :name="layout.tabs[x.key].icon!" />
+          {{ text(layout.tabs?.[x.key]?.label) ?? x.key }}
+          <span
+            v-if="x.sections.some(failed)"
+            class="bg-destructive size-1.5 rounded-full"
+            role="img"
+            :aria-label="t('documents.hasErrors')"
+          />
+        </TabsTrigger>
+      </TabsList>
       <TabsContent
         v-for="x in arranged.tabs"
         :key="x.key"
