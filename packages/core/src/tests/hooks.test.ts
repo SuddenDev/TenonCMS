@@ -63,6 +63,36 @@ describe("hooks", () => {
     expect(stored).not.toHaveProperty("extra");
   });
 
+  it("ignore a returned value of the wrong shape", async () => {
+    const seen: unknown[] = [];
+    // Typed hooks reject these results. Untyped hooks, like the ones of plain JavaScript, can still return them.
+    const returns = (value: unknown) => async () => value as never;
+    const cms = defineCms({
+      ...db,
+      collections: {
+        posts: {
+          fields: title,
+          hooks: {
+            beforeOperation: [returns("job-id")],
+            beforeValidate: [returns(true)],
+            beforeChange: [returns(["x"])],
+            afterChange: [
+              returns({ id: "job-id" }),
+              returns("job-id"),
+              ({ doc }) => void seen.push(doc),
+            ],
+            afterRead: [returns({ title: "not a list" })],
+          },
+        },
+      },
+      hooks: { afterChange: [returns(1)] },
+    });
+    const post = await cms.create("posts", { title: "a" });
+    expect(post.title).toBe("a");
+    expect(seen).toEqual([expect.objectContaining({ title: "a" })]);
+    expect((await cms.findById("posts", post.id))?.title).toBe("a");
+  });
+
   it("pass operation, id and originalDoc", async () => {
     const seen: Record<string, unknown>[] = [];
     const posts = defineCollection({
