@@ -59,6 +59,7 @@ A reviewer MUST be able to find where the behavior lives, follow the call withou
   - Each test builds a real `defineCms()` and drives it through `createClient()`. Use `testDatabase()` / `testDb()` from `setup.ts`, never a literal `libsql(":memory:")`, so the `pglite` and `sqlite` projects can run the suite again.
   - `setup.ts` has `fresh()`, `relational()`, `seed()`, `localized()` / `seeded()` and `withMedia()`. `fixtures.ts` has tiny images.
 - `*.workerd.test.ts` runs in workerd. `tsc` skips these files.
+- Admin tests find elements by a `data-testid` set where the feature uses the component, never inside `shared/components/ui/`. They MUST NOT select by `data-slot`, CSS classes, bare tags, position or roles that reka-ui adds. Attributes users see stay fine: input types, `href`, label ids, button text and roles our templates set.
 - Name a test for the behavior and the condition. Assert returned data, stored state and errors. Do not assert key order, `JSON.stringify` output or the exact shape of incidental details.
 - Cover empty, invalid, unauthorized and rollback cases. Type tests MUST also prove rejection.
 

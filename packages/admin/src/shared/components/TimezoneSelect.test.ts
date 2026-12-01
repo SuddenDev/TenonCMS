@@ -25,13 +25,15 @@ it("picks a zone by search and returns to the device's", async () => {
   app.mount(root);
   expect(root.textContent).toContain("This device");
 
-  root.querySelector("button")!.click();
-  await vi.waitFor(() => expect(document.querySelector('[role="listbox"]')).not.toBeNull());
-  const input = document.querySelector<HTMLInputElement>('[role="combobox"]')!;
+  root.querySelector<HTMLElement>("[data-testid=timezone-trigger]")!.click();
+  await vi.waitFor(() =>
+    expect(document.querySelector("[data-testid=timezone-list]")).not.toBeNull(),
+  );
+  const input = document.querySelector<HTMLInputElement>("[data-testid=timezone-search]")!;
   input.value = "Europe/Berlin";
   input.dispatchEvent(new Event("input", { bubbles: true }));
   await nextTick();
-  const options = [...document.querySelectorAll('[role="option"]')];
+  const options = [...document.querySelectorAll("[data-testid=timezone-option]")];
   expect(options).toHaveLength(1);
   input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
   input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
@@ -39,9 +41,11 @@ it("picks a zone by search and returns to the device's", async () => {
   await vi.waitFor(() => expect(root.textContent).toContain("Berlin"));
   expect(root.textContent).toContain("Europe");
 
-  root.querySelector("button")!.click();
-  await vi.waitFor(() => expect(document.querySelector('[role="listbox"]')).not.toBeNull());
-  const again = document.querySelector<HTMLInputElement>('[role="combobox"]')!;
+  root.querySelector<HTMLElement>("[data-testid=timezone-trigger]")!.click();
+  await vi.waitFor(() =>
+    expect(document.querySelector("[data-testid=timezone-list]")).not.toBeNull(),
+  );
+  const again = document.querySelector<HTMLInputElement>("[data-testid=timezone-search]")!;
   again.value = "device";
   again.dispatchEvent(new Event("input", { bubbles: true }));
   await nextTick();

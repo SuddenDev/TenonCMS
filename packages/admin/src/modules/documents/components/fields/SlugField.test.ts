@@ -55,7 +55,7 @@ async function render(parent = true, id?: string) {
 
 it("slugifies pasted text", async () => {
   const { slug } = await render(false);
-  const input = root.querySelector("input")!;
+  const input = root.querySelector<HTMLInputElement>("[data-testid=slug-input]")!;
 
   const paste = new Event("paste", { bubbles: true, cancelable: true });
   Object.assign(paste, { clipboardData: { getData: () => "Über uns!" } });
@@ -69,23 +69,25 @@ it("slugifies pasted text", async () => {
 it("shows a static prefix without `parent`", async () => {
   await render(false);
 
-  expect(root.querySelector('[data-slot="input-group-addon"]')?.textContent?.trim()).toBe("/");
-  expect(root.querySelector('[data-slot="input-group-addon"] button')).toBeNull();
+  expect(root.querySelector("[data-testid=slug-prefix]")?.textContent?.trim()).toBe("/");
+  expect(root.querySelector("[data-testid=slug-parent-trigger]")).toBeNull();
 });
 
 it("turns the prefix into a button with the parent's path", async () => {
   await render();
 
-  const chip = root.querySelector('[data-slot="input-group-addon"] button');
+  const chip = root.querySelector("[data-testid=slug-parent-trigger]");
   expect(chip?.textContent?.trim()).toBe("/about/");
 });
 
 it("writes the picked page to the sibling relation", async () => {
   const { data } = await render();
 
-  root.querySelector<HTMLElement>('[data-slot="input-group-addon"] button')!.click();
-  await vi.waitFor(() => expect(document.querySelector('[role="option"]')).not.toBeNull());
-  const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+  root.querySelector<HTMLElement>("[data-testid=slug-parent-trigger]")!.click();
+  await vi.waitFor(() =>
+    expect(document.querySelector("[data-testid=slug-parent-option]")).not.toBeNull(),
+  );
+  const options = [...document.querySelectorAll<HTMLElement>("[data-testid=slug-parent-option]")];
   expect(options.map((o) => o.textContent?.replace(/\s+/g, " ").trim())).toEqual([
     "/ Top level",
     "/about About",
@@ -101,9 +103,11 @@ it("writes the picked page to the sibling relation", async () => {
 it("leaves out the page itself and its descendants", async () => {
   await render(true, "a");
 
-  root.querySelector<HTMLElement>('[data-slot="input-group-addon"] button')!.click();
-  await vi.waitFor(() => expect(document.querySelector('[role="option"]')).not.toBeNull());
-  const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+  root.querySelector<HTMLElement>("[data-testid=slug-parent-trigger]")!.click();
+  await vi.waitFor(() =>
+    expect(document.querySelector("[data-testid=slug-parent-option]")).not.toBeNull(),
+  );
+  const options = [...document.querySelectorAll<HTMLElement>("[data-testid=slug-parent-option]")];
 
   expect(options.map((o) => o.textContent?.replace(/\s+/g, " ").trim())).toEqual(["/ Top level"]);
 });
@@ -111,9 +115,11 @@ it("leaves out the page itself and its descendants", async () => {
 it("clears the parent when the top level is picked", async () => {
   const { data } = await render();
 
-  root.querySelector<HTMLElement>('[data-slot="input-group-addon"] button')!.click();
-  await vi.waitFor(() => expect(document.querySelector('[role="option"]')).not.toBeNull());
-  document.querySelector<HTMLElement>('[role="option"]')!.click();
+  root.querySelector<HTMLElement>("[data-testid=slug-parent-trigger]")!.click();
+  await vi.waitFor(() =>
+    expect(document.querySelector("[data-testid=slug-parent-option]")).not.toBeNull(),
+  );
+  document.querySelector<HTMLElement>("[data-testid=slug-parent-option]")!.click();
   await nextTick();
 
   expect(data.parent).toBeNull();

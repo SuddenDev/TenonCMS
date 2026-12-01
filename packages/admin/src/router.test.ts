@@ -61,7 +61,7 @@ it("shows the page title as text by default, without breadcrumbs", async () => {
   app.mount(root);
   await nextTick();
   expect(root.textContent).toBe("Stats");
-  expect(root.querySelector("[data-slot=breadcrumb]")).toBeNull();
+  expect(root.querySelector("[data-testid=breadcrumbs]")).toBeNull();
 });
 
 type Call = { body: any; resolve: (data: unknown) => void; reject: (error: unknown) => void };
@@ -198,7 +198,7 @@ it("shows the error with a retry, and a 401 expires the session", async () => {
   await vi.waitFor(() =>
     expect(root.querySelector("[role=alert]")?.textContent).toContain("Could not load"),
   );
-  root.querySelector<HTMLButtonElement>("[role=alert] button")!.click();
+  root.querySelector<HTMLButtonElement>("[data-testid=mount-retry]")!.click();
   expect(calls).toHaveLength(2);
   calls[1].reject(new CmsError(401, { message: "Unauthorized" }));
   await vi.waitFor(() => expect(expire).toHaveBeenCalledOnce());

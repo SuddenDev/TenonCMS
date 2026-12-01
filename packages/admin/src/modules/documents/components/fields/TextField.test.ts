@@ -23,23 +23,21 @@ function render(suffix?: string, field: object = {}) {
 }
 
 it("shows a muted suffix after the value", () => {
-  const ghost = render(" · Acme").querySelector('[data-slot="suffix"]');
+  const ghost = render(" · Acme").querySelector("[data-testid=text-ghost-suffix]");
 
   expect(ghost?.getAttribute("aria-hidden")).toBe("true");
   expect(ghost?.textContent).toBe("Buy watches · Acme");
 });
 
 it("shows no suffix without one", () => {
-  expect(render().querySelector('[data-slot="suffix"]')).toBeNull();
+  expect(render().querySelector("[data-testid=text-ghost-suffix]")).toBeNull();
 });
 
 it("shows a fixed prefix and suffix around the input", () => {
   const root = render(undefined, { prefix: "https://", suffix: { en: ".com", de: ".de" } });
-  const group = root.querySelector('[data-slot="button-group"]');
 
-  expect(group?.firstElementChild?.textContent).toBe("https://");
-  expect(group?.lastElementChild?.textContent).toBe(".com");
-  expect(group?.querySelector("input")).not.toBeNull();
+  expect(root.querySelector("[data-testid=text-prefix]")?.textContent).toBe("https://");
+  expect(root.querySelector("[data-testid=text-suffix]")?.textContent).toBe(".com");
 });
 
 it("shows a masked value and stores the raw one", async () => {
@@ -58,7 +56,7 @@ it("shows a masked value and stores the raw one", async () => {
   })
     .use(i18n)
     .mount(root);
-  const input = root.querySelector("input")!;
+  const input = root.querySelector<HTMLInputElement>("[data-testid=text-input]")!;
 
   expect(input.value).toBe("1234");
   expect(input.hasAttribute("pattern")).toBe(false);

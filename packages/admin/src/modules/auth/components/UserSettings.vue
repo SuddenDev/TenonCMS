@@ -88,15 +88,22 @@ async function save() {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="sm:max-w-lg">
+    <DialogContent class="sm:max-w-lg" data-testid="account-settings">
       <DialogHeader>
         <DialogTitle>{{ t("account.settings") }}</DialogTitle>
         <DialogDescription>{{ user?.email }}</DialogDescription>
       </DialogHeader>
-      <Tabs v-if="status" :default-value="recoveryHint ? 'security' : 'profile'" class="gap-4">
+      <Tabs
+        v-if="status"
+        :default-value="recoveryHint ? 'security' : 'profile'"
+        class="gap-4"
+        data-testid="account-tabs"
+      >
         <TabsList v-if="password || passkeys" class="w-full">
           <TabsTrigger value="profile" class="flex-1">{{ t("account.profile") }}</TabsTrigger>
-          <TabsTrigger value="security" class="flex-1">{{ t("account.security") }}</TabsTrigger>
+          <TabsTrigger value="security" class="flex-1" data-testid="account-security-tab">{{
+            t("account.security")
+          }}</TabsTrigger>
         </TabsList>
         <TabsContent value="profile">
           <form :aria-busy="busy" @submit.prevent="save">

@@ -103,6 +103,7 @@ async function upload(files: FileList | null) {
     <ul
       v-if="ids.length"
       ref="list"
+      data-testid="media-list"
       class="border-border divide-border divide-y overflow-hidden rounded-md border"
       @drop="drop"
     >
@@ -114,6 +115,7 @@ async function upload(files: FileList | null) {
           class="flex items-center gap-3 p-3 data-[dragging=true]:opacity-50"
           :class="field.many && !field.readOnly && 'pl-1'"
           :data-dragging="dragged === i"
+          data-testid="media-row"
           @dragover="dragOver($event, i)"
         >
           <span

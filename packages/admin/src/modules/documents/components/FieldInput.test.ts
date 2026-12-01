@@ -30,6 +30,6 @@ it("scrolls to and focuses a field that mounts with the focus on it", async () =
   await new Promise((r) => setTimeout(r, 20));
 
   expect(scroll).toHaveBeenCalledOnce();
-  expect(document.activeElement).toBe(root.querySelector("input"));
+  expect(document.activeElement).toBe(root.querySelector("[data-testid=text-input]"));
   expect(focus.value).toBeNull();
 });
