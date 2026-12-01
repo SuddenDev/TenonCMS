@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   check:
-    name: Lint, typecheck and test
+    name: Lint and typecheck
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,7 +28,34 @@ jobs:
       - run: pnpm fmt:check
       # Builds the packages first, which the tests of the examples' types need.
       - run: pnpm typecheck
-      - run: pnpm test:full
+
+  # The parts of `pnpm test:full`, in parallel. The tests read the sources, so they need no build.
+  test:
+    name: Test ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: core (node)
+            run: pnpm --filter tenoncms exec vitest run --project node
+          - name: core (pglite)
+            run: pnpm --filter tenoncms exec vitest run --project pglite
+          - name: core (sqlite)
+            run: pnpm --filter tenoncms exec vitest run --project sqlite
+          - name: core (workerd)
+            run: pnpm --filter tenoncms exec vitest run --project workerd
+          - name: admin, plugins and create-tenoncms
+            run: pnpm --workspace-concurrency=1 --filter @tenoncms/plugins --filter @tenoncms/admin --filter create-tenoncms test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.3
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: ${{ matrix.run }}
 
   # Every template on every target, with each database and storage once, and each framework once without a password.
   # See scripts/template-matrix.mjs.
@@ -39,12 +66,24 @@ jobs:
       include: ${{ steps.list.outputs.include }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merge commit of a pull request and its first parent, the base branch.
+          fetch-depth: 2
+      # A pull request that only changes docs/, dev/, examples/ or top-level Markdown builds no starter.
       - id: list
-        run: echo "include=$(node scripts/template-matrix.mjs)" >> "$GITHUB_OUTPUT"
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = pull_request ] && ! git diff --name-only HEAD^1 HEAD | grep -qvE '^(docs|dev|examples)/|^[^/]+\.md$'; then
+            echo "include=[]" >> "$GITHUB_OUTPUT"
+          else
+            echo "include=$(node scripts/template-matrix.mjs)" >> "$GITHUB_OUTPUT"
+          fi
 
   templates:
     name: ${{ matrix.framework }}/${{ matrix.template }} on ${{ matrix.target }} (${{ matrix.database }}, ${{ matrix.storage }}${{ matrix.auth && format(', {0}', matrix.auth) || '' }}${{ matrix.email && format(', {0}', matrix.email) || '' }}${{ matrix.images && format(', {0}', matrix.images) || '' }})
     needs: template-matrix
+    if: needs.template-matrix.outputs.include != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
