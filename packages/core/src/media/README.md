@@ -8,7 +8,7 @@ The media library: uploads, the reserved `media` collection, storage adapters an
 
 `endpoints/uploads.endpoint.ts` → `operations/uploads/create.operation.ts` → `put-part.operation.ts` → `complete.operation.ts`
 
-`create()` checks size and type, runs `beforeUpload`, reserves a free key in `cms_uploads` and starts the upload in storage. It returns one URL per part: presigned for direct storage (S3), the part route for proxied storage (local). `putPart()` streams one part into storage and enforces its length. `complete()` assembles the file, checks its size and image header, then creates the document, runs `afterUpload` and deletes the upload row in one transaction. On failure the file and the row go. With a `prerender` provider it renders variants after commit. `abort()` drops an unfinished upload. `cms.media.upload()` (`upload.operation.ts`) runs the same steps without HTTP. A staged import reuses `cms_uploads`, `putPart()` and `abort()` for its archive, in a dot folder that `findUpload()` skips.
+`create()` checks size and type, runs `beforeUpload`, reserves a free key in `cms_uploads` and starts the upload in storage. It returns one URL per part: presigned for direct storage (S3), the part route for proxied storage (local). `putPart()` streams one part into storage and enforces its length. `complete()` assembles the file, checks its size and image header, then creates the document, runs `afterUpload` and deletes the upload row in one transaction. On failure the file and the row go. With a `prerender` provider it renders variants after commit. `abort()` drops an unfinished upload. An upload that no client finishes or aborts expires after a day: `removeExpired()` aborts it on the next `create()` and on the first job clock tick after its expiry, which `create()` schedules with `wakeAtExpiry()`. `cms.media.upload()` (`upload.operation.ts`) runs the same steps without HTTP. A staged import reuses `cms_uploads`, `putPart()` and `abort()` for its archive, in a dot folder that `findUpload()` skips.
 
 ## Follow a move
 
@@ -39,7 +39,7 @@ Deletion registers `deleteWithVariants()` and `afterDelete` with the same transa
 | `operations/uploads/parts.ts`                     | Part size, part count, part length, part URLs and `requireUploadParts()`, shared with staged imports.              |
 | `operations/uploads/file-data.ts`                 | Document data of an assembled file, with image dimensions.                                                         |
 | `operations/uploads/upload-row.ts`                | `findUpload()` and `ownUnexpiredUpload()`: the owner and expiry rule, shared with staged imports.                  |
-| `operations/uploads/remove-expired.ts`            | Aborts uploads older than a day.                                                                                   |
+| `operations/uploads/remove-expired.ts`            | Aborts uploads older than a day, the time the oldest expires, and the clock wake at an upload's expiry.            |
 | `operations/uploads/chunks.ts`                    | Splits bytes or a stream into parts for `upload()`.                                                                |
 | `operations/update/update.operation.ts`           | `alt` changes and moves in one transaction.                                                                        |
 | `operations/update/place.ts`                      | The target place of a file and the free-name check.                                                                |

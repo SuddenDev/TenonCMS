@@ -85,6 +85,9 @@ export type JobsApi = {
 export type RunResult = {
   /** How many jobs ran, failed attempts included. */
   ran: number;
-  /** When the next queued job is due or the next lease ends, in epoch milliseconds. `null` without one. */
+  /**
+   * When the clock MUST tick next, in epoch milliseconds: the next due job, the end of the next lease or the expiry of
+   * the oldest unfinished upload. `null` without one.
+   */
   next: number | null;
 };

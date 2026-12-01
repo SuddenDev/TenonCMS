@@ -13,7 +13,19 @@ import { ipx } from "../media/images/ipx.ts";
 import { modifierId } from "../media/images/modifiers.ts";
 import type { Modifiers } from "../schema/index.ts";
 import { jpeg, png, png300, webp } from "./fixtures.ts";
-import { admin, base, fastAuth, setup, status, tmpDir, withMedia } from "./setup.ts";
+import { DAY } from "../media/operations/uploads/upload-row.ts";
+import { withDatabase } from "../cms/create-cms.ts";
+import {
+  admin,
+  base,
+  fastAuth,
+  origin,
+  setup,
+  status,
+  testDatabase,
+  tmpDir,
+  withMedia,
+} from "./setup.ts";
 
 const bytes = (n: number) => Uint8Array.from({ length: n }, (_, i) => i % 251);
 const text = (s: string) => new TextEncoder().encode(s);
@@ -345,6 +357,42 @@ describe("upload routes", () => {
       await m.cms.media.upload(text("x"), { filename: "new.txt", mimeType: "text/plain" });
       expect(files(m.dir)).toEqual(["new.txt"]);
       expect((await put(m.fetchWithSession, id, 1, bytes(1024))).status).toBe(404);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("aborts an upload abandoned for a day on the next clock tick", async () => {
+    const m = withMedia();
+    await m.client.signUp(admin);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const startedAt = Date.now();
+      const { id } = await (await start(m.fetchWithSession, { filename: "old.bin" })).json();
+      expect(await m.cms.jobs.run()).toEqual({ ran: 0, next: startedAt + DAY });
+      expect(files(m.dir)).toHaveLength(1);
+
+      vi.setSystemTime(startedAt + DAY + 1);
+      expect(await m.cms.jobs.run()).toEqual({ ran: 0, next: null });
+      expect(files(m.dir)).toEqual([]);
+      vi.useRealTimers();
+      expect((await put(m.fetchWithSession, id, 1, bytes(1024))).status).toBe(404);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("wakes the clock when an upload expires", async () => {
+    const wake = vi.fn();
+    const database = testDatabase();
+    const storage = local({ dir: tmpDir(), partSize: 1024 });
+    const s = setup(withDatabase(defineCms({ ...base, media: { storage } }), database, { wake }));
+    await s.client.signUp(admin);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const startedAt = Date.now();
+      await start((path, init) => s.fetch(`${origin}/_tenon${path}`, init));
+      expect(wake).toHaveBeenLastCalledWith(startedAt + DAY);
     } finally {
       vi.useRealTimers();
     }
