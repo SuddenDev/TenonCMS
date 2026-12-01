@@ -114,11 +114,13 @@ watch(
 );
 provide(keepPaneKey, (id) => (kept = id));
 
+const openDocument = (id: string) => router.push(`${CONTENT}/collections/${name}/${id}`);
+
 async function duplicate(id: string) {
   try {
     const created = await client.duplicate(name, id);
     load();
-    await router.push(`${CONTENT}/collections/${name}/${created.id}`);
+    await openDocument(created.id);
   } catch (e) {
     toast.error((e as Error).message);
   }
@@ -149,30 +151,30 @@ async function duplicate(id: string) {
       <PaneMenu :layout="layout">
         <PaneMenuSkeleton v-if="loading" />
         <template v-else>
-          <!-- The row is no link: a link MUST NOT hold the menu button. The title's link covers the row. -->
+          <!-- The row is no anchor: an anchor MUST NOT hold the menu button. -->
           <PaneMenuItem
             v-for="doc in rows"
             :key="doc.id"
             as="div"
-            class="relative [&_[data-slot=pane-menu-item-end]]:opacity-100"
+            role="link"
+            tabindex="0"
+            class="focus-visible:ring-ring/50 cursor-pointer outline-none focus-visible:ring-2 [&_[data-slot=pane-menu-item-end]]:opacity-100"
             :icon="collection.nav?.icon ?? 'file-text'"
             :subtitle="ago(doc.updatedAt, adminLocale)"
             :active="route.params.id === doc.id"
+            @click="openDocument(doc.id)"
+            @keydown.enter.self="openDocument(doc.id)"
           >
-            <RouterLink
-              :to="`${CONTENT}/collections/${name}/${doc.id}`"
-              class="focus-visible:after:ring-ring/50 after:absolute after:inset-0 after:rounded-sm focus-visible:outline-none focus-visible:after:ring-2"
-            >
-              {{ doc.title }}
-            </RouterLink>
+            {{ doc.title }}
             <template #end>
-              <span class="relative flex items-center gap-2">
+              <span class="flex items-center gap-2">
                 <DropdownMenu v-if="can(collection, 'create')">
                   <DropdownMenuTrigger as-child>
                     <Button
                       variant="ghost"
                       size="icon-xs"
                       :aria-label="t('documents.actions')"
+                      @click.stop
                       class="transition-opacity data-[state=open]:opacity-100 pointer-fine:opacity-0 pointer-fine:group-focus-within/pane-menu-item:opacity-100 pointer-fine:group-hover/pane-menu-item:opacity-100"
                     >
                       <Icon name="ellipsis" />
