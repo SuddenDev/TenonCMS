@@ -14,7 +14,29 @@ afterEach(() => {
   app?.unmount();
   app = undefined;
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   history.replaceState(null, "", "/");
+});
+
+const screen = (small: boolean) =>
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: small && query === "(width < 40rem)",
+  }));
+
+it("opens the form instead of the visual editor on a small screen", async () => {
+  screen(true);
+  const router = createAdminRouter("/admin");
+  await router.push("/presentation/collections/posts/1");
+  expect(router.currentRoute.value.path).toBe("/content/collections/posts/1");
+  await router.push("/presentation?url=https%3A%2F%2Fexample.test%2F");
+  expect(router.currentRoute.value.path).toBe("/content");
+});
+
+it("opens the visual editor on a wide screen", async () => {
+  screen(false);
+  const router = createAdminRouter("/admin");
+  await router.push("/presentation/collections/posts/1");
+  expect(router.currentRoute.value.path).toBe("/presentation/collections/posts/1");
 });
 
 it("keeps existing media detail links and query parameters working", async () => {

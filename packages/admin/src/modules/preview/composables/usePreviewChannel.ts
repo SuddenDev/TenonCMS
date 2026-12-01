@@ -33,6 +33,19 @@ export type PageMessage =
 export const siteUrl = () => schema.value.site ?? location.origin;
 
 /**
+ * Resolves a preview URL against the site. Only http(s) URLs reach the iframe and `window.open`.
+ * @returns The absolute URL, or `null` for no URL or another protocol.
+ */
+export function safeUrl(value: string | null): string | null {
+  try {
+    const url = new URL(value ?? "", siteUrl());
+    return value !== null && /^https?:$/.test(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The collections and globals with `visualEditing: false`, which edit mode on the page leaves alone.
  * @returns Their names, for the `mode` message.
  */

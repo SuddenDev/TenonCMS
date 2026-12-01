@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { CONTENT } from "@/shared/options";
 import { useDebounceFn } from "@vueuse/core";
 import { computed, nextTick, provide, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -11,7 +10,9 @@ import DocPane from "@/modules/documents/components/DocPane.vue";
 import GlobalEdit from "@/modules/documents/views/GlobalEdit.vue";
 import { Icon, useLocale } from "@/shared";
 import { Button } from "@/shared/components/ui/button";
+import WithTooltip from "@/shared/components/WithTooltip.vue";
 import { resolveDraft } from "@/modules/preview/draft-documents";
+import { editPath } from "@/modules/preview/edit-path";
 import type { LinkReference, LinkResolution } from "../../../../../core/src/links/config/types";
 import { linkKey } from "../../../../../core/src/links/runtime/value";
 import PageDocuments from "@/modules/preview/components/PageDocuments.vue";
@@ -20,6 +21,7 @@ import { routedDocument, type PageDocument } from "@/modules/preview/page-rows";
 import {
   excluded,
   type PageMessage,
+  safeUrl,
   siteUrl,
   usePreviewChannel,
 } from "@/modules/preview/composables/usePreviewChannel";
@@ -56,16 +58,6 @@ const { refs, openAt, closeAt } = useRefs();
 const focus = ref<string | null>(null);
 provide(focusKey, focus);
 
-// Only http(s) URLs reach the iframe and `window.open`. Relative ones resolve against the site.
-function safe(value: string | null) {
-  try {
-    const u = new URL(value ?? "", siteUrl());
-    return value !== null && /^https?:$/.test(u.protocol) ? u.href : null;
-  } catch {
-    return null;
-  }
-}
-
 const edit = ref(true);
 const href = ref("");
 const url = ref<string | null>();
@@ -95,7 +87,7 @@ const send = usePreviewChannel(async (message: PageMessage) => {
   }
   // `?url=` follows the page, so a reload of the admin shows it again.
   if (message.type === "url") {
-    const next = safe(message.href) ?? "";
+    const next = safeUrl(message.href) ?? "";
     navigated = !!href.value && next !== href.value;
     href.value = next;
     if (href.value) await router.replace({ query: { ...route.query, url: href.value } });
@@ -150,7 +142,7 @@ async function load() {
   url.value = undefined;
   href.value = "";
   const next = await previewUrl(data).catch(() => null);
-  if (at === scope.value) url.value = safe(next);
+  if (at === scope.value) url.value = safeUrl(next);
 }
 // A new document loads its URL with its first form state. Typing never changes the `src`.
 // Back on the list, the page stays where it is.
@@ -166,12 +158,12 @@ watch(active, () => {
 });
 
 // The `?url=` page shows first, else the site root. Only a page of the site MAY load, so a link cannot frame another one.
-const start = typeof route.query.url === "string" ? safe(route.query.url) : null;
+const start = typeof route.query.url === "string" ? safeUrl(route.query.url) : null;
 navigate(start && new URL(start).origin === new URL(siteUrl()).origin ? start : "");
 
 // A typed URL. The iframe reloads even when `src` did not change, because the page may have moved on.
 function navigate(value: string) {
-  url.value = safe(value);
+  url.value = safeUrl(value);
   href.value = "";
   frame.value++;
 }
@@ -181,7 +173,8 @@ function navigate(value: string) {
 async function savedMain(doc?: Record<string, unknown>) {
   stored.value = doc;
   const at = scope.value;
-  const next = entry.value?.preview && doc ? safe(await previewUrl(doc).catch(() => null)) : null;
+  const next =
+    entry.value?.preview && doc ? safeUrl(await previewUrl(doc).catch(() => null)) : null;
   if (at !== scope.value) return;
   if (next && next !== url.value && next !== href.value) navigate(next);
   else saved(name.value, id.value);
@@ -236,15 +229,7 @@ function change(data: Record<string, unknown>) {
 }
 
 function close() {
-  router.push(
-    !name.value
-      ? "/"
-      : !isGlobal.value
-        ? `${CONTENT}/collections/${name.value}/${id.value}`
-        : schema.value.globals?.[name.value]?.nav?.display === "settings"
-          ? `${CONTENT}/settings/globals/${name.value}`
-          : `${CONTENT}/globals/${name.value}`,
-  );
+  router.push(editPath(route));
 }
 </script>
 
@@ -276,9 +261,11 @@ function close() {
       @deleted="router.push('/presentation')"
     >
       <template #actions>
-        <Button as-child variant="ghost" size="icon-sm" :aria-label="t('preview.documents')">
-          <RouterLink to="/presentation"><Icon name="list" /></RouterLink>
-        </Button>
+        <WithTooltip :label="t('preview.documents')">
+          <Button as-child variant="ghost" size="icon-sm" :aria-label="t('preview.documents')">
+            <RouterLink to="/presentation"><Icon name="list" /></RouterLink>
+          </Button>
+        </WithTooltip>
       </template>
     </DocPane>
     <DocPane
@@ -307,9 +294,11 @@ function close() {
     @saved="saved(name, '', true)"
   >
     <template #actions>
-      <Button as-child variant="ghost" size="icon-sm" :aria-label="t('preview.documents')">
-        <RouterLink to="/presentation"><Icon name="list" /></RouterLink>
-      </Button>
+      <WithTooltip :label="t('preview.documents')">
+        <Button as-child variant="ghost" size="icon-sm" :aria-label="t('preview.documents')">
+          <RouterLink to="/presentation"><Icon name="list" /></RouterLink>
+        </Button>
+      </WithTooltip>
     </template>
   </GlobalEdit>
   <PageDocuments

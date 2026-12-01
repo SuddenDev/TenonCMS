@@ -21,6 +21,7 @@ import GlobalEdit from "@/modules/documents/views/GlobalEdit.vue";
 import Settings from "@/modules/settings/views/Settings.vue";
 import Media from "@/modules/media/views/Media.vue";
 import Preview from "@/modules/preview/views/Preview.vue";
+import { editPath } from "@/modules/preview/edit-path";
 import Login from "@/modules/auth/components/Login.vue";
 import PasswordReset from "@/modules/auth/components/PasswordReset.vue";
 import SignUp from "@/modules/auth/components/SignUp.vue";
@@ -150,7 +151,7 @@ export function createAdminRouter(base: string) {
     {
       path: CONTENT,
       component: placeholder,
-      meta: { breadcrumb: () => t("nav.content"), root: true },
+      meta: { breadcrumb: () => t("nav.content"), root: true, panes: true },
     },
     {
       path: `${CONTENT}/settings`,
@@ -196,10 +197,12 @@ export function createAdminRouter(base: string) {
     },
     { path: `${CONTENT}/globals/:name`, component: GlobalEdit, meta: { panes: true } },
     // Child routes keep the preview mounted while the document changes. `Preview` reads their params itself.
+    // A small screen has no room for the page next to the form, so it opens the form alone.
     {
       path: "/presentation",
       component: Preview,
       meta: { panes: true, menu: false },
+      beforeEnter: (to) => (matchMedia("(width < 40rem)").matches ? editPath(to) : true),
       children: [
         { path: "collections/:name/:id", component: empty },
         { path: "globals/:name", component: empty },

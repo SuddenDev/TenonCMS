@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n";
 import { paneExpansionKey } from "@/shared/composables/usePanes";
 import { Button } from "../ui/button";
 import Icon from "../Icon.vue";
+import WithTooltip from "../WithTooltip.vue";
 const props = withDefaults(defineProps<{ expanded?: boolean }>(), { expanded: undefined });
 const emit = defineEmits<{ toggle: [] }>();
 const pane = inject(paneExpansionKey, undefined);
@@ -15,16 +16,19 @@ function toggle() {
 }
 </script>
 <template>
-  <Button
-    v-if="pane || expanded !== undefined"
-    type="button"
-    variant="ghost"
-    size="icon-sm"
-    :aria-expanded="active"
-    :aria-label="t(active ? 'pane.restore' : 'pane.maximize')"
-    :title="t(active ? 'pane.restore' : 'pane.maximize')"
-    @click="toggle"
+  <WithTooltip
+    v-if="(pane || expanded !== undefined) && !pane?.stacked.value"
+    :label="t(active ? 'pane.restore' : 'pane.maximize')"
   >
-    <Icon :key="String(active)" :name="active ? 'minimize-2' : 'maximize-2'" />
-  </Button>
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      :aria-expanded="active"
+      :aria-label="t(active ? 'pane.restore' : 'pane.maximize')"
+      @click="toggle"
+    >
+      <Icon :key="String(active)" :name="active ? 'minimize-2' : 'maximize-2'" />
+    </Button>
+  </WithTooltip>
 </template>

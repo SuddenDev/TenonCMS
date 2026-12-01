@@ -26,9 +26,12 @@ import { useLock } from "@/modules/documents/composables/useLock";
 import LockNotice from "@/modules/documents/components/LockNotice.vue";
 import ScheduledNotice from "@/modules/documents/components/ScheduledNotice.vue";
 import ScheduleDialog from "@/modules/documents/components/ScheduleDialog.vue";
+import PreviewButtons from "@/modules/preview/components/PreviewButtons.vue";
 import { useSchedules } from "@/modules/documents/composables/useSchedules";
 import { Pane, Icon, useLocale, usePerspective } from "@/shared";
 import { Button } from "@/shared/components/ui/button";
+import PaneActionsSeparator from "@/shared/components/pane/PaneActionsSeparator.vue";
+import WithTooltip from "@/shared/components/WithTooltip.vue";
 
 // `closable`: a reference pane. It shows a close button and leaves the page title alone.
 // `open`: opens a reference of this pane to its right.
@@ -135,6 +138,8 @@ const title = () =>
       );
 
 if (!props.closable) useHead({ title });
+
+const previewUrl = () => client.previewUrl(props.name, doc.value ?? {}, tr.write());
 
 function show(d: Record<string, unknown>) {
   doc.value = d;
@@ -366,18 +371,13 @@ async function remove() {
         />
       </div>
     </template>
-    <template #actions="{ expanded, toggleExpand }">
-      <Button
+    <template #actions="{ expanded, toggleExpand, stacked }">
+      <PaneActionsSeparator v-if="languages" />
+      <PreviewButtons
         v-if="collection.preview && !previewing && !isNew"
-        as-child
-        variant="ghost"
-        size="icon-sm"
-        :aria-label="t('common.preview')"
-      >
-        <RouterLink :to="`/presentation/collections/${name}/${docId}`"
-          ><Icon name="eye"
-        /></RouterLink>
-      </Button>
+        :editor="`/presentation/collections/${name}/${docId}`"
+        :url="previewUrl"
+      />
       <DocActions
         :history="!isNew && editable && !history"
         :duplicate="!isNew && !history && can(collection, 'create')"
@@ -393,8 +393,9 @@ async function remove() {
         :dry-run="(sync) => tr.setStructure(sync, true) as never"
         @structure="setStructure"
       />
+      <PaneActionsSeparator v-if="!stacked" />
       <PaneExpandButton :expanded="expanded" @toggle="toggleExpand" />
-      <slot name="actions" />
+      <slot name="actions" :stacked="stacked" />
       <Button
         v-if="closable"
         variant="ghost"
