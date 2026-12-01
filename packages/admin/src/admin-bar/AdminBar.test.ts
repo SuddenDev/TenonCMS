@@ -209,6 +209,28 @@ describe("dropdown children", () => {
       ),
     ).toBe(false);
   });
+
+  it("leave the page visible to screen readers while a menu is open", async () => {
+    const page = document.createElement("main");
+    document.body.append(page);
+    render(
+      context([
+        { id: "menu", label: "Menu", children: [{ id: "link", label: "Docs", href: "/docs" }] },
+        { id: "perspective", label: "Drafts", builtIn: true },
+      ]),
+    );
+    for (const id of ["admin-bar-menu-trigger", "admin-bar-perspective-trigger"]) {
+      root
+        .querySelector<HTMLElement>(`[data-testid=${id}]`)!
+        .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      await vi.waitFor(() => expect(root.querySelector("[role=menu]")).not.toBeNull());
+      await nextTick();
+      expect(page.hasAttribute("aria-hidden")).toBe(false);
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      await vi.waitFor(() => expect(root.querySelector("[role=menu]")).toBeNull());
+    }
+    page.remove();
+  });
 });
 
 describe("language", () => {

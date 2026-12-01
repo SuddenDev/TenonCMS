@@ -11,16 +11,16 @@ const delegatedProps = reactiveOmit(props, "class");
 </script>
 
 <template>
-  <TabsList
-    data-slot="tabs-list"
-    v-bind="delegatedProps"
-    :class="
-      cn(
-        'border-border text-muted-foreground inline-flex w-fit items-center justify-center gap-1 rounded-xl border p-2',
-        props.class,
-      )
-    "
+  <div
+    data-slot="tabs-list-frame"
+    :class="cn('border-border inline-flex w-fit max-w-full rounded-xl border p-1', props.class)"
   >
-    <slot />
-  </TabsList>
+    <TabsList
+      data-slot="tabs-list"
+      v-bind="delegatedProps"
+      class="text-muted-foreground scroll-fade-x scroll-fade-12 flex w-full scrollbar-none items-center justify-start gap-1 overflow-x-auto p-1 [--scroll-fade-reveal:calc(var(--spacing)*4)]"
+    >
+      <slot />
+    </TabsList>
+  </div>
 </template>

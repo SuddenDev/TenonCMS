@@ -14,7 +14,7 @@ type ChangeArgs = HookArgs & {
 };
 
 /**
- * Hooks of a collection. Each hook gets one object and MAY be async. A hook MAY return a replacement for its main value
+ * Hooks of a collection. Each hook gets one object and MAY be async. A hook MAY return a replacement of the same shape for its main value
  * (`args`, `data`, `doc`, `docs`, `result`); `undefined` keeps it.
  *
  * Order of a write: `beforeOperation` → defaults (create) → `beforeValidate` → validation → field `validate` → `beforeChange` → validation →

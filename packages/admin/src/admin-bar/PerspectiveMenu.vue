@@ -28,10 +28,11 @@ const select = (value: unknown) => {
 </script>
 
 <template>
-  <DropdownMenu>
+  <!-- The bar lives in a shadow root outside <body>, where a modal menu cannot set aria-hidden and logs an error. -->
+  <DropdownMenu :modal="false">
     <DropdownMenuTrigger as-child>
       <ToolbarButton as-child>
-        <Button variant="ghost" size="xs">
+        <Button variant="ghost" size="xs" data-testid="admin-bar-perspective-trigger">
           <span
             :data-perspective="ctx.perspective"
             class="size-1.5 rounded-full data-[perspective=drafts]:bg-amber-500 data-[perspective=published]:bg-emerald-500"
