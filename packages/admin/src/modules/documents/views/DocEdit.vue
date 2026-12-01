@@ -6,6 +6,7 @@ import DocPane from "@/modules/documents/components/DocPane.vue";
 import { useRefs } from "@/modules/documents/composables/useRefs";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
+import WithTooltip from "@/shared/components/WithTooltip.vue";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -22,8 +23,9 @@ const { refs, openAt, closeAt } = useRefs();
     :open="openAt(-1)"
     @deleted="router.push(`${CONTENT}/collections/${name}`)"
   >
-    <template #actions>
+    <template #actions="{ stacked }">
       <Button
+        v-if="!stacked"
         variant="ghost"
         size="icon-sm"
         :aria-label="t('common.close')"

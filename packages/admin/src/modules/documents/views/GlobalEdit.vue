@@ -19,8 +19,9 @@ import LockNotice from "@/modules/documents/components/LockNotice.vue";
 import ScheduledNotice from "@/modules/documents/components/ScheduledNotice.vue";
 import ScheduleDialog from "@/modules/documents/components/ScheduleDialog.vue";
 import { useSchedules } from "@/modules/documents/composables/useSchedules";
-import { Icon, Pane, useLocale, usePerspective } from "@/shared";
-import { Button } from "@/shared/components/ui/button";
+import PreviewButtons from "@/modules/preview/components/PreviewButtons.vue";
+import PaneActionsSeparator from "@/shared/components/pane/PaneActionsSeparator.vue";
+import { Pane, useLocale, usePerspective } from "@/shared";
 
 // `previewing`: the pane sits next to the preview, so it shows no preview button.
 withDefaults(
@@ -82,6 +83,7 @@ const tr = useTranslations(
 const languages = computed(() =>
   tr.localized.value && tr.loaded.value ? tr.status.value : undefined,
 );
+const previewUrl = () => client.previewGlobalUrl(name, doc.value ?? {}, tr.write());
 
 function show(d: Record<string, unknown>) {
   doc.value = d;
@@ -221,15 +223,12 @@ const discardAll = () =>
       </div>
     </template>
     <template #actions>
-      <Button
+      <PaneActionsSeparator v-if="languages" />
+      <PreviewButtons
         v-if="global.preview && !previewing"
-        as-child
-        variant="ghost"
-        size="icon-sm"
-        :aria-label="t('common.preview')"
-      >
-        <RouterLink :to="`/presentation/globals/${name}`"><Icon name="eye" /></RouterLink>
-      </Button>
+        :editor="`/presentation/globals/${name}`"
+        :url="previewUrl"
+      />
       <DocActions
         :history="editable && !history"
         :languages="readOnly ? undefined : languages"
@@ -243,6 +242,7 @@ const discardAll = () =>
         :dry-run="(sync) => tr.setStructure(sync, true) as never"
         @structure="setStructure"
       />
+      <PaneActionsSeparator />
       <slot name="actions" />
     </template>
     <VersionHistory

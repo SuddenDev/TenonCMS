@@ -276,30 +276,30 @@ async function discard() {
       class="bg-background border-border sticky bottom-0 z-10 mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 border-t px-4 py-3"
     >
       <template v-if="conflicted">
-        <span class="text-destructive text-sm" role="alert">{{ t("documents.conflict") }}</span>
+        <span class="text-destructive text-xs" role="alert">{{ t("documents.conflict") }}</span>
         <Button v-if="reload" type="button" variant="outline" size="sm" @click="reloadStored">
           {{ t("documents.reload") }}
         </Button>
       </template>
-      <span v-else-if="error" class="text-destructive text-sm" role="alert">{{ error }}</span>
+      <span v-else-if="error" class="text-destructive text-xs" role="alert">{{ error }}</span>
       <template v-else-if="drafts">
-        <span v-if="autosave.error.value" class="text-destructive text-sm" role="alert">
+        <span v-if="autosave.error.value" class="text-destructive text-xs" role="alert">
           {{ (autosave.error.value as Error).message }}
         </span>
-        <span v-else-if="saving" class="text-muted-foreground text-sm" role="status">{{
+        <span v-else-if="saving" class="text-muted-foreground text-xs" role="status">{{
           t("documents.saving")
         }}</span>
-        <span v-else-if="current.hasDraft" class="text-muted-foreground text-sm" role="status">
+        <span v-else-if="current.hasDraft" class="text-muted-foreground text-xs" role="status">
           {{ t("documents.draftSaved", { ago: ago(current.updatedAt as string, locale) }) }}
         </span>
-        <span v-else-if="current.publishedAt" class="text-muted-foreground text-sm">
+        <span v-else-if="current.publishedAt" class="text-muted-foreground text-xs">
           {{ t("documents.publishedAgo", { ago: ago(current.publishedAt as string, locale) }) }}
         </span>
       </template>
-      <span v-else-if="saved" class="text-muted-foreground text-sm" role="status">{{
+      <span v-else-if="saved" class="text-muted-foreground text-xs" role="status">{{
         t("common.saved")
       }}</span>
-      <span v-else-if="initial.updatedAt" class="text-muted-foreground text-sm">
+      <span v-else-if="initial.updatedAt" class="text-muted-foreground text-xs">
         {{ t("documents.edited", { ago: ago(initial.updatedAt as string, locale) }) }}
       </span>
       <div class="ml-auto flex flex-wrap items-center justify-end gap-2">

@@ -149,7 +149,10 @@ const dot =
               :data-exists="!!status.exists"
               aria-hidden="true"
             />
-            {{ status.label }}
+            <!-- On a small screen, only the active status shows its label. -->
+            <span :class="perspective !== status.value && 'max-sm:sr-only'">{{
+              status.label
+            }}</span>
           </Button>
         </TooltipTrigger>
         <TooltipContent align="center" side="bottom">

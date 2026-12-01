@@ -298,7 +298,7 @@ async function upload(files: Iterable<FileWithPath> | null | undefined) {
     </div>
 
     <header
-      class="border-border flex shrink-0 flex-wrap items-center justify-between gap-4 border-b p-4 sm:px-6"
+      class="border-border @container flex shrink-0 flex-wrap items-center justify-between gap-4 border-b p-4 sm:px-6"
     >
       <div class="min-w-0 flex-1">
         <h1 v-if="!pick" class="mb-2 text-2xl font-semibold">{{ t("nav.media") }}</h1>
@@ -333,11 +333,13 @@ async function upload(files: Iterable<FileWithPath> | null | undefined) {
         </Breadcrumb>
       </div>
 
-      <div class="-mr-2 flex flex-wrap items-center justify-end gap-2">
+      <!-- A narrow header puts the actions on a row of their own, the view switch on the left. -->
+      <div class="-mr-2 flex flex-wrap items-center justify-end gap-2 @max-2xl:basis-full">
         <ToggleGroup
           type="single"
           variant="outline"
           required
+          class="@max-2xl:mr-auto"
           :model-value="view"
           :aria-label="t('media.view')"
           @update:model-value="(value) => (view = value === 'list' ? 'list' : 'grid')"
@@ -358,7 +360,7 @@ async function upload(files: Iterable<FileWithPath> | null | undefined) {
           @click="startNewFolder"
         >
           <Icon name="folder-plus" />
-          {{ t("media.newFolder") }}
+          <span class="@max-md:sr-only">{{ t("media.newFolder") }}</span>
         </Button>
         <DropdownMenu v-if="uploads">
           <DropdownMenuTrigger as-child>

@@ -49,12 +49,12 @@ const labels = {
           type="button"
           variant="ghost"
           size="sm"
-          class="ml-auto min-w-0 gap-1.5"
+          class="ml-auto min-w-0 shrink gap-1.5 sm:pr-1.5"
           :aria-label="`${t('documents.languages')}: ${localeLabel(locale ?? '')}`"
         >
           <Icon name="languages" class="text-muted-foreground" />
-          <span class="truncate">{{ localeLabel(locale ?? "") }}</span>
-          <Icon name="chevron-down" class="text-muted-foreground size-3.5" />
+          <span class="truncate max-sm:hidden">{{ localeLabel(locale ?? "") }}</span>
+          <Icon name="chevron-down" class="text-muted-foreground size-3.5 max-sm:hidden" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" class="min-w-48">

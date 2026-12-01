@@ -118,7 +118,12 @@ function startResize(e: PointerEvent) {
               </Button>
             </div>
           </slot>
-          <slot name="actions" :expanded="expanded" :toggle-expand="toggleExpand" />
+          <slot
+            name="actions"
+            :expanded="expanded"
+            :toggle-expand="toggleExpand"
+            :stacked="stacked"
+          />
         </header>
       </slot>
       <ScrollArea

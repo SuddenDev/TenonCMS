@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import LinkedDeletionDialog from "@/shared/components/LinkedDeletionDialog.vue";
 import ActionConfirmDialog from "@/shared/components/ActionConfirmDialog.vue";
-import { computed, ref } from "vue";
+import ContentMenu from "@/shared/components/navigation/ContentMenu.vue";
+import { computed, onScopeDispose, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import {
@@ -45,6 +46,8 @@ const { t } = useI18n();
 const route = useRoute();
 const { name, headerLogo, icon } = useBrand();
 const tools = useAppBar();
+// The menu shows on small screens only, which have no room for the visual editor.
+const menuTools = computed(() => tools.value.filter((t) => t.to !== "/presentation"));
 const { run, isRunning } = useAction();
 const { perspective, set, switching, error: perspectiveError } = usePerspective();
 useLocaleFromRoute();
@@ -61,23 +64,26 @@ const pageHeader = computed(() => {
 });
 const row = ref<HTMLElement>();
 providePanes(row);
+// The menu closes on every navigation, also a link to the page that is already open.
+const menuOpen = ref(false);
+onScopeDispose(useRouter().afterEach(() => (menuOpen.value = false)));
 </script>
 
 <template>
   <div class="bg-background flex h-svh flex-col overflow-hidden">
     <header
-      class="border-border flex h-12 shrink-0 items-center justify-between gap-5 border-b px-3"
+      class="border-border flex h-12 shrink-0 items-center justify-between gap-2 border-b px-3 sm:gap-5"
     >
-      <div class="flex flex-1 items-center gap-2">
-        <Sheet>
+      <div class="flex min-w-0 flex-1 items-center gap-2">
+        <Sheet v-model:open="menuOpen">
           <SheetTrigger as-child>
             <Button variant="ghost" size="icon-sm" class="sm:hidden" :aria-label="t('nav.menu')">
               <Icon name="menu" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" class="gap-1 p-3">
+          <SheetContent side="left" class="gap-1 overflow-y-auto p-3">
             <SheetTitle class="px-2 py-1.5">{{ name }}</SheetTitle>
-            <SheetClose v-for="t in tools" :key="t.action ?? t.href ?? t.to" as-child>
+            <SheetClose v-for="t in menuTools" :key="t.action ?? t.href ?? t.to" as-child>
               <Button v-if="t.href" as-child variant="ghost" class="justify-start gap-2">
                 <a :href="t.href" target="_blank" rel="noopener noreferrer">
                   <Icon :name="t.icon" />{{ t.label }}
@@ -102,12 +108,14 @@ providePanes(row);
               </Button>
             </SheetClose>
             <Separator class="my-2" />
+            <ContentMenu class="p-0" />
+            <Separator class="my-2" />
             <Button as-child variant="ghost" class="justify-start gap-2">
               <a href="/" rel="noopener noreferrer"><Icon name="globe" />{{ t("nav.goToSite") }}</a>
             </Button>
           </SheetContent>
         </Sheet>
-        <RouterLink to="/" class="flex items-center gap-2">
+        <RouterLink to="/" class="flex min-w-0 items-center gap-2">
           <Themed
             v-if="headerLogo"
             :src="headerLogo"
@@ -116,7 +124,7 @@ providePanes(row);
           />
           <template v-else>
             <Themed :src="icon" class="size-7 object-contain" />
-            <span class="text-sm font-medium">{{ name }}</span>
+            <span class="min-w-16 truncate text-sm font-medium">{{ name }}</span>
           </template>
         </RouterLink>
       </div>
@@ -157,11 +165,11 @@ providePanes(row);
             <Button
               variant="ghost"
               size="sm"
-              class="gap-1.5 text-xs"
+              class="gap-1.5 text-xs sm:pr-1.5"
               :aria-label="t('nav.language')"
             >
               {{ locale?.toUpperCase() }}
-              <Icon name="chevron-down" />
+              <Icon name="chevron-down" class="max-sm:hidden" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -177,14 +185,21 @@ providePanes(row);
         </DropdownMenu>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <Button variant="ghost" size="sm" class="gap-1.5 text-xs" :disabled="switching">
+            <Button
+              variant="ghost"
+              size="sm"
+              class="gap-1.5 text-xs sm:pr-1.5"
+              :disabled="switching"
+            >
               <span
                 :data-perspective="perspective"
                 class="size-2 rounded-full data-[perspective=drafts]:bg-amber-500 data-[perspective=published]:bg-emerald-500"
                 aria-hidden="true"
               />
-              {{ t(perspective === "drafts" ? "common.drafts" : "common.published") }}
-              <Icon name="chevron-down" />
+              <span class="max-sm:sr-only">{{
+                t(perspective === "drafts" ? "common.drafts" : "common.published")
+              }}</span>
+              <Icon name="chevron-down" class="max-sm:hidden" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -198,7 +213,7 @@ providePanes(row);
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-        <Separator orientation="vertical" class="h-6 self-center!" />
+        <Separator orientation="vertical" class="mr-1.5 h-6 self-center!" />
         <!-- TODO: search button -->
         <!-- <Button variant="ghost" size="icon-sm" :aria-label="t('nav.search')">
           <Icon name="search" />

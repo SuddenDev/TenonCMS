@@ -43,7 +43,12 @@ type Panes = {
   width: Ref<number>;
 };
 
-export type PaneExpansion = { expanded: ComputedRef<boolean>; toggleExpand(): void };
+// `stacked`: only one pane shows, so expanding one changes nothing.
+export type PaneExpansion = {
+  expanded: ComputedRef<boolean>;
+  toggleExpand(): void;
+  stacked: ComputedRef<boolean>;
+};
 export const paneExpansionKey: InjectionKey<PaneExpansion> = Symbol("pane-expansion");
 const key: InjectionKey<Panes> = Symbol("panes");
 
@@ -122,7 +127,7 @@ export function usePane(
   const toggleExpand = () => {
     panes.expanded.value = expanded.value ? null : entry;
   };
-  provide(paneExpansionKey, { expanded, toggleExpand });
+  provide(paneExpansionKey, { expanded, toggleExpand, stacked: panes.stacked });
 
   const index = computed(() => panes.list.value.indexOf(entry));
   const shown = computed(() => panes.active.value ?? panes.list.value.length - 1);
