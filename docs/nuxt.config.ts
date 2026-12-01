@@ -1,5 +1,10 @@
 export default defineNuxtConfig({
   extends: ["docus"],
+  vite: {
+    // Bundled, yaml's CommonJS build keeps a bare `require` that fails in the ESM server build.
+    // The MDC parser then fails to load at prerender and the landing page code blocks render empty.
+    ssr: { external: ["yaml"] },
+  },
   site: {
     name: "Tenon CMS",
     // The sitemap needs a URL. Set NUXT_SITE_URL to the deployed origin.
