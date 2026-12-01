@@ -58,6 +58,11 @@ describe("cloudflare with the Images binding", () => {
       key === "a b/x.jpg" ? { body: new Blob(["img"]).stream(), size: 3 } : undefined,
   } as unknown as Storage;
 
+  it("renders originals up to the binding's 20 MB input limit", () => {
+    expect(cloudflare({ binding }).maxSize).toBe(20_000_000);
+    expect(cloudflare().maxSize).toBeUndefined();
+  });
+
   it("serves variants from core", () => {
     expect(cloudflare({ binding }).getImage(src, { width: 640, format: "webp" }).url).toBe(
       "/_tenon/media/img/f_webp&w_640/a%20b/x.jpg",

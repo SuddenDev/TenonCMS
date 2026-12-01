@@ -15,7 +15,7 @@ export type ImagesOptions = {
   sizes?: number[];
   /** Named modifier sets that `image` fields pick with `image: { preset }`. */
   presets?: Record<string, Modifiers>;
-  /** Images above this size in bytes get dimensions but no variants. Default 50 MB. */
+  /** Images above this size in bytes get dimensions but no variants. Default 50 MB. A provider's lower `maxSize` wins. */
   maxSize?: number;
 };
 

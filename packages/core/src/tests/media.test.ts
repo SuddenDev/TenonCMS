@@ -600,6 +600,16 @@ describe("serving", () => {
     expect(doc).toMatchObject({ src: doc.url, srcset: "" });
     expect((await m.fetchWithSession("/media/img/w_100&f_webp&q_85/x.png")).status).toBe(404);
   });
+
+  it("gives images above the provider's maxSize no variants, whatever images.maxSize says", async () => {
+    const { provider } = spy();
+    const m = withMedia({
+      images: { provider: { ...provider, maxSize: 100 }, sizes: [100], maxSize: 10_000 },
+    });
+    const doc = await m.cms.media.upload(png300, { filename: "x.png", mimeType: "image/png" });
+    expect(doc).toMatchObject({ src: doc.url, srcset: "" });
+    expect((await m.fetchWithSession("/media/img/w_100&f_webp&q_85/x.png")).status).toBe(404);
+  });
 });
 
 describe("moves and deletes", () => {
