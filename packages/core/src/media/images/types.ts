@@ -16,6 +16,8 @@ export type ImageProvider = {
   ): Promise<{ data: Uint8Array; mimeType: string }>;
   /** Render all allowed variants after upload instead of on first request. Needs `render`. */
   prerender?: boolean;
+  /** The largest original in bytes the provider can transform. Lowers `images.maxSize`. Default: no limit. */
+  maxSize?: number;
 };
 
 /** `media.images` with defaults. */

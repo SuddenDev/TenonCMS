@@ -9,7 +9,7 @@ import {
   partsOf,
   requireUploadParts,
 } from "../../media/operations/uploads/parts.ts";
-import { removeExpired } from "../../media/operations/uploads/remove-expired.ts";
+import { removeExpired, wakeAtExpiry } from "../../media/operations/uploads/remove-expired.ts";
 import { ownUnexpiredUpload } from "../../media/operations/uploads/upload-row.ts";
 import type { UploadRow } from "../../db/types.ts";
 import { deleteUpload } from "../../db/queries/uploads/delete-upload.query.ts";
@@ -43,6 +43,7 @@ export async function createImportUpload(core: Core, scope: Scope, input: { size
     await removeExpired(storage, db);
 
     const id = crypto.randomUUID();
+    const createdAt = Date.now();
     const filename = `${id}.zip`;
     const key = `${IMPORTS}/${filename}`;
     const partSize = effectivePartSize(size, storage.partSize);
@@ -60,8 +61,9 @@ export async function createImportUpload(core: Core, scope: Scope, input: { size
       part_size: partSize,
       adapter_upload_id: uploadId,
       user_id: actorId(scope),
-      created_at: Date.now(),
+      created_at: createdAt,
     });
+    wakeAtExpiry(core, s, createdAt);
 
     const route = `/import/uploads/${id}`;
     return { id, partSize, parts: await partUrls(storage, { key, uploadId, parts }, route) };

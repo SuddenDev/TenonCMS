@@ -7,7 +7,7 @@ import { mediaOf } from "../../runtime/create-media-core.ts";
 import { checkFile } from "./check-file.ts";
 import { effectivePartSize, partUrls, partsOf } from "./parts.ts";
 import { cleanPlace, placeFile } from "./place-file.ts";
-import { removeExpired } from "./remove-expired.ts";
+import { removeExpired, wakeAtExpiry } from "./remove-expired.ts";
 import { collectionTarget } from "../../../content/targets.ts";
 import { guard } from "../../../access/rule.ts";
 import { insertUpload } from "../../../db/queries/uploads/insert-upload.query.ts";
@@ -36,6 +36,7 @@ export async function create(core: Core, scope: Scope, input: Partial<UploadInfo
 
     // The row reserves the key: `namesIn()` counts unfinished uploads.
     const id = crypto.randomUUID();
+    const createdAt = Date.now();
     await insertUpload(db, {
       id,
       key,
@@ -46,8 +47,9 @@ export async function create(core: Core, scope: Scope, input: Partial<UploadInfo
       part_size: partSize,
       adapter_upload_id: uploadId,
       user_id: actorId(scope),
-      created_at: Date.now(),
+      created_at: createdAt,
     });
+    wakeAtExpiry(core, s, createdAt);
 
     return {
       id,

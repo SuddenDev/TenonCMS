@@ -81,8 +81,8 @@ function withDefaults(images: ImagesOptions): Images {
     quality: 85,
     sizes: DEFAULT_SIZES,
     presets: {},
-    maxSize: 50 * MB,
     ...images,
+    maxSize: Math.min(images.maxSize ?? 50 * MB, images.provider.maxSize ?? Infinity),
   };
 }
 

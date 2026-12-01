@@ -16,7 +16,7 @@ With `key`, `findKeyedJob()` first looks for the oldest queued job of the task u
 
 `operations/run-jobs.operation.ts` → `db/queries/jobs/claim-job.query.ts` → `operations/execute-job.ts` → `db/queries/jobs/finish-job.query.ts`
 
-A tick claims and runs due jobs one after another, up to 100, deletes done jobs older than 30 days, and returns `{ ran, next }`. `next` is when the next job is due, so a host with an alarm re-arms at it.
+A tick claims and runs due jobs one after another, up to 100, deletes done jobs older than 30 days, removes uploads older than a day with media `removeExpired()`, and returns `{ ran, next }`. `next` is when the next job is due or the oldest unfinished upload expires, so a host with an alarm re-arms at it. Creating an upload wakes the clock at its expiry (`wakeAtExpiry()`), so an upload that a client abandons is aborted in storage even if no other upload starts.
 
 ## Claim
 

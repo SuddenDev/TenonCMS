@@ -13,7 +13,19 @@ import { ipx } from "../media/images/ipx.ts";
 import { modifierId } from "../media/images/modifiers.ts";
 import type { Modifiers } from "../schema/index.ts";
 import { jpeg, png, png300, webp } from "./fixtures.ts";
-import { admin, base, fastAuth, setup, status, tmpDir, withMedia } from "./setup.ts";
+import { DAY } from "../media/operations/uploads/upload-row.ts";
+import { withDatabase } from "../cms/create-cms.ts";
+import {
+  admin,
+  base,
+  fastAuth,
+  origin,
+  setup,
+  status,
+  testDatabase,
+  tmpDir,
+  withMedia,
+} from "./setup.ts";
 
 const bytes = (n: number) => Uint8Array.from({ length: n }, (_, i) => i % 251);
 const text = (s: string) => new TextEncoder().encode(s);
@@ -350,6 +362,42 @@ describe("upload routes", () => {
     }
   });
 
+  it("aborts an upload abandoned for a day on the next clock tick", async () => {
+    const m = withMedia();
+    await m.client.signUp(admin);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const startedAt = Date.now();
+      const { id } = await (await start(m.fetchWithSession, { filename: "old.bin" })).json();
+      expect(await m.cms.jobs.run()).toEqual({ ran: 0, next: startedAt + DAY });
+      expect(files(m.dir)).toHaveLength(1);
+
+      vi.setSystemTime(startedAt + DAY + 1);
+      expect(await m.cms.jobs.run()).toEqual({ ran: 0, next: null });
+      expect(files(m.dir)).toEqual([]);
+      vi.useRealTimers();
+      expect((await put(m.fetchWithSession, id, 1, bytes(1024))).status).toBe(404);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("wakes the clock when an upload expires", async () => {
+    const wake = vi.fn();
+    const database = testDatabase();
+    const storage = local({ dir: tmpDir(), partSize: 1024 });
+    const s = setup(withDatabase(defineCms({ ...base, media: { storage } }), database, { wake }));
+    await s.client.signUp(admin);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const startedAt = Date.now();
+      await start((path, init) => s.fetch(`${origin}/_tenon${path}`, init));
+      expect(wake).toHaveBeenLastCalledWith(startedAt + DAY);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("lists folders with their parents", async () => {
     const m = withMedia();
     await m.cms.media.upload(text("x"), {
@@ -596,6 +644,16 @@ describe("serving", () => {
   it("gives images above images.maxSize no variants", async () => {
     const { provider } = spy();
     const m = withMedia({ images: { provider, sizes: [100], maxSize: 100 } });
+    const doc = await m.cms.media.upload(png300, { filename: "x.png", mimeType: "image/png" });
+    expect(doc).toMatchObject({ src: doc.url, srcset: "" });
+    expect((await m.fetchWithSession("/media/img/w_100&f_webp&q_85/x.png")).status).toBe(404);
+  });
+
+  it("gives images above the provider's maxSize no variants, whatever images.maxSize says", async () => {
+    const { provider } = spy();
+    const m = withMedia({
+      images: { provider: { ...provider, maxSize: 100 }, sizes: [100], maxSize: 10_000 },
+    });
     const doc = await m.cms.media.upload(png300, { filename: "x.png", mimeType: "image/png" });
     expect(doc).toMatchObject({ src: doc.url, srcset: "" });
     expect((await m.fetchWithSession("/media/img/w_100&f_webp&q_85/x.png")).status).toBe(404);

@@ -65,6 +65,8 @@ export function cloudflare({ binding, prerender = false }: CloudflareOptions = {
 
   return {
     prerender,
+    // The binding refuses larger input. Docs: https://developers.cloudflare.com/images/get-started/limits/
+    maxSize: 20_000_000,
     getImage: ({ key }, modifiers) => ({
       url: `${API_BASE}/media/img/${modifierId(modifiers)}/${encodeKey(key)}`,
     }),
