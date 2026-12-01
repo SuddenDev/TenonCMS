@@ -128,12 +128,16 @@ describe("alarm", () => {
   const later = () => Date.now() + 3_600_000;
   const alarmOf = (stub: DurableObjectStub) =>
     inCms(stub, async (_, state) => state.storage.getAlarm());
-  const cronRows = (stub: DurableObjectStub) =>
+  // A slot that ran keeps its row. Only slots after now count, so a minute boundary adds none.
+  const upcomingCronSlots = (stub: DurableObjectStub) =>
     inCms(
       stub,
       async (_, state) =>
         state.storage.sql
-          .exec<{ n: number }>("SELECT count(*) AS n FROM cms_jobs WHERE cron IS NOT NULL")
+          .exec<{ n: number }>(
+            "SELECT count(*) AS n FROM cms_jobs WHERE cron IS NOT NULL AND run_at > ?",
+            Date.now(),
+          )
           .one().n,
     );
 
@@ -178,7 +182,7 @@ describe("alarm", () => {
   it("starts with the first request, which seeds the cron entries", async () => {
     const stub = fresh();
     await stub.fetch("http://localhost/_tenon/posts");
-    await vi.waitFor(async () => expect(await cronRows(stub)).toBe(1));
+    await vi.waitFor(async () => expect(await upcomingCronSlots(stub)).toBe(1));
     expect(await alarmOf(stub)).not.toBeNull();
   });
 });
