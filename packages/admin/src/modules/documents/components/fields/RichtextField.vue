@@ -114,6 +114,7 @@ onMounted(async () => {
       editorProps: {
         attributes: {
           class: "cms-richtext-content",
+          "data-testid": "richtext-editor",
           role: "textbox",
           "aria-multiline": "true",
           "aria-label": text(props.field.label) ?? props.name,
@@ -388,10 +389,11 @@ function table(action: (typeof tableActions)[number]) {
           :aria-label="t('richtext.toolbar')"
           class="bg-muted/30 border-border flex flex-wrap items-center gap-0.5 border-b p-1.5"
         >
-          <fieldset :disabled="field.readOnly" class="contents">
+          <fieldset :disabled="field.readOnly" class="contents" data-testid="richtext-controls">
             <select
               v-if="on('heading')"
               :value="blockValue"
+              data-testid="richtext-block"
               class="bg-background h-7 max-w-28 rounded px-1 text-xs"
               :aria-label="t('richtext.block')"
               @change="block"

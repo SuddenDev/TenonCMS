@@ -46,7 +46,9 @@ it("loads the selected title when reopening a saved link outside the search resu
   const load = vi.spyOn(client, "findById").mockResolvedValue({ id: "saved", name: "Saved post" });
   await render({ reference: { collection: "posts", id: "saved" } });
   await vi.waitFor(() =>
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Saved post"),
+    expect(document.querySelector("[data-testid=link-dialog]")?.textContent).toContain(
+      "Saved post",
+    ),
   );
 
   expect(load).toHaveBeenCalledWith("posts", "saved", {
@@ -60,7 +62,9 @@ it("keeps the reference visible when its target cannot be loaded", async () => {
   vi.spyOn(client, "findById").mockRejectedValue(new Error("Not found"));
   await render({ reference: { collection: "posts", id: "missing" } });
   await vi.waitFor(() =>
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("posts:missing"),
+    expect(document.querySelector("[data-testid=link-dialog]")?.textContent).toContain(
+      "posts:missing",
+    ),
   );
   await vi.waitFor(() =>
     expect(document.querySelector('[role="alert"]')?.textContent).toBe("Not found"),
@@ -80,12 +84,16 @@ it("does not apply an old title after reopening for another link", async () => {
   open.value = true;
   await nextTick();
   await vi.waitFor(() =>
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Second post"),
+    expect(document.querySelector("[data-testid=link-dialog]")?.textContent).toContain(
+      "Second post",
+    ),
   );
   resolveFirst({ id: "first", name: "First post" });
   await nextTick();
 
-  expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain("First post");
+  expect(document.querySelector("[data-testid=link-dialog]")?.textContent).not.toContain(
+    "First post",
+  );
 });
 
 it("omits empty search groups while retaining groups with matches", async () => {
@@ -94,12 +102,14 @@ it("omits empty search groups while retaining groups with matches", async () => 
     { collection: "pages", label: "Pages", items: [] },
   ]);
   await render();
-  document.querySelector<HTMLInputElement>('[role="combobox"]')!.focus();
+  document.querySelector<HTMLInputElement>("[data-testid=link-search]")!.focus();
   await vi.waitFor(() =>
-    expect(document.querySelector('[role="option"]')?.textContent).toContain("A post"),
+    expect(document.querySelector("[data-testid=link-search-result]")?.textContent).toContain(
+      "A post",
+    ),
   );
 
-  const headings = [...document.querySelectorAll('[data-slot="combobox-group"]')].map(
+  const headings = [...document.querySelectorAll("[data-testid=link-search-group]")].map(
     (el) => el.textContent,
   );
 
@@ -112,17 +122,17 @@ it("shows the empty state without group headings when no targets match", async (
     { collection: "posts", label: "Posts", items: [] },
   ]);
   await render();
-  document.querySelector<HTMLInputElement>('[role="combobox"]')!.focus();
+  document.querySelector<HTMLInputElement>("[data-testid=link-search]")!.focus();
   await vi.waitFor(() =>
-    expect(document.querySelector('[data-slot="combobox-empty"]')?.textContent).toContain(
+    expect(document.querySelector("[data-testid=link-search-empty]")?.textContent).toContain(
       i18n.global.t("common.noMatches"),
     ),
   );
 
-  expect(document.querySelector('[data-slot="combobox-group"]')).toBeNull();
-  expect(document.querySelector('[data-slot="combobox-empty"]')?.classList.contains("hidden")).toBe(
-    false,
-  );
+  expect(document.querySelector("[data-testid=link-search-group]")).toBeNull();
+  expect(
+    document.querySelector("[data-testid=link-search-empty]")?.classList.contains("hidden"),
+  ).toBe(false);
 });
 
 it("uses server search results and clears headings when the next search has no matches", async () => {
@@ -133,10 +143,12 @@ it("uses server search results and clears headings when the next search has no m
     ]);
   await render();
 
-  const input = document.querySelector<HTMLInputElement>('[role="combobox"]')!;
+  const input = document.querySelector<HTMLInputElement>("[data-testid=link-search]")!;
   input.focus();
   await vi.waitFor(() =>
-    expect(document.querySelector('[role="option"]')?.textContent).toContain("A post"),
+    expect(document.querySelector("[data-testid=link-search-result]")?.textContent).toContain(
+      "A post",
+    ),
   );
   search.mockResolvedValueOnce([
     { collection: "posts", label: "Posts", items: [{ id: "post", label: "Localized title" }] },
@@ -144,14 +156,18 @@ it("uses server search results and clears headings when the next search has no m
   input.value = "post";
   input.dispatchEvent(new Event("input", { bubbles: true }));
   await vi.waitFor(() =>
-    expect(document.querySelector('[role="option"]')?.textContent).toContain("Localized title"),
+    expect(document.querySelector("[data-testid=link-search-result]")?.textContent).toContain(
+      "Localized title",
+    ),
   );
   search.mockResolvedValueOnce([{ collection: "posts", label: "Posts", items: [] }]);
   input.value = "missing";
   input.dispatchEvent(new Event("input", { bubbles: true }));
-  await vi.waitFor(() => expect(document.querySelector('[data-slot="combobox-group"]')).toBeNull());
+  await vi.waitFor(() =>
+    expect(document.querySelector("[data-testid=link-search-group]")).toBeNull(),
+  );
 
-  expect(document.querySelector('[role="option"]')).toBeNull();
+  expect(document.querySelector("[data-testid=link-search-result]")).toBeNull();
 });
 
 it("shows the resolved permalink beside a saved reference", async () => {
@@ -167,10 +183,12 @@ it("shows the resolved permalink beside a saved reference", async () => {
   });
   await render({ reference: { collection: "posts", id: "saved" } });
   await vi.waitFor(() =>
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("/en/articles/saved"),
+    expect(document.querySelector("[data-testid=link-dialog]")?.textContent).toContain(
+      "/en/articles/saved",
+    ),
   );
 
-  expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain("/wrong");
+  expect(document.querySelector("[data-testid=link-dialog]")?.textContent).not.toContain("/wrong");
   expect(client.links.resolve).toHaveBeenCalledWith(expect.objectContaining({ type: "doc" }), {
     locale: "en",
   });
@@ -186,11 +204,15 @@ it("shows the permalink after selecting a new reference", async () => {
     return document;
   });
   await render();
-  document.querySelector<HTMLInputElement>('[role="combobox"]')!.focus();
-  await vi.waitFor(() => expect(document.querySelector('[role="option"]')).not.toBeNull());
-  document.querySelector<HTMLElement>('[role="option"]')!.click();
+  document.querySelector<HTMLInputElement>("[data-testid=link-search]")!.focus();
   await vi.waitFor(() =>
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("/en/articles/post"),
+    expect(document.querySelector("[data-testid=link-search-result]")).not.toBeNull(),
+  );
+  document.querySelector<HTMLElement>("[data-testid=link-search-result]")!.click();
+  await vi.waitFor(() =>
+    expect(document.querySelector("[data-testid=link-dialog]")?.textContent).toContain(
+      "/en/articles/post",
+    ),
   );
 });
 
@@ -221,12 +243,12 @@ it("ignores a late permalink response after reopening for another reference", as
   attributes.value = { reference: { collection: "posts", id: "second" } };
   open.value = true;
   await vi.waitFor(() =>
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("/second"),
+    expect(document.querySelector("[data-testid=link-dialog]")?.textContent).toContain("/second"),
   );
   finishFirst();
   await nextTick();
 
-  expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain("/first");
+  expect(document.querySelector("[data-testid=link-dialog]")?.textContent).not.toContain("/first");
 });
 
 it("keeps the selected title when permalink resolution fails", async () => {
@@ -238,6 +260,6 @@ it("keeps the selected title when permalink resolution fails", async () => {
     expect(document.querySelector('[role="alert"]')?.textContent).toBe("Cannot resolve link"),
   );
 
-  expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Saved post");
-  expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain("·");
+  expect(document.querySelector("[data-testid=link-dialog]")?.textContent).toContain("Saved post");
+  expect(document.querySelector("[data-testid=link-dialog]")?.textContent).not.toContain("·");
 });

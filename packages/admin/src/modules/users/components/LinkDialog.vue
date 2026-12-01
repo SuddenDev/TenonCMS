@@ -40,6 +40,7 @@ async function copy(link: string) {
         <Input
           :model-value="link"
           readonly
+          data-testid="user-link"
           :aria-label="t('users.linkTitle', { email })"
           @focus="($event.target as HTMLInputElement).select()"
         />

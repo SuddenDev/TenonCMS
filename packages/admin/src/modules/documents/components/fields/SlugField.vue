@@ -100,7 +100,10 @@ function pick(id: unknown) {
     <Popover v-model:open="open">
       <PopoverAnchor as-child>
         <InputGroup class="h-9 rounded-md">
-          <InputGroupAddon class="ml-0.5 rounded-l-sm has-[>button]:ml-0.5">
+          <InputGroupAddon
+            class="ml-0.5 rounded-l-sm has-[>button]:ml-0.5"
+            data-testid="slug-prefix"
+          >
             <Tooltip v-if="parent">
               <TooltipTrigger as-child>
                 <PopoverTrigger as-child>
@@ -110,6 +113,7 @@ function pick(id: unknown) {
                     role="combobox"
                     :disabled="locked"
                     :aria-label="t('slug.changeParent')"
+                    data-testid="slug-parent-trigger"
                     class="text-muted-foreground hover:text-foreground h-auto cursor-pointer p-0 font-normal hover:bg-transparent dark:hover:bg-transparent"
                   >
                     {{ prefix }}
@@ -126,6 +130,7 @@ function pick(id: unknown) {
             :id="id"
             v-model="model"
             v-bind="attrs"
+            data-testid="slug-input"
             :pattern="SLUG_PATTERN"
             :aria-invalid="invalid"
             @input="edited = true"
@@ -139,13 +144,18 @@ function pick(id: unknown) {
           <CommandList>
             <CommandEmpty>{{ t("common.noMatches") }}</CommandEmpty>
             <CommandGroup>
-              <CommandItem value="">
+              <CommandItem value="" data-testid="slug-parent-option">
                 /
                 <span class="text-muted-foreground min-w-0 flex-1 truncate text-right">
                   {{ t("slug.topLevel") }}
                 </span>
               </CommandItem>
-              <CommandItem v-for="p in choices" :key="p.value" :value="p.value">
+              <CommandItem
+                v-for="p in choices"
+                :key="p.value"
+                :value="p.value"
+                data-testid="slug-parent-option"
+              >
                 {{ p.path || "/" }}
                 <span class="text-muted-foreground min-w-0 flex-1 truncate text-right">{{
                   p.title

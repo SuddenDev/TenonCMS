@@ -245,6 +245,7 @@ async function withPasskey() {
               v-for="i in status.emailOtpLength"
               :key="i"
               :index="i - 1"
+              data-testid="login-code-digit"
               :aria-label="t('auth.emailCode.digit', { n: i, total: status.emailOtpLength })"
             />
           </PinInput>

@@ -118,7 +118,7 @@ it("renders one flat row in the supplied order, in both modes", async () => {
   ]);
   await nextTick();
   expect(labels()).toEqual(["B", "A", "Dismiss bar"]);
-  expect(root.querySelectorAll("[aria-hidden='true'][class*='w-px']")).toHaveLength(1);
+  expect(root.querySelectorAll("[data-testid=admin-bar-separator]")).toHaveLength(1);
 });
 
 it("renders the untouched built-ins as controls and a replacement by id as the host's item", () => {
@@ -136,7 +136,7 @@ it("renders the untouched built-ins as controls and a replacement by id as the h
     "Edit preview",
     "Dismiss bar",
   ]);
-  expect(root.querySelector("[role=switch]")).not.toBeNull();
+  expect(root.querySelector("[data-testid=admin-bar-edit-switch]")).not.toBeNull();
   app!.unmount();
   root.remove();
 
@@ -152,7 +152,7 @@ it("renders the untouched built-ins as controls and a replacement by id as the h
   expect(root.textContent).not.toContain("Example site");
   expect(root.textContent).not.toContain("Published");
   expect(root.textContent).not.toContain("Drafts");
-  expect(root.querySelector("[role=switch]")).toBeNull();
+  expect(root.querySelector("[data-testid=admin-bar-edit-switch]")).toBeNull();
   expect([...root.querySelectorAll("button")].map((b) => b.textContent!.trim())).toEqual(
     expect.arrayContaining(["Mine", "Handler"]),
   );
@@ -161,11 +161,13 @@ it("renders the untouched built-ins as controls and a replacement by id as the h
 describe("dropdown children", () => {
   const open = async () => {
     root
-      .querySelector<HTMLElement>("[aria-haspopup]")!
+      .querySelector<HTMLElement>("[data-testid=admin-bar-menu-trigger]")!
       .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    await vi.waitFor(() => expect(root.querySelector("[role=menu]")).not.toBeNull());
+    await vi.waitFor(() =>
+      expect(root.querySelector("[data-testid=admin-bar-menu]")).not.toBeNull(),
+    );
     await nextTick();
-    return root.querySelector("[role=menu]")!;
+    return root.querySelector("[data-testid=admin-bar-menu]")!;
   };
 
   it("renders a link, a button and a mount like items", async () => {
@@ -223,7 +225,9 @@ describe("language", () => {
     );
     await nextTick();
     expect(labels()).toEqual(["Bearbeiten", "Entwürfe", "Custom", "Leiste ausblenden"]);
-    expect(root.querySelector("[role=toolbar]")?.getAttribute("aria-label")).toBe("Admin-Leiste");
+    expect(root.querySelector("[data-testid=admin-bar]")?.getAttribute("aria-label")).toBe(
+      "Admin-Leiste",
+    );
   });
 
   it("shows a host label in the admin language, children included", async () => {
@@ -241,10 +245,10 @@ describe("language", () => {
     await nextTick();
     expect(labels()).toEqual(["Doku", "Menü", "Leiste ausblenden"]);
     root
-      .querySelector<HTMLElement>("[aria-haspopup]")!
+      .querySelector<HTMLElement>("[data-testid=admin-bar-menu-trigger]")!
       .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await vi.waitFor(() =>
-      expect(root.querySelector("[role=menu]")?.textContent).toContain("Kind"),
+      expect(root.querySelector("[data-testid=admin-bar-menu]")?.textContent).toContain("Kind"),
     );
   });
 

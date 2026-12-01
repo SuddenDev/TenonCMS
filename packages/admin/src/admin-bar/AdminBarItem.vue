@@ -35,6 +35,7 @@ const label = computed(() => itemLabel(props.item, props.ctx.mode, text));
     {{ label }}
     <ToolbarButton as-child>
       <Switch
+        data-testid="admin-bar-edit-switch"
         :aria-label="label"
         class="scale-75"
         :model-value="ctx.edit"
@@ -48,7 +49,7 @@ const label = computed(() => itemLabel(props.item, props.ctx.mode, text));
   <DropdownMenu v-else-if="kind(item) === 'menu'">
     <DropdownMenuTrigger as-child>
       <ToolbarButton as-child>
-        <Button variant="ghost" size="xs">
+        <Button variant="ghost" size="xs" data-testid="admin-bar-menu-trigger">
           <Icon v-if="item.icon" :name="item.icon" />
           {{ label }}
           <ChevronDown class="text-muted-foreground" />
@@ -56,6 +57,7 @@ const label = computed(() => itemLabel(props.item, props.ctx.mode, text));
       </ToolbarButton>
     </DropdownMenuTrigger>
     <DropdownMenuContent
+      data-testid="admin-bar-menu"
       align="start"
       :side="ctx.position.startsWith('top-') ? 'bottom' : 'top'"
       class="z-1000 w-auto"

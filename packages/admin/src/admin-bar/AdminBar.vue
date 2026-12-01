@@ -53,6 +53,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
 <template>
   <ConfigProvider :teleport-to="portal">
     <ToolbarRoot
+      data-testid="admin-bar"
       :aria-label="text.adminBar"
       loop
       :data-mode="ctx.mode"
@@ -69,6 +70,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
             v-if="index < ctx.items.length - 1"
             class="bg-muted-foreground/70 h-5 w-px"
             aria-hidden="true"
+            data-testid="admin-bar-separator"
           />
         </template>
       </div>

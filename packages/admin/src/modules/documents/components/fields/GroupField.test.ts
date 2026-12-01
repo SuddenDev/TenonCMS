@@ -28,15 +28,19 @@ function render(appearance?: "plain") {
 }
 
 it("shows a box with a heading by default", () => {
-  const fieldset = render().querySelector("fieldset")!;
+  const fieldset = render().querySelector("[data-testid=group-field]")!;
 
   expect(fieldset.className).toContain("border");
-  expect(fieldset.querySelector("legend")?.className).not.toContain("sr-only");
+  expect(fieldset.querySelector("[data-testid=group-field-heading]")?.className).not.toContain(
+    "sr-only",
+  );
 });
 
 it("shows only the fields with `appearance: 'plain'`", () => {
-  const fieldset = render("plain").querySelector("fieldset")!;
+  const fieldset = render("plain").querySelector("[data-testid=group-field]")!;
 
   expect(fieldset.className).not.toContain("border");
-  expect(fieldset.querySelector("legend")?.className).toContain("sr-only");
+  expect(fieldset.querySelector("[data-testid=group-field-heading]")?.className).toContain(
+    "sr-only",
+  );
 });

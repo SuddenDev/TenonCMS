@@ -112,9 +112,14 @@ function onClick(e: MouseEvent) {
       class="text-destructive flex items-center gap-3 p-4 text-sm"
     >
       <span>{{ loader.error.value.message }}</span>
-      <Button type="button" variant="outline" size="sm" @click="loader.reload()">{{
-        t("common.retry")
-      }}</Button>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        data-testid="mount-retry"
+        @click="loader.reload()"
+        >{{ t("common.retry") }}</Button
+      >
     </div>
     <div ref="el" :class="['min-h-0 w-full flex-1', elClass]" />
   </div>

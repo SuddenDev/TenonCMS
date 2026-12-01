@@ -16,7 +16,7 @@ const crumbs = computed(() => props.crumbs ?? own.value);
 </script>
 
 <template>
-  <Breadcrumb>
+  <Breadcrumb data-testid="breadcrumbs">
     <BreadcrumbList>
       <template v-for="(c, i) in crumbs" :key="c.to">
         <BreadcrumbSeparator v-if="i" class="hidden md:block" />

@@ -50,6 +50,7 @@ const placeholders = computed(() => {
 
 <template>
   <FieldSet
+    data-testid="group-field"
     :disabled="field.readOnly"
     :class="[
       'gap-6',
@@ -58,6 +59,7 @@ const placeholders = computed(() => {
   >
     <!-- A plain group keeps its heading for screen readers. -->
     <FieldLegend
+      data-testid="group-field-heading"
       variant="label"
       :class="field.appearance === 'plain' ? 'sr-only' : 'mb-0 w-auto px-2'"
     >

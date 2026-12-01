@@ -19,7 +19,7 @@ it("draws a separator above a field, with an optional heading", () => {
     .use(i18n)
     .mount(root);
 
-  expect(root.querySelectorAll('[data-slot="separator"]')).toHaveLength(2);
+  expect(root.querySelectorAll("[data-testid=field-separator]")).toHaveLength(2);
   expect(root.textContent).toBe("titleSocialimagenoindex");
 });
 

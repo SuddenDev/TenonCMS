@@ -51,7 +51,7 @@ it("mounts the real editor, labels its textbox and writes standard JSON", async 
   expect(textbox?.getAttribute("aria-label")).toBe("body");
   expect(textbox?.textContent).toBe("Hello");
 
-  const select = root.querySelector("select")!;
+  const select = root.querySelector<HTMLSelectElement>("[data-testid=richtext-block]")!;
   select.value = "2";
   select.dispatchEvent(new Event("change", { bubbles: true }));
   await nextTick();
@@ -63,7 +63,9 @@ it("disables editing and formatting for read-only fields", async () => {
   await render(document, true);
 
   expect(root.querySelector('[role="textbox"]')?.getAttribute("contenteditable")).toBe("false");
-  expect(root.querySelector("fieldset")?.disabled).toBe(true);
+  expect(root.querySelector<HTMLFieldSetElement>("[data-testid=richtext-controls]")?.disabled).toBe(
+    true,
+  );
 });
 
 it("renders at 14px without adding font sizes to the document", async () => {
@@ -113,7 +115,7 @@ it("hides saved formatting the field does not offer and stays editable", async (
 
 it("writes null when the text is gone and keeps the empty block the cursor is in", async () => {
   const value = await render(document);
-  const editor = (root.querySelector(".ProseMirror") as any).editor;
+  const editor = (root.querySelector("[data-testid=richtext-editor]") as any).editor;
 
   editor.chain().setNode("heading", { level: 2 }).setTextSelection({ from: 1, to: 6 }).run();
   editor.commands.deleteSelection();

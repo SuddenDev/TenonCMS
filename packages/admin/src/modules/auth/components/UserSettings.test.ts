@@ -41,7 +41,9 @@ async function open(props = {}) {
     .use(i18n)
     .provide(sessionKey, { user, load: async () => {}, signOut: async () => {}, expire: () => {} });
   app.mount(root);
-  await vi.waitFor(() => expect(document.querySelector('[role="tabpanel"]')).not.toBeNull());
+  await vi.waitFor(() =>
+    expect(document.querySelector("[data-testid=account-tabs]")).not.toBeNull(),
+  );
 }
 
 async function fill(selector: string, value: string, event = "input") {
@@ -76,9 +78,9 @@ it("fills in the user's name when it opens", async () => {
 
 it("changes an existing password", async () => {
   await open();
-  (document.querySelectorAll('[role="tab"]')[1] as HTMLElement).dispatchEvent(
-    new MouseEvent("mousedown", { bubbles: true }),
-  );
+  document
+    .querySelector("[data-testid=account-security-tab]")!
+    .dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
   await vi.waitFor(() => expect(document.querySelector("#current-password")).not.toBeNull());
   await fill("#current-password", "old-password");
   await fill("#new-password", "new-password");
@@ -98,9 +100,9 @@ it("changes an existing password", async () => {
 it("sets a first password when the user has none", async () => {
   accounts = [];
   await open();
-  (document.querySelectorAll('[role="tab"]')[1] as HTMLElement).dispatchEvent(
-    new MouseEvent("mousedown", { bubbles: true }),
-  );
+  document
+    .querySelector("[data-testid=account-security-tab]")!
+    .dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
   await vi.waitFor(() => expect(document.querySelector("#new-password")).not.toBeNull());
   expect(document.querySelector("#current-password")).toBeNull();
   await fill("#new-password", "new-password");
@@ -128,7 +130,7 @@ it("applies the signed-in user's language and time zone", async () => {
 it("hides the password while password sign-in is off", async () => {
   status = { password: false, passkeys: false };
   await open();
-  expect(document.querySelector('[role="tab"]')).toBeNull();
+  expect(document.querySelector("[data-testid=account-security-tab]")).toBeNull();
   expect(document.querySelector("#new-password")).toBeNull();
 });
 
@@ -155,5 +157,5 @@ it("drops a recovery link's query without opening when there is nothing to add",
   const { router } = await render("/content/settings?settings=security");
   await vi.waitFor(() => expect(router.currentRoute.value.query.settings).toBeUndefined());
   await nextTick();
-  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(document.querySelector("[data-testid=account-settings]")).toBeNull();
 });

@@ -84,7 +84,7 @@ it("combines overlapping batches, keeps completed bytes, and announces success o
   jobs.get("second.txt")!.finish();
   await first;
   expect(toast.success).not.toHaveBeenCalled();
-  expect(popup.querySelector("[data-slot=spinner]")).not.toBeNull();
+  expect(popup.querySelector("[data-testid=upload-spinner]")).not.toBeNull();
   jobs.get("third.txt")!.progress(20);
   await nextTick();
   expect(popup.querySelector("[role=progressbar]")?.getAttribute("aria-valuenow")).toBe("99");
@@ -108,7 +108,7 @@ it("shows failures immediately and never shows a success toast for a partial fai
   expect((await pending).map((doc) => doc.id)).toEqual(["second.txt"]);
   await nextTick();
   expect(toast.success).not.toHaveBeenCalled();
-  expect(popup.querySelector("[data-slot=spinner]")).toBeNull();
+  expect(popup.querySelector("[data-testid=upload-spinner]")).toBeNull();
   expect(toast.dismiss).not.toHaveBeenCalled();
 });
 
@@ -123,7 +123,7 @@ it("cancels individual uploads without a failure or success notification", async
   expect(popup.textContent).toContain("Canceled");
   expect(toast.error).not.toHaveBeenCalled();
   expect(toast.success).not.toHaveBeenCalled();
-  expect(popup.querySelector("[data-slot=spinner]")).toBeNull();
+  expect(popup.querySelector("[data-testid=upload-spinner]")).toBeNull();
 });
 
 it("validates field rules and preserves nested upload paths", async () => {

@@ -100,7 +100,7 @@ it("shows the met criteria of a new password", async () => {
   await vi.waitFor(() => expect(root.querySelector('input[type="password"]')).not.toBeNull());
   expect(root.textContent).not.toContain("At least 8 characters");
   await fill(root, 'input[type="password"]', "abcdefgh");
-  const met = [...root.querySelectorAll('li[data-met="true"]')].map((li) => li.textContent?.trim());
+  const met = [...root.querySelectorAll('[data-met="true"]')].map((li) => li.textContent?.trim());
   expect(met).toEqual(["At least 8 characters", "A lowercase letter"]);
 });
 
@@ -110,7 +110,7 @@ const adminLogin = expect.stringMatching(/^https?:\/\/[^/]+\/cms\/login$/);
 const emailInput = (root: Element) => root.querySelector('input[type="email"]');
 
 async function fillCode(root: HTMLElement, code: string) {
-  const slots = root.querySelectorAll<HTMLInputElement>('[data-slot="pin-input-slot"]');
+  const slots = root.querySelectorAll<HTMLInputElement>("[data-testid=login-code-digit]");
   for (const [i, digit] of [...code].entries()) {
     slots[i]!.value = digit;
     slots[i]!.dispatchEvent(new InputEvent("input", { bubbles: true, data: digit }));
@@ -243,7 +243,7 @@ describe("email sign-in", () => {
     await fill(root, 'input[type="email"]', user.email);
     submit(root);
     await vi.waitFor(() =>
-      expect(root.querySelectorAll('[data-slot="pin-input-slot"]')).toHaveLength(6),
+      expect(root.querySelectorAll("[data-testid=login-code-digit]")).toHaveLength(6),
     );
     expect(send).toHaveBeenCalledWith({ email: user.email });
 

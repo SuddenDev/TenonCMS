@@ -28,19 +28,22 @@ const unchecked = mask ? { minlength: undefined, maxlength: undefined, pattern: 
 <template>
   <FieldFrame v-bind="props" v-slot="{ id, attrs, invalid }">
     <component :is="before || after ? ButtonGroup : 'div'" class="w-full">
-      <ButtonGroupText v-if="before" :class="addon">{{ before }}</ButtonGroupText>
+      <ButtonGroupText v-if="before" :class="addon" data-testid="text-prefix">{{
+        before
+      }}</ButtonGroupText>
       <div class="relative flex-1 focus-within:z-10">
         <Input
           :id="id"
           v-model="shown"
           v-mask="field.mask"
           v-bind="{ ...attrs, ...unchecked }"
+          data-testid="text-input"
           :aria-invalid="invalid"
           :class="[before && '-ms-px rounded-l-none', after && '-me-px rounded-r-none']"
         />
         <div
           v-if="suffix && shown"
-          data-slot="suffix"
+          data-testid="text-ghost-suffix"
           aria-hidden="true"
           class="pointer-events-none absolute inset-0 flex items-center overflow-hidden border border-transparent px-2.5 text-base whitespace-pre md:text-sm"
         >
@@ -48,7 +51,9 @@ const unchecked = mask ? { minlength: undefined, maxlength: undefined, pattern: 
           ><span class="text-muted-foreground">{{ suffix }}</span>
         </div>
       </div>
-      <ButtonGroupText v-if="after" :class="addon">{{ after }}</ButtonGroupText>
+      <ButtonGroupText v-if="after" :class="addon" data-testid="text-suffix">{{
+        after
+      }}</ButtonGroupText>
     </component>
   </FieldFrame>
 </template>

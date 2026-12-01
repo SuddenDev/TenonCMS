@@ -39,9 +39,9 @@ it("moves a file by dragging its handle below another row", async () => {
   fire(handles[0]!, "dragstart");
   await nextTick();
   // happy-dom has no layout, so the pointer counts as over the lower half.
-  fire(root.querySelectorAll("li")[2]!, "dragover");
+  fire(root.querySelectorAll("[data-testid=media-row]")[2]!, "dragover");
   await nextTick();
-  fire(root.querySelector("ul")!, "drop");
+  fire(root.querySelector("[data-testid=media-list]")!, "drop");
 
   expect(value.value).toEqual(["b", "c", "a"]);
 });

@@ -132,7 +132,7 @@ it("shows an alert with a retry on a load error", async () => {
   const alert = root.querySelector("[role=alert]")!;
   expect(alert.textContent).toContain("Could not load");
   expect(root.querySelector("[role=status]")).toBeNull();
-  alert.querySelector("button")!.click();
+  root.querySelector<HTMLButtonElement>("[data-testid=mount-retry]")!.click();
   expect(l.reload).toHaveBeenCalledOnce();
   expect(mount).not.toHaveBeenCalled();
 });

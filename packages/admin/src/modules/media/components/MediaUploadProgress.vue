@@ -32,7 +32,7 @@ const progress = computed(() =>
     class="bg-popover text-popover-foreground border-border w-[var(--width)] max-w-[calc(100vw-2rem)] space-y-3 rounded-xl border p-4 text-sm shadow-lg"
   >
     <div class="flex items-center gap-2">
-      <Spinner v-if="uploading" />
+      <Spinner v-if="uploading" data-testid="upload-spinner" />
       <Icon v-else name="upload" />
       <p class="mr-auto font-medium" role="status">
         {{

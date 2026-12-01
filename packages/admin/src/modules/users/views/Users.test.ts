@@ -95,7 +95,9 @@ it("invites without email and shows the link to copy", async () => {
   );
   await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/users/invites/i2"));
   await vi.waitFor(() =>
-    expect(document.querySelector<HTMLInputElement>("input[readonly]")?.value).toBe(result.link),
+    expect(document.querySelector<HTMLInputElement>("[data-testid=user-link]")?.value).toBe(
+      result.link,
+    ),
   );
 });
 
@@ -104,9 +106,7 @@ it("creates a user with a generated password", async () => {
   const request = vi.mocked(client.request);
   const { root, router } = await render("/users/new");
   await vi.waitFor(() => expect(root.textContent).toContain("Set password"));
-  const tab = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((b) =>
-    b.textContent?.includes("Set password"),
-  )!;
+  const tab = root.querySelector<HTMLButtonElement>("[data-testid=new-user-create-tab]")!;
   tab.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
   tab.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
   await vi.waitFor(() => expect(root.querySelector("#new-user-name")).not.toBeNull());

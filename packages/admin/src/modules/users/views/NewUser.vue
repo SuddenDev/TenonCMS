@@ -71,7 +71,9 @@ async function submit() {
             <Tabs v-model="mode">
               <TabsList class="w-full">
                 <TabsTrigger value="invite" class="flex-1">{{ t("users.modeInvite") }}</TabsTrigger>
-                <TabsTrigger value="create" class="flex-1">{{ t("users.modeCreate") }}</TabsTrigger>
+                <TabsTrigger value="create" class="flex-1" data-testid="new-user-create-tab">{{
+                  t("users.modeCreate")
+                }}</TabsTrigger>
               </TabsList>
             </Tabs>
             <FieldDescription>

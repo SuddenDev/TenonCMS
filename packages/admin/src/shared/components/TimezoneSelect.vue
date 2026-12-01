@@ -41,7 +41,12 @@ const region = computed(() =>
   <Combobox v-model="value" v-model:open="open">
     <ComboboxAnchor as-child>
       <ComboboxTrigger as-child>
-        <Button variant="outline" class="h-12 w-full justify-between px-2.5" v-bind="$attrs">
+        <Button
+          variant="outline"
+          class="h-12 w-full justify-between px-2.5"
+          data-testid="timezone-trigger"
+          v-bind="$attrs"
+        >
           <span class="flex min-w-0 flex-col items-start gap-0.5">
             <span class="text-muted-foreground text-xs font-normal">{{ region }}</span>
             <span class="truncate">{{ model ? timeZoneLabel(model) : device }}</span>
@@ -50,12 +55,20 @@ const region = computed(() =>
         </Button>
       </ComboboxTrigger>
     </ComboboxAnchor>
-    <ComboboxList class="w-72" align="start">
-      <ComboboxInput :placeholder="t('timezone.search')" :display-value="() => ''" />
+    <ComboboxList class="w-72" align="start" data-testid="timezone-list">
+      <ComboboxInput
+        :placeholder="t('timezone.search')"
+        :display-value="() => ''"
+        data-testid="timezone-search"
+      />
       <ComboboxViewport class="max-h-65">
         <ComboboxEmpty>{{ t("timezone.empty") }}</ComboboxEmpty>
         <ComboboxGroup :heading="t('timezone.device')">
-          <ComboboxItem :value="DEVICE" :text-value="`${t('timezone.device')} ${device}`">
+          <ComboboxItem
+            data-testid="timezone-option"
+            :value="DEVICE"
+            :text-value="`${t('timezone.device')} ${device}`"
+          >
             {{ device }}
             <ComboboxItemIndicator><Icon name="check" /></ComboboxItemIndicator>
           </ComboboxItem>
@@ -63,6 +76,7 @@ const region = computed(() =>
         <ComboboxGroup v-for="group in groups" :key="group.region" :heading="group.region">
           <ComboboxItem
             v-for="zone in group.zones"
+            data-testid="timezone-option"
             :key="zone.value"
             :value="zone.value"
             :text-value="`${zone.value} ${zone.label}`"

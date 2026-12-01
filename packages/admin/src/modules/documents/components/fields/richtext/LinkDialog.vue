@@ -196,7 +196,7 @@ function apply() {
 </script>
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="sm:max-w-xl" :aria-describedby="undefined">
+    <DialogContent class="sm:max-w-xl" :aria-describedby="undefined" data-testid="link-dialog">
       <DialogHeader
         ><DialogTitle class="text-2xl">{{ t("richtext.link") }}</DialogTitle></DialogHeader
       >
@@ -249,22 +249,25 @@ function apply() {
                 <ComboboxAnchor class="w-full"
                   ><ComboboxInput
                     v-model="query"
+                    data-testid="link-search"
                     :aria-label="t('richtext.searchLinks')"
                     :placeholder="t('richtext.searchLinks')"
                 /></ComboboxAnchor>
                 <ComboboxList
                   ><ComboboxViewport>
-                    <ComboboxEmpty>{{
+                    <ComboboxEmpty data-testid="link-search-empty">{{
                       t(loading ? "common.loading" : "common.noMatches")
                     }}</ComboboxEmpty>
                     <ComboboxGroup
                       v-for="group in groups"
                       :key="group.collection"
+                      data-testid="link-search-group"
                       :heading="text(group.label)"
                     >
                       <ComboboxItem
                         v-for="item in group.items"
                         :key="item.id"
+                        data-testid="link-search-result"
                         :value="JSON.stringify([group.collection, item.id])"
                         >{{ item.label }}
                         <ComboboxItemIndicator>
