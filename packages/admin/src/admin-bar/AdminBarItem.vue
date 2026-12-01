@@ -46,7 +46,8 @@ const label = computed(() => itemLabel(props.item, props.ctx.mode, text));
 
   <MountItem v-else-if="kind(item) === 'mount'" :mount="item.mount!" :ctx />
 
-  <DropdownMenu v-else-if="kind(item) === 'menu'">
+  <!-- The bar lives in a shadow root outside <body>, where a modal menu cannot set aria-hidden and logs an error. -->
+  <DropdownMenu v-else-if="kind(item) === 'menu'" :modal="false">
     <DropdownMenuTrigger as-child>
       <ToolbarButton as-child>
         <Button variant="ghost" size="xs" data-testid="admin-bar-menu-trigger">
