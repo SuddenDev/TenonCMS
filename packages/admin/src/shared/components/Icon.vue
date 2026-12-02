@@ -1,17 +1,13 @@
 <script setup lang="ts">
-import { type Component, computed, defineAsyncComponent } from "vue";
+import { computed, defineAsyncComponent } from "vue";
+import type { IconName } from "../../../../core/src/admin/icons";
 
-const props = defineProps<{ name: string }>();
+const props = defineProps<{ name: IconName }>();
 
-// ponytail: one lazy chunk with every Lucide icon, loaded on first use. Split per icon if its size matters.
-const lucide = () => import("@lucide/vue") as unknown as Promise<Record<string, Component>>;
-const pascal = (name: string) => name.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase());
+// The admin bar imports this component, so the list of every icon MUST load only when an icon shows.
 const icon = computed(() => {
-  const name = pascal(props.name);
-  return defineAsyncComponent(async () => {
-    const icons = await lucide();
-    return icons[name] ?? icons.CircleHelp;
-  });
+  const name = props.name;
+  return defineAsyncComponent(() => import("./load-icon").then((m) => m.loadIcon(name)));
 });
 </script>
 

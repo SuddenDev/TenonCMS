@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
 import { nextTick } from "vue";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { client, CmsError } from "@/shared/api";
 import { i18n } from "@/shared/i18n";
-import { cleanup, fill, render, submit } from "./render";
+import { cleanup, fill, render, submit, loadViews } from "./render";
+
+beforeAll(loadViews);
 
 const user = { id: "admin", name: "Admin", email: "admin@example.com" };
 const closed = {

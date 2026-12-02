@@ -40,7 +40,7 @@ const { t } = useI18n();
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem variant="destructive" @select="emit('delete')">
-        <Icon name="trash-2" />{{ t("common.delete") }}
+        <Icon name="trash" />{{ t("common.delete") }}
       </DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>

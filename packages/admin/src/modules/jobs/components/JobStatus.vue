@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import type { IconName } from "../../../../../core/src/admin/icons";
 import type { JobStatus } from "../../../../../core/src/jobs/types";
 import Icon from "@/shared/components/Icon.vue";
 
 defineProps<{ status: JobStatus }>();
 const { t } = useI18n();
 
-const styles: Record<JobStatus, { icon: string; class: string }> = {
+const styles: Record<JobStatus, { icon: IconName; class: string }> = {
   queued: { icon: "clock", class: "bg-scheduled/10 text-scheduled" },
   running: { icon: "loader-circle", class: "bg-warning/10 text-warning [&_svg]:animate-spin" },
   done: { icon: "circle-check", class: "bg-success/10 text-success" },

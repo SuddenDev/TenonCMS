@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { client, CmsError, type Session } from "@/shared/api";
 import { i18n } from "@/shared/i18n";
 import { addPasskey, passkeysSupported } from "../passkey";
-import { cleanup, fill, render, submit } from "./render";
+import { cleanup, fill, render, submit, loadViews } from "./render";
+
+beforeAll(loadViews);
 
 vi.mock("../passkey", async (original) => ({
   ...(await original<typeof import("../passkey")>()),

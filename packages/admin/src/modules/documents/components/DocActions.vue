@@ -120,7 +120,7 @@ async function chooseStructure(sync: SyncChoice) {
       <DropdownMenuGroup v-if="history || duplicate">
         <DropdownMenuLabel>{{ t("documents.document") }}</DropdownMenuLabel>
         <DropdownMenuItem v-if="history" @select="emit('history')">
-          <Icon name="history" />{{ t("documents.history") }}
+          <Icon name="rotate-ccw-clock" />{{ t("documents.history") }}
         </DropdownMenuItem>
         <DropdownMenuItem v-if="duplicate" @select="emit('duplicate')">
           <Icon name="copy" />{{ t("documents.duplicate") }}

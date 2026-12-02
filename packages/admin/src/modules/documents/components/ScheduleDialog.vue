@@ -179,7 +179,7 @@ const chip =
             :disabled="busy"
             @click="cancel(current.id)"
           >
-            <Icon name="trash-2" />
+            <Icon name="trash" />
             {{ t("schedule.delete") }}
           </Button>
           <Button type="button" size="sm" :disabled="busy" @click="emit('publish')">

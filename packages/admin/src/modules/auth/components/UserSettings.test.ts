@@ -1,12 +1,14 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { createApp, h, nextTick, ref, type App } from "vue";
 import { client, CmsError, type Session } from "@/shared/api";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { i18n, useAdminLocale } from "@/shared/i18n";
 import { sessionKey } from "@/shared/options";
-import { cleanup as cleanupAdmin, render } from "./render";
+import { cleanup as cleanupAdmin, render, loadViews } from "./render";
 import UserSettings from "./UserSettings.vue";
+
+beforeAll(loadViews);
 
 let app: App | undefined;
 let accounts = [{ providerId: "credential" }];

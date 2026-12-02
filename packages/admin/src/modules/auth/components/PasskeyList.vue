@@ -67,7 +67,7 @@ const date = (iso: string) =>
             :aria-label="t('auth.removePasskey', { name: p.name || t('auth.passkey') })"
             @click="remove(p)"
           >
-            <Icon name="trash-2" />
+            <Icon name="trash" />
           </Button>
         </ItemActions>
       </Item>

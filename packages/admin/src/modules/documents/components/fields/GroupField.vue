@@ -69,7 +69,10 @@ const placeholders = computed(() => {
     </FieldLegend>
     <FieldDescription v-if="description" class="-mt-1">{{ text(description) }}</FieldDescription>
     <p v-if="seo" class="flex items-center gap-2 text-sm font-medium">
-      <Icon :name="seo.passing.value === 3 ? 'circle-check' : 'circle-alert'" class="size-4" />
+      <Icon
+        :name="seo.passing.value === 3 ? 'circle-check' : 'circle-exclamation-point'"
+        class="size-4"
+      />
       {{ t("seo.checks", { n: seo.passing.value, max: 3 }) }}
     </p>
     <Separator v-if="seo" />

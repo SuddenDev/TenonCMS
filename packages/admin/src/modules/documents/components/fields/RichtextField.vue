@@ -236,6 +236,12 @@ const on = (name: string) => features.value.includes(name);
 const toolbar = computed(() => {
   return controls.filter((c) => on(c.feature));
 });
+const aligns = {
+  left: "text-align-start",
+  center: "text-align-center",
+  right: "text-align-end",
+  justify: "text-align-justify",
+} as const;
 
 function block(event: Event) {
   const value = (event.target as HTMLSelectElement).value;
@@ -457,7 +463,7 @@ function table(action: (typeof tableActions)[number]) {
             /></Button>
             <template v-if="on('textAlign')"
               ><Button
-                v-for="align in ['left', 'center', 'right', 'justify']"
+                v-for="(icon, align) in aligns"
                 :key="align"
                 type="button"
                 variant="ghost"
@@ -466,7 +472,7 @@ function table(action: (typeof tableActions)[number]) {
                 :title="t(`richtext.${align}`)"
                 :aria-pressed="editor.isActive({ textAlign: align })"
                 @click="editor.chain().focus().setTextAlign(align).run()"
-                ><Icon :name="`align-${align}`" /></Button
+                ><Icon :name="icon" /></Button
             ></template>
             <label
               v-if="on('color')"
