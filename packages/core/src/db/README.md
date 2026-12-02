@@ -28,7 +28,7 @@ A joined query reads two tables with the same column names, so conditions and `O
 | `adapters/node-sqlite.ts`      | Kysely's `SqliteDialect` over `node:sqlite`: one database per driver, opened on the first query.      |
 | `adapters/pglite.ts`           | Kysely driver over PGlite: one caller at a time, transactions with `BEGIN` / `COMMIT`.                |
 | `map-document.ts`              | Decode JSON, merge locale rows and attach document/global metadata.                                   |
-| `migrations/cms.ts`            | SQLite migration keys/bodies and the Kysely migrator. Shipped migrations MUST NOT change.             |
+| `migrations/cms.ts`            | SQLite migrations, `migrationNames` per dialect, the Kysely migrator. Shipped ones MUST NOT change.   |
 | `migrations/postgres.ts`       | The Postgres migrations. A new migration gets a key here and in `cms.ts`.                             |
 | `migrations/migrate.ts`        | Run CMS migrations, then better-auth migrations. On Postgres in one locked transaction.               |
 | `migrations/sync-localized.ts` | `syncLocalized()`: moves values between shared data and locale rows when the localized keys change.   |

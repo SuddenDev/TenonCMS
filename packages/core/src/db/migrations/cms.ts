@@ -208,6 +208,15 @@ const cmsMigrations: Record<string, Migration> = {
   },
 };
 
+/**
+ * The names of the CMS migrations this version ships, per dialect: `sqlite` and `postgres`. They differ, because
+ * Postgres has fewer, combined migrations.
+ */
+export const migrationNames: ReadonlyMap<string, readonly string[]> = new Map([
+  ["sqlite", Object.keys(cmsMigrations)],
+  ["postgres", Object.keys(postgresMigrations)],
+]);
+
 /** The Kysely migrator for the CMS tables of the database's dialect, with its own migration tables. */
 export const migrator = (db: Kysely<Database>) =>
   new Migrator({

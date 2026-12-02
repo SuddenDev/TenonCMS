@@ -33,9 +33,9 @@ export type Manifest = {
   media: boolean;
   /** Since version 2. `full` adds users, accounts, API keys, jobs and the other tables of {@link fullTables}. */
   scope?: ArchiveScope;
-  /** Since version 2. The database the rows come from. A `full` archive restores only into the same one. */
+  /** Since version 2. The database the rows come from. A `full` archive restores into either dialect. */
   dialect?: Dialect;
-  /** Since version 2. The applied CMS migrations. A `full` archive restores only into the same ones. */
+  /** Since version 2. The applied CMS migrations. A `full` archive restores only into a version that ships exactly these. */
   migrations?: string[];
   /** Since version 2, `full` only. The columns of each extra table. */
   tables?: Record<string, string[]>;

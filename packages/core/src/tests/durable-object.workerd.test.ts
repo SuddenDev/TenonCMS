@@ -5,7 +5,10 @@ import {
   runInDurableObject,
   SELF,
 } from "cloudflare:test";
+import { makeZip } from "client-zip";
 import { createClient } from "../client/index.ts";
+import { migrationNames } from "../db/migrations/cms.ts";
+import { readZip } from "../transfer/read-zip.ts";
 import { describe, expect, it, vi } from "vitest";
 import type { CmsObject } from "./workerd/worker.ts";
 
@@ -259,6 +262,54 @@ describe("full backup", () => {
     expect((await target.find("posts")).map((p: any) => p.title)).toEqual(["from a"]);
     await target.signIn({ email: "a@b.co", password: "password123" });
     expect(await target.getSession()).toMatchObject({ user: { email: "a@b.co" } });
+  });
+
+  // workerd cannot run Postgres, so the archive of an object is rewritten as Postgres writes it: booleans instead of 0
+  // and 1, and the Postgres migrations.
+  const BOOLEANS = new Set(["emailVerified", "banned", "enabled", "rateLimitEnabled"]);
+  const withBooleans = (line: string) =>
+    JSON.stringify(
+      Object.fromEntries(
+        Object.entries(JSON.parse(line)).map(([k, v]) => [
+          k,
+          BOOLEANS.has(k) && v !== null ? v === 1 : v,
+        ]),
+      ),
+    );
+  async function asPostgres(archive: Blob) {
+    const files = [];
+    for (const [name, file] of await readZip(archive)) {
+      const text = () => new Response(file.stream()).text();
+      if (name === "manifest.json") {
+        const postgres = { dialect: "postgres", migrations: migrationNames.get("postgres") };
+        files.push({ name, input: JSON.stringify({ ...JSON.parse(await text()), ...postgres }) });
+      } else if (name.startsWith("tables/")) {
+        const lines = (await text()).split("\n").filter(Boolean);
+        files.push({ name, input: lines.map(withBooleans).join("\n") });
+      } else files.push({ name, input: file.stream() });
+    }
+    return new Response(makeZip(files)).blob();
+  }
+
+  it("restores a full archive from Postgres", async () => {
+    const [a, b] = [fresh(), fresh()];
+    const source = clientOf(a);
+    await source.signUp({ name: "Ada", email: "a@b.co", password: "password123" });
+    await source.create("posts", { title: "from a" });
+    const old = await source.apiKeys.create({ name: "Old", permissions: {} });
+    await source.apiKeys.revoke(old.id);
+    const keys = await source.apiKeys.list();
+    const archive = await inCms(a, async (cms) =>
+      new Response(await cms.export({ scope: "full" })).blob(),
+    );
+
+    const target = clientOf(b);
+    await target.signUp({ name: "Bob", email: "b@b.co", password: "password123" });
+    await target.import(await asPostgres(archive), { mode: "replace" });
+
+    expect((await target.find("posts")).map((p: any) => p.title)).toEqual(["from a"]);
+    await target.signIn({ email: "a@b.co", password: "password123" });
+    expect(await target.apiKeys.list()).toEqual(keys);
   });
 });
 

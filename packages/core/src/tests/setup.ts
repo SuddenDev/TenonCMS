@@ -61,18 +61,20 @@ function clonePglite() {
  * these options do not share data.
  */
 export const testDatabase = (): DatabaseOptions =>
-  onPglite
-    ? {
-        dialect: {
-          createAdapter: () => new PostgresAdapter(),
-          createIntrospector: (db) => new PostgresIntrospector(db),
-          createQueryCompiler: () => new PostgresQueryCompiler(),
-          createDriver: () => pgliteDialect(clonePglite()).createDriver(),
-        },
-      }
-    : onNodeSqlite
-      ? sqlite(":memory:")
-      : libsql(":memory:");
+  onPglite ? pgliteDatabase() : onNodeSqlite ? sqlite(":memory:") : libsql(":memory:");
+
+/** An in-memory database of the other kind than {@link testDatabase}: libsql on PGlite, PGlite otherwise. */
+export const otherDatabase = (): DatabaseOptions =>
+  onPglite ? libsql(":memory:") : pgliteDatabase();
+
+const pgliteDatabase = (): DatabaseOptions => ({
+  dialect: {
+    createAdapter: () => new PostgresAdapter(),
+    createIntrospector: (db) => new PostgresIntrospector(db),
+    createQueryCompiler: () => new PostgresQueryCompiler(),
+    createDriver: () => pgliteDialect(clonePglite()).createDriver(),
+  },
+});
 
 /**
  * A cheap password hash for tests. better-auth's scrypt costs about 60 ms per sign-up, user create and sign-in.

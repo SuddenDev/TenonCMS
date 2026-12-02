@@ -16,7 +16,7 @@ The rows of the five content tables in `format.ts` (`TABLES`) are read in one tr
 
 A full import empties the session tables (`sessionTables()`) and the extra tables, inserts the extra rows, then runs the `replace` import of the content. So everyone is signed out, and `created_by` keeps the restored users.
 
-The rows are written as the driver returns them, so a full archive restores only into the same dialect. Content archives stay portable.
+The rows are written as the driver returns them. Every supported driver accepts the other dialect's values: SQLite's `0` and `1` for a Postgres `boolean` and the reverse, and ISO dates for both. JSON is the exception. Postgres returns better-auth's `json`, `string[]` and `number[]` columns (`jsonColumns()`) parsed, so the import of a Postgres archive writes them as JSON text, which both dialects take. SQLite cannot bind an object, and `pg` would send an array as a Postgres array. So a full archive moves between SQLite and Postgres, like a content archive. Columns that better-auth does not describe move as they are. `operations/import.live.test.ts` checks the moves against a real Postgres server; it needs `POSTGRES_TEST_URL`.
 
 Since format version 2, every manifest also holds `targets` and `counts`. Version 1 archives still import.
 
@@ -28,7 +28,7 @@ Since format version 2, every manifest also holds `targets` and `counts`. Versio
 
 1. `readZip()` reads the central directory through ranged reads of a `Blob` or a `ZipSource`, so a file-backed `Blob` (`fs.openAsBlob()`) or a file in storage is never fully in memory. STORE and DEFLATE (`DecompressionStream`) only, no ZIP64. A broken ZIP throws `ZipError`, whose message reaches the caller. Any other read error, e.g. of storage, is logged and answers a generic message.
    Then `readManifest()` and `readNdjson()` (`read-archive.ts`) check the manifest and every row with zod. A wrong shape, a line that is not JSON, a row without the columns the import reads or a media row whose `data` has no string `key` is a `ValidationError` on `archive` that names the entry and line, never the row's values. `POST /import/check` uses the same `manifestSchema`.
-2. `checkArchive()` checks the manifest and the targets of the rows: every collection and global MUST exist in the schema. `merge` and `missing` MUST have the same localized keys as the config, because only `replace` can move values. A `full` archive MUST use `replace`, the same dialect, the same CMS migrations and tables with its columns. Every media key MUST follow the rules of `media/library/names.ts`, so an archive never writes into `.variants`, `.tmp` or a dot folder. In `merge` and `missing`, a media key MUST NOT belong to another media document here. `dryRun` returns this check and stops. `POST /import/check` runs it on a manifest alone, so a dry run never uploads the archive.
+2. `checkArchive()` checks the manifest and the targets of the rows: every collection and global MUST exist in the schema. `merge` and `missing` MUST have the same localized keys as the config, because only `replace` can move values. A `full` archive MUST use `replace`, have exactly the CMS migrations this version ships for its dialect (`migrationNames` in `db/migrations/cms.ts`) and tables with its columns. The names differ between SQLite and Postgres, and the database here ran its own at startup. Every media key MUST follow the rules of `media/library/names.ts`, so an archive never writes into `.variants`, `.tmp` or a dot folder. In `merge` and `missing`, a media key MUST NOT belong to another media document here. `dryRun` returns this check and stops. `POST /import/check` runs it on a manifest alone, so a dry run never uploads the archive.
 3. Media files stream into storage before the transaction, through `writeFile()` (`media/storage/write-file.ts`). `missing` skips the files of documents that exist. A file stored with the same size is skipped, so a failed import can run again. Storage does not roll back: a rollback leaves new keys as unused files, and a document that the archive overwrites keeps the archive's bytes under its old row.
 4. One `transaction()`:
    - `replace` deletes the content tables, `cms_locks` and queued jobs with a target.
@@ -61,7 +61,7 @@ With a public bucket (`publicUrl`), a staged archive is readable by anyone who k
 | --------------------------------------- | -------------------------------------------------------------- |
 | `format.ts`                             | Manifest, entry names, tables and columns, modes, staging keys |
 | `access.ts`                             | `requireBackup()`                                              |
-| `operations/full-tables.ts`             | `fullTables()`, `sessionTables()`: the extra tables of `full`  |
+| `operations/full-tables.ts`             | `fullTables()`, `sessionTables()`, `jsonColumns()` of `full`   |
 | `operations/count-archive.ts`           | `countArchive()`, `databaseState()`                            |
 | `operations/check-archive.ts`           | `checkArchive()`, `archiveTargets()`                           |
 | `read-zip.ts`                           | ZIP reader over a `Blob` or `ZipSource`                        |
