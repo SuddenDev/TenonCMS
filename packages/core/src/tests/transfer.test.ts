@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { makeZip } from "client-zip";
 import { describe, expect, it, vi } from "vitest";
 import { createClient } from "../client/index.ts";
+import type { DatabaseOptions } from "../db/create-db.ts";
 import { defineCms } from "../index.ts";
 import { local } from "../media/storage/local/index.ts";
 import { readZip } from "../transfer/read-zip.ts";
@@ -10,8 +11,10 @@ import { png, png4 } from "./fixtures.ts";
 import {
   admin,
   base,
+  fastAuth,
   localized,
   origin,
+  otherDatabase,
   post,
   relational,
   seed,
@@ -411,6 +414,63 @@ describe("full backup", () => {
     expect(res.status).toBe(200);
   });
 
+  it("moves users, API keys and content to the other kind of database and back", async () => {
+    const a = await withAdmin(relational());
+    await seed(a.cms);
+    await a.create(editor);
+    await a.client.apiKeys.create({
+      name: "CI",
+      permissions: { backup: ["read"] },
+      expiresIn: 86_400,
+    });
+    const revoked = await a.client.apiKeys.create({ name: "Old", permissions: {} });
+    await a.client.apiKeys.revoke(revoked.id);
+    const keysOf = async (env: typeof a) =>
+      (await env.client.apiKeys.list()).sort((x, y) => x.id.localeCompare(y.id));
+    const keys = await keysOf(a);
+
+    let from = a;
+    for (const database of [otherDatabase(), testDatabase()]) {
+      const to = await withAdmin(relational(database));
+      await to.cms.import(await fullArchive(from.cms), { mode: "replace" });
+
+      expect(await to.cms.find("posts")).toEqual(await a.cms.find("posts"));
+      await to.client.signIn({ email: admin.email, password: admin.password });
+      expect(await keysOf(to)).toEqual(keys);
+      await to.client.signIn({ email: editor.email, password: editor.password });
+      expect(await to.client.getSession()).toMatchObject({ user: { role: "editor" } });
+      from = to;
+    }
+  });
+
+  it("keeps the JSON and array fields of users on every kind of database", async () => {
+    const auth = {
+      ...fastAuth,
+      user: {
+        additionalFields: {
+          tags: { type: "string[]", required: false },
+          prefs: { type: "json", required: false },
+        },
+      },
+    } as const;
+    const withFields = (database: DatabaseOptions) =>
+      withAdmin(defineCms({ ...base, database, auth }));
+    const fields = { tags: ["a", "b"], prefs: { theme: "dark", sizes: [1, 2] } };
+    const a = await withFields(testDatabase());
+    await a.create({ ...editor, data: fields });
+
+    // To the other kind, back, and once more onto the same kind.
+    let from = a;
+    for (const database of [otherDatabase(), testDatabase(), testDatabase()]) {
+      const to = await withFields(database);
+      await to.cms.import(await fullArchive(from.cms), { mode: "replace" });
+
+      await to.client.signIn({ email: editor.email, password: editor.password });
+      expect(await to.client.getSession()).toMatchObject({ user: fields });
+      from = to;
+    }
+  });
+
   it("needs mode replace", async () => {
     const a = await withAdmin(relational());
     const b = await withAdmin(relational());
@@ -434,7 +494,7 @@ describe("full backup", () => {
     expect(await b.cms.findById("tags", tag.id)).toBeDefined();
   });
 
-  it("refuses another database dialect or other migrations", async () => {
+  it("refuses an unknown kind of database or other migrations", async () => {
     const a = await withAdmin(relational());
     const manifest = await manifestOf(await fullArchive(a.cms));
     const b = await withAdmin(relational());

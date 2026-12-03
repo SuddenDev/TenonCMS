@@ -1,10 +1,11 @@
 import type { Db } from "../../db/types.ts";
 import type { Core } from "../../cms/runtime/types.ts";
+import { migrationNames } from "../../db/migrations/cms.ts";
 import { mediaIdsByKey } from "../../db/queries/media/media-by-key.query.ts";
 import { cleanFolder, cleanName, keyOf } from "../../media/library/names.ts";
 import { type ArchiveCheck, FORMAT, FORMAT_VERSION, type ImportMode } from "../format.ts";
 import { type ArchiveManifest, mediaData, parseJson, requireShape } from "../read-archive.ts";
-import { countArchive, databaseState } from "./count-archive.ts";
+import { countArchive } from "./count-archive.ts";
 import { fullTables } from "./full-tables.ts";
 
 /**
@@ -125,22 +126,9 @@ function localizedErrors(core: Core, manifest: ArchiveManifest, targets: string[
     : [];
 }
 
-// ponytail: a full archive needs the same dialect and migrations. Normalize auth rows per column to move between them.
 async function fullErrors(core: Core, db: Db, manifest: ArchiveManifest, mode: ImportMode) {
   if (mode !== "replace") return ['A full archive imports with mode "replace" only.'];
-  const errors: string[] = [];
-  const here = await databaseState(db);
-  if (manifest.dialect !== here.dialect)
-    errors.push(
-      `The archive comes from a ${manifest.dialect} database, this one is ${here.dialect}. A full archive restores only into the same kind of database.`,
-    );
-  const archived = manifest.migrations ?? [];
-  const onlyArchive = archived.filter((m) => !here.migrations.includes(m));
-  const onlyHere = here.migrations.filter((m) => !archived.includes(m));
-  if (onlyArchive.length || onlyHere.length)
-    errors.push(
-      `The archive was made with other migrations (archive only: ${onlyArchive.join(", ") || "none"}; here only: ${onlyHere.join(", ") || "none"}). Install the tenoncms version the backup was made with.`,
-    );
+  const errors = migrationErrors(manifest);
   const columns = new Map((await fullTables(core, db)).map((t) => [t.name, new Set(t.columns)]));
   for (const [table, cols] of Object.entries(manifest.tables ?? {})) {
     const missing = cols.filter((c) => !columns.get(table)?.has(c));
@@ -148,4 +136,20 @@ async function fullErrors(core: Core, db: Db, manifest: ArchiveManifest, mode: I
     else if (missing.length) errors.push(`The table ${table} has no ${missing.join(", ")} here.`);
   }
   return errors;
+}
+
+/**
+ * A full archive MAY come from SQLite or Postgres. Its migrations MUST be the ones this version ships for its dialect.
+ * The database here runs its own at startup, so both hold the same tables.
+ */
+function migrationErrors({ dialect, migrations = [] }: ArchiveManifest) {
+  const shipped = migrationNames.get(dialect ?? "");
+  if (!shipped) return [`The archive comes from an unknown kind of database: ${dialect}.`];
+  const onlyArchive = migrations.filter((m) => !shipped.includes(m));
+  const onlyHere = shipped.filter((m) => !migrations.includes(m));
+  return onlyArchive.length || onlyHere.length
+    ? [
+        `The archive was made with other migrations (archive only: ${onlyArchive.join(", ") || "none"}; this version only: ${onlyHere.join(", ") || "none"}). Install the tenoncms version the backup was made with.`,
+      ]
+    : [];
 }

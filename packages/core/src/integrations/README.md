@@ -17,7 +17,7 @@ Databases. Each returns `{ dialect }` and imports its driver, an optional peer d
 - `tenoncms/libsql`: `libsql(urlOrConfig)` over `@libsql/client` with `libsqlDialect()` (`src/db/adapters/`). The client opens on the first query.
 - `tenoncms/sqlite`: `sqlite(path)` over Node's built-in `node:sqlite` with `nodeSqliteDialect()` (`src/db/adapters/`). Nothing to install. The database opens on the first query.
 - `tenoncms/postgres`: `postgres(urlOrPoolConfig)` builds the `database` over a `pg` pool that reads `bigint` as a number.
-- `tenoncms/pglite`: `pglite(client)` builds the `database` over a PGlite instance with `pgliteDialect()` (`src/db/adapters/`).
+- `tenoncms/pglite`: `pglite(client)` builds the `database` over a PGlite instance with `pgliteDialect()` (`src/db/adapters/`). A folder on disk gets a `tenon.lock` with the process id (`lockFolder()`), because PGlite does not lock it and two processes lose each other's writes. Another running process makes `pglite()` throw. A lock of this process or of a stopped one is taken over.
 
 Runtime adapter:
 
@@ -126,6 +126,7 @@ A reference is a _site_ reference when `adminBar` reaches it. The admin bar runs
 | `sqlite/index.ts`                          | `sqlite()`: the `database` on `node:sqlite`, a SQLite file or `:memory:`.                                                                                                                  |
 | `postgres/index.ts`                        | `postgres()`: the `database` on a Postgres server.                                                                                                                                         |
 | `pglite/index.ts`                          | `pglite()`: the `database` on PGlite.                                                                                                                                                      |
+| `pglite/lock-folder.ts`                    | `lockFolder()`: the `tenon.lock` of a PGlite folder.                                                                                                                                       |
 | `cloudflare/object-client.ts`              | `createObjectClient()`: `createRequestClient()` over the object's stub, on the request's origin.                                                                                           |
 | `nuxt/index.ts`                            | The module: aliases, handlers, admin entry and page, preview plugin, types and libsql tracing.                                                                                             |
 | `nuxt/runtime/composables.ts`              | `useTenon()`: the client's read methods in `useAsyncData`, in the route's locale, with preview drafts merged in. `useLocale()`, `useLivePreview()`, `useAlternates()` and `useTenonSeo()`. |

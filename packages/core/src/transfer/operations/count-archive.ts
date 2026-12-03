@@ -40,7 +40,7 @@ async function countMedia(db: Db) {
   return { files: rows.length, bytes };
 }
 
-/** The dialect and the applied CMS migrations, in order. A `full` archive restores only where both match. */
+/** The dialect and the applied CMS migrations, in order, for the manifest. */
 export async function databaseState(db: Db) {
   const dialect: Dialect = isPostgres(db) ? "postgres" : "sqlite";
   const rows = await (db as Kysely<any>)

@@ -211,3 +211,45 @@ Run the bin from the build: `node ../../packages/core/dist/cli/index.mjs` (below
 4. Remote: run the example on a fresh `DATABASE_URL`, sign up, create an API key with `backup` read and update, then `TENON_API_KEY=… tenon backup --url http://localhost:3200 --yes --out /tmp/r.zip` and `tenon restore /tmp/r.zip --url … --yes`.
 5. Device login: `XDG_CONFIG_HOME=/tmp/cfg tenon login http://localhost:3200 --no-open`, open the printed link as a signed-in user and approve. `tenon backup --url …` then works without a key, and `tenon logout …` ends it.
 6. Scaffold: `pnpm tarball`, then `pnpm smoke:templates astro node [database] [storage] [template] [auth]` (any combination of `templates/index.json`; `auth` is the `--auth` list). CI runs the jobs of `scripts/template-matrix.mjs`: each target with its defaults, plus every other database and storage once, plus each framework once with `passkey,magic-link` and no password. A pull request that only changes `docs/`, `dev/`, `examples/` or top-level Markdown files skips them.
+
+### Restore into Cloudflare
+
+Run after a change to `transfer/`, the R2 storage or `tenoncms/cloudflare`. A full backup with a 20 MB file goes up to R2 in two parts, and the Worker restores it into an empty Durable Object.
+
+In `examples/cloudflare`, keep your local data aside with `mv .wrangler /tmp/wrangler-keep`. Start `npx astro dev`, then fill the site and back it up:
+
+```sh
+B=http://localhost:4321; J=/tmp/jar
+curl -s -c $J -H 'content-type: application/json' -H "origin: $B" \
+  -d '{"name":"Admin","email":"a@b.co","password":"password123"}' $B/_tenon/auth/sign-up/email
+export TENON_API_KEY=$(curl -s -b $J -H 'content-type: application/json' -H "origin: $B" \
+  -d '{"name":"smoke","permissions":{"backup":["read","update"],"collection:media":["create"]}}' \
+  $B/_tenon/api-keys | jq -r .key)
+head -c 20000000 /dev/urandom > /tmp/big.bin
+node --input-type=module -e '
+  import { openAsBlob } from "node:fs";
+  import { createClient } from "../../packages/core/dist/client/index.mjs";
+  const client = createClient({ baseUrl: process.argv[1], apiKey: process.env.TENON_API_KEY });
+  await client.media.upload(await openAsBlob("/tmp/big.bin"), { filename: "big.bin" });
+' $B
+tenon backup --url $B --yes --out /tmp/cf.zip
+OLD=$TENON_API_KEY
+```
+
+Expect `media 1 files, 20.0 MB` in the backup's table. Stop the server, run `rm -rf .wrangler`, start it again, and restore with a first admin of the empty site:
+
+```sh
+rm -f $J
+curl -s -c $J -H 'content-type: application/json' -H "origin: $B" \
+  -d '{"name":"Temp","email":"temp@b.co","password":"password123"}' $B/_tenon/auth/sign-up/email
+export TENON_API_KEY=$(curl -s -b $J -H 'content-type: application/json' -H "origin: $B" \
+  -d '{"name":"restore","permissions":{"backup":["read","update"]}}' $B/_tenon/api-keys | jq -r .key)
+tenon restore /tmp/cf.zip --url $B --yes
+curl -s $B/_tenon/media/files/big.bin | cmp - /tmp/big.bin && echo identical
+curl -s -o /dev/null -w '%{http_code} ' -H "x-api-key: $OLD" $B/_tenon/export/summary
+curl -s -o /dev/null -w '%{http_code}\n' -H "x-api-key: $TENON_API_KEY" $B/_tenon/export/summary
+```
+
+Expect `identical`, then `200 401`: the restore brings back the key of the first site and removes the temporary one. `a@b.co` signs in, `temp@b.co` does not. Then stop the server and put your data back: `rm -rf .wrangler && mv /tmp/wrangler-keep .wrangler`.
+
+This runs in local workerd, so it does not check Cloudflare's CPU limit per request. The whole import runs in the request that completes the upload.

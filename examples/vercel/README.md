@@ -29,10 +29,10 @@ S3_TEST_SECRET=tenon \
 pnpm --filter tenoncms exec vitest run --project node src/media/storage/s3/s3.live.test.ts
 
 POSTGRES_TEST_URL=postgres://tenon:tenon@localhost:55432/cms \
-pnpm --filter tenoncms exec vitest run --project node src/db/migrations/migrate.live.test.ts
+pnpm --filter tenoncms exec vitest run --project node src/db/migrations/migrate.live.test.ts src/transfer/operations/import.live.test.ts
 ```
 
-The S3 tests upload, read, move, delete and abort. The Postgres test creates a temporary database and checks concurrent migrations, then drops it. The Compose user can create databases.
+The S3 tests upload, read, move, delete and abort. The Postgres tests create temporary databases, then drop them. One checks concurrent migrations. The other moves a full backup from SQLite to Postgres, to a second Postgres database, and back to SQLite. The Compose user can create databases.
 
 S3Mock accepts dummy credentials and does not validate presigned signatures or expiration. These tests check API compatibility; verify signing and permissions against your real provider too.
 
