@@ -16,7 +16,7 @@ import {
   type Resolve,
   type Select,
 } from "./index.ts";
-import type { FilterKey } from "./inference/data.ts";
+import type { FilterKey, SortOf, WhereOf } from "./inference/where.ts";
 import { checkSchema } from "./validation/check-schema.ts";
 import { dataSchema } from "./validation/build-data-schema.ts";
 import { relationPaths } from "./traversal/relation-paths.ts";
@@ -45,6 +45,45 @@ describe("select types", () => {
 
   it("does not filter a many select", () => {
     expectTypeOf<FilterKey<typeof fields>>().toEqualTypeOf<"size">();
+  });
+});
+
+describe("where and sort types", () => {
+  const fields = {
+    title: { type: "text" },
+    views: { type: "number" },
+    live: { type: "boolean" },
+    day: { type: "date" },
+    kind: { type: "select", options: ["a", "b"] },
+    tags: { type: "select", many: true, options: ["a"] },
+  } as const satisfies Fields;
+  type Where = WhereOf<typeof fields>;
+
+  it("takes operators by field type", () => {
+    expectTypeOf({ title: { contains: "x", in: ["a"] } }).toExtend<Where>();
+    expectTypeOf({ views: { gte: 1, ne: null }, day: { lt: "2026" } }).toExtend<Where>();
+    expectTypeOf({ live: false, kind: { in: ["a", "c"] }, createdBy: null }).toExtend<Where>();
+    expectTypeOf({ kind: { notIn: ["a"] }, hasDraft: { ne: true } }).toExtend<Where>();
+    expectTypeOf({ publishedAt: { ne: null }, updatedAt: { gte: "2026" } }).toExtend<Where>();
+    expectTypeOf({ views: { contains: "1" } }).not.toExtend<Where>();
+    expectTypeOf({ title: { gt: "a" } }).not.toExtend<Where>();
+    expectTypeOf({ live: { in: [true] } }).not.toExtend<Where>();
+    expectTypeOf({ live: { notIn: [true] } }).not.toExtend<Where>();
+    expectTypeOf({ hasDraft: "true" }).not.toExtend<Where>();
+    expectTypeOf({ updatedAt: { notIn: ["2026"] } }).not.toExtend<Where>();
+    expectTypeOf({ createdBy: { gt: "a" } }).not.toExtend<Where>();
+    expectTypeOf({ createdAt: { in: ["2026"] } }).not.toExtend<Where>();
+    expectTypeOf({ views: "1" }).not.toExtend<Where>();
+    expectTypeOf({ tags: "a" }).not.toExtend<Where>();
+  });
+
+  it("sorts by filterable fields and times, descending with a dash", () => {
+    type Sort = SortOf<typeof fields>;
+    expectTypeOf<"-views">().toExtend<Sort>();
+    expectTypeOf<readonly ["kind", "-publishedAt"]>().toExtend<Sort>();
+    expectTypeOf<"tags">().not.toExtend<Sort>();
+    expectTypeOf<"-createdBy">().not.toExtend<Sort>();
+    expectTypeOf<"views-">().not.toExtend<Sort>();
   });
 });
 
@@ -1225,4 +1264,12 @@ it("infers link values, populated links, and excludes them from filters", () => 
   >();
   expectTypeOf<FilterKey<typeof fields>>().toEqualTypeOf<"title">();
   expect(run).toBeTypeOf("function");
+});
+
+describe("collection options", () => {
+  it("takes a field key as thumbnail field", () => {
+    defineCollection({ thumbnailField: "hero", fields: { hero: { type: "image" } } });
+    // @ts-expect-error not a field of the collection
+    defineCollection({ thumbnailField: "nope", fields: { hero: { type: "image" } } });
+  });
 });

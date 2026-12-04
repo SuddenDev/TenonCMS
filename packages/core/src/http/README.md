@@ -15,7 +15,7 @@ siteCors → withCms → plugins' publicMiddleware → auth/* or open routes
         → session → apiKeyReach → protected routes
 ```
 
-`siteCors` hands a request with an `Origin`, on a route a page of the site calls, to Hono's `cors()` before anything else runs; any other request passes untouched. The defaults allow the origin of `site.url`, with credentials and `content-type` as the one request header, and the host's `cors` option replaces them key by key. `withCms` binds the local API without a user, so public plugin middleware and routes get it. The open routes come next: auth status, invites, `/localization`, public plugin routes, `/jobs/run` (a bearer secret, mounted only with `jobs.secret`) and media files. They look up no caller; media files do it themselves, and only when a read rule exists. `optionalSession` looks up the caller once for every route below it: it sets `perspective`, a scoped `cms`, `user` with a session and `apiKey` with an API key. Content reads (collections, globals, media folders) and content writes come next, so their access rules decide (see `../access/`). Everything after `session` needs a session or a key; `apiKeyReach()` lets a key reach only `/schema` there, with `read` on `schema`, and the export and import routes, with any grant on `backup`. `errorHandler(core)` turns thrown errors into JSON responses, `ForbiddenError` into 401 or 403, and hands a 500 to `afterError`.
+`siteCors` hands a request with an `Origin`, on a route a page of the site calls, to Hono's `cors()` before anything else runs; any other request passes untouched. The defaults allow the origin of `site.url`, with credentials and `content-type` as the one request header, and the host's `cors` option replaces them key by key. `withCms` binds the local API without a user, so public plugin middleware and routes get it. The open routes come next: auth status, invites, `/localization`, public plugin routes, `/jobs/run` (a bearer secret, mounted only with `jobs.secret`) and media files. They look up no caller; media files do it themselves, and only when a read rule exists. `optionalSession` looks up the caller once for every route below it: it sets `perspective`, a scoped `cms`, `user` with a session and `apiKey` with an API key. Content reads (collections, globals, media folders) and content writes come next, so their access rules decide (see `../access/`). Everything after `session` needs a session or a key; `apiKeyReach()` lets a key reach only `/schema` there, with `read` on `schema`, and the export and import routes, with any grant on `backup`. `errorHandler(core)` turns thrown errors into JSON responses through `errorReply()`, `ForbiddenError` into 401 or 403, and hands a 500 to `afterError`. The bulk route uses `errorReply()` for each document that fails.
 
 ## Follow a public read
 
@@ -23,7 +23,7 @@ siteCors → withCms → plugins' publicMiddleware → auth/* or open routes
 
 `../auth/middleware/session.middleware.ts` → `query/where-from-query.ts` → `query/read-options.ts` → local API
 
-`optionalSession()` picks the caller and perspective. `whereFromQuery()` turns the remaining query keys into equality filters. `readOptions()` parses `populate`, `depth` and `select` through `parse-populate.ts` and `parse-select.ts`. The local API applies the access rules, so the response is what the caller MAY read.
+`optionalSession()` picks the caller and perspective. `whereFromQuery()` turns the query keys that are no read option (`READ_QUERY_KEYS`) into a prototype-less `where`: `key=value` is equality, `key[op]=value` an operator, and `key[in]` and `key[notIn]` repeat. `hasDraft` takes `true` or `false`. Values are coerced to the field's type. The local API checks the operators. `find.endpoint.ts` splits `sort` at commas; `count.endpoint.ts` takes only the filters, `locale` and `fallback`. `readOptions()` parses `populate`, `depth` and `select` through `parse-populate.ts` and `parse-select.ts`. The local API applies the access rules, so the response is what the caller MAY read.
 
 ## Files
 
@@ -31,7 +31,7 @@ siteCors → withCms → plugins' publicMiddleware → auth/* or open routes
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | `index.ts`                           | Exports `createApp()`.                                                                                                         |
 | `app.ts`                             | `createApp()`: mounts `/sitemap.xml` and `/robots.txt` (`seo/`), then open, content and protected routes in order.             |
-| `errors.ts`                          | `notFound()` and `errorHandler()`, which hides unexpected messages.                                                            |
+| `errors.ts`                          | `notFound()`, `errorReply()` and `errorHandler()`, which hide unexpected messages.                                             |
 | `parse-body.ts`                      | `parseBody()`: JSON bodies; malformed JSON reads as `undefined`.                                                               |
 | `attachment.ts`                      | `attachment()`: a `content-disposition` that downloads under a file name.                                                      |
 | `sync-choice.ts`                     | `syncChoice()`: the `sync` of a structure switch body, or a `ValidationError`.                                                 |
@@ -44,6 +44,6 @@ siteCors → withCms → plugins' publicMiddleware → auth/* or open routes
 | `query/parse-populate.ts`            | `parsePopulate()`: checks paths and hops against the schema. Groups, arrays, blocks and block names count no hop.              |
 | `query/parse-select.ts`              | `parseSelect()`: the selection tree; `badSelectPath()` checks its keys.                                                        |
 | `query/path-tree.ts`                 | `treeOf()`: dot paths to a null-prototype tree.                                                                                |
-| `query/where-from-query.ts`          | `whereFromQuery()`: query keys to typed equality filters.                                                                      |
+| `query/where-from-query.ts`          | `whereFromQuery()`: query keys to a typed `where` with operators; `READ_QUERY_KEYS`, the option names.                         |
 
 Reads are public unless a read rule says otherwise; the preview cookie reads drafts only with a valid session. Content writes MUST stay behind CSRF and run their access rules; every other write MUST stay behind the session check. HTTP scopes never set `overrideAccess`. Query trees MUST use null-prototype nodes, so a `__proto__` segment cannot pollute `Object.prototype`. Media parses its own bodies and keeps `{}` for malformed JSON.

@@ -14,6 +14,10 @@ A localized collection or global reads with a `Loc` (`document-sql.ts`): the req
 
 A joined query reads two tables with the same column names, so conditions and `ORDER BY` on `cms_documents` MUST be qualified (`cms_documents.created_at`, `cms_documents.id`). `jsonAt(db, path, perspective, loc)` reads a localized key as `COALESCE(requested, default)` with fallback, so a filter matches the value a read returns.
 
+## Follow a find
+
+`findDocs()` and `countDocs()` (`queries/documents/find-documents.query.ts`) share `matching()`: the visible rows, the `id`, each checked `Filter` and the read rule's `access` as `eq` filters, through `filterCondition()` (`queries/filter-sql.ts`). `valueAt()` gives the value of a key: `created_by`, `updated_by` and `created_at` are columns; a localized `updatedAt` is the later of the document and the locale row, and `publishedAt` comes from the row `toDoc()` takes it from; any other key goes through `jsonAt()`. Times are milliseconds, so `filterCondition()` parses ISO values. `ne` and `notIn` also match `NULL`; `in` and `notIn` go through `inIds()`. `hasDraft` checks the `draft` column of the row a read takes its meta from, as `toDoc()` does. `findDocs()` orders by each `Order`, then `createdAt` descending; `createdAt` adds `rowid` in the same direction, so pages never overlap. Text fields sort by `lower()`, and every key sorts `NULLS LAST`. SQLite needs `LIMIT -1` before an `OFFSET` without `limit`. `countDocs()` replaces the columns with `COUNT(*)`.
+
 `holdsAt(db, source, path, many, id)` asks whether a relation at a `Step[]` path in a JSON column holds `id`. Each array or blocks step adds one nested `json_each` over the items, filtered by `blockType` for a block; a `many` relation adds one more. JSON paths, block names and the id are parameters. `referencingDocs()`, `referencingGlobal()` and `referencingLocales()` (on `l.data` and `l.draft`) take a `Holds` condition on a column: `holdsAt()`, or `containsText()` for an owner whose blocks nest without limit.
 
 ## Files
@@ -33,7 +37,8 @@ A joined query reads two tables with the same column names, so conditions and `O
 | `migrations/migrate.ts`        | Run CMS migrations, then better-auth migrations. On Postgres in one locked transaction.               |
 | `migrations/sync-localized.ts` | `syncLocalized()`: moves values between shared data and locale rows when the localized keys change.   |
 | `queries/document-sql.ts`      | Shared perspective, JSON, row-column and ID expressions, and `holdsAt()` for reference scans.         |
-| `queries/documents/`           | Find, load, batched ID reads, insert, update and delete.                                              |
+| `queries/filter-sql.ts`        | `Filter`, `filterCondition()` and `valueAt()`: the SQL of the keys a find filters and sorts by.       |
+| `queries/documents/`           | Find and count, load, batched ID reads, insert, update and delete.                                    |
 | `queries/globals/`             | Load and publish globals.                                                                             |
 | `queries/drafts/`              | Insert, save, discard and unpublish pending document and global versions.                             |
 | `queries/locales/`             | Upsert, discard, unpublish, delete and load the locale rows of a document or global.                  |
@@ -73,8 +78,9 @@ A localized collection or global keeps shared fields in `cms_documents` / `cms_g
 
 `isPostgres(db)` (`create-db.ts`) is true when the Kysely adapter is `PostgresAdapter`: `postgres()` and `pglite()` from `tenoncms/postgres` and `tenoncms/pglite`. It holds for a transaction too. better-auth gets `type: "postgres"` from it.
 
-- JSON stays `text`. A path read casts: `(data)::jsonb #>> '{a,b}'` returns text, so `equals()` compares text and parameters arrive as text (`5`, `true`).
-- The helpers that differ take `db` first: `jsonAt()`, `equals()`, `holdsAt()` (`jsonb_array_elements`), `inIds()` (`= ANY(array)`), `eachItem()`, `containsText()` (`strpos`), `jsonArrayOf()` (`json_agg`), and `mediaKeyQuery()`, whose literal MUST match the Postgres index `(data::jsonb ->> 'key')`.
+- JSON stays `text`. A path read casts: `(data)::jsonb #>> '{a,b}'` returns text, so `filterCondition()` compares text and parameters arrive as text (`5`, `true`).
+- `valueAt()` casts a `number` field to `double precision` when its text is a number, so it compares and sorts by value. Other text reads as `NULL` instead of failing the query. On SQLite, `json_extract()` already returns numbers.
+- The helpers that differ take `db` first: `jsonAt()`, `valueAt()`, `filterCondition()`, `holdsAt()` (`jsonb_array_elements`), `inIds()` (`= ANY(array)`), `eachItem()`, `containsText()` (`strpos`), `jsonArrayOf()` (`json_agg`), and `mediaKeyQuery()`, whose literal MUST match the Postgres index `(data::jsonb ->> 'key')`.
 - A scalar where an array is expected yields no items (`arrayOrNull()`), as in SQLite it yields no match.
 - Times are milliseconds in `bigint`. Both drivers parse `bigint` as a number; `pg` would return a string.
 - `cms_documents` and `cms_versions` have a `rowid` identity column, so `ORDER BY … rowid` works in both.

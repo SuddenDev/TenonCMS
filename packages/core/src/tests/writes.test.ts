@@ -7,6 +7,7 @@ import {
   localized,
   origin,
   published,
+  setup,
   status,
   unpublished,
   type Env,
@@ -281,5 +282,79 @@ describe("duplicate", () => {
       text: "Hello (copy)",
       hasDraft: false,
     });
+  });
+});
+
+describe("bulk", () => {
+  const titles = async () =>
+    (await cms.withDrafts().find("posts", { sort: "title" })).map((d) => [
+      d.title,
+      d.publishedAt !== null,
+    ]);
+
+  it("publishes, unpublishes and deletes each document on its own", async () => {
+    const a = await cms.create("posts", { title: "A" }, { draft: true });
+    const b = await cms.create("posts", { title: "B" }, { draft: true });
+    expect(await client.bulk("posts", "publish", [a.id])).toEqual({
+      done: [],
+      failed: [{ id: a.id, status: 401, message: expect.any(String) }],
+    });
+    await client.signUp(admin);
+
+    const published = await client.bulk("posts", "publish", [a.id, "missing", b.id, a.id]);
+    expect(published).toEqual({
+      done: [a.id, b.id],
+      failed: [{ id: "missing", status: 404, message: expect.any(String) }],
+    });
+    expect(await titles()).toEqual([
+      ["A", true],
+      ["B", true],
+    ]);
+
+    expect(await client.bulk("posts", "unpublish", [b.id])).toEqual({ done: [b.id], failed: [] });
+    expect(await titles()).toEqual([
+      ["A", true],
+      ["B", false],
+    ]);
+
+    expect(await client.bulk("posts", "delete", [a.id, b.id])).toEqual({
+      done: [a.id, b.id],
+      failed: [],
+    });
+    expect(await titles()).toEqual([]);
+  });
+
+  it("reports each document the access rule denies and keeps going", async () => {
+    const env = setup(
+      defineCms({
+        ...base,
+        collections: { posts: { ...base.collections.posts, access: { delete: false } } },
+      }),
+    );
+    await env.client.signUp(admin);
+    const post = await env.cms.create("posts", { title: "A" });
+
+    expect(await env.client.bulk("posts", "delete", [post.id, post.id])).toEqual({
+      done: [],
+      failed: [{ id: post.id, status: 403, message: expect.any(String) }],
+    });
+    expect(await env.cms.findById("posts", post.id)).toBeDefined();
+  });
+
+  it.each([
+    { action: "archive", ids: ["a"] },
+    { action: "delete", ids: [] },
+    { action: "delete", ids: [1] },
+    { action: "delete", ids: Array.from({ length: 101 }, (_, i) => `d${i}`) },
+    { action: "publish", ids: ["a"], locale: 1 },
+    { action: "delete", ids: ["a"], allowBrokenLinks: "yes" },
+  ])("rejects an invalid body (%#)", async (body) => {
+    await client.signUp(admin);
+    const res = await fetchWithSession("/collections/posts/bulk", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    expect(res.status).toBe(400);
   });
 });

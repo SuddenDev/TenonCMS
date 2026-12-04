@@ -215,10 +215,13 @@ describe("field rules", () => {
     ]);
   });
 
-  it("reject a filter on a read-denied field", async () => {
+  it("reject a filter, sort or count on a read-denied field", async () => {
     const u = await users();
     expect(await status(u.editor.find("posts", { where: { secret: "s" } }))).toBe(400);
+    expect(await status(u.editor.find("posts", { sort: "-secret" }))).toBe(400);
+    expect(await status(u.editor.count("posts", { where: { secret: { ne: null } } }))).toBe(400);
     expect((await u.anonFetch(`${origin}/_tenon/collections/posts?secret=s`)).status).toBe(400);
+    expect(await u.admin.find("posts", { sort: "secret" })).toEqual([]);
   });
 
   it("keep the stored value of an update-denied field", async () => {

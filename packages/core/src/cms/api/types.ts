@@ -13,11 +13,12 @@ import type {
   PermalinkMeta,
   Checked,
   Data,
+  CountOptions,
   Doc,
-  FilterKey,
   GlobalLocaleMeta,
   LocaleMeta,
   PopulateOf,
+  QueryOptions,
   Read,
   ReadDoc,
   ReadOptions,
@@ -38,20 +39,8 @@ type FindOptions<T extends Schema, K extends keyof Collections<T>, L extends str
   Collections<T>[K]["fields"],
   true,
   L
-> & {
-  /**
-   * Equality filters on field values, and on `createdBy` / `updatedBy` (user ids). `null` matches an empty or missing
-   * field. `undefined` adds no filter.
-   */
-  where?: Partial<
-    Record<
-      FilterKey<Collections<T>[K]["fields"]> | "createdBy" | "updatedBy",
-      string | number | boolean | null
-    >
-  >;
-  /** Maximum number of documents. */
-  limit?: number;
-};
+> &
+  QueryOptions<Collections<T>[K]["fields"]>;
 type ReadCollection<
   T extends Schema,
   K extends keyof Collections<T>,
@@ -97,7 +86,7 @@ export type Api<T extends Schema, D extends number, L extends string = string> =
   /** Server-side delivery with the configured adapter. Sends immediately. */
   email: EmailApi;
   /**
-   * Lists documents of a collection, newest first.
+   * Lists documents of a collection, newest first unless `sort` says otherwise.
    * In `where`, `null` matches documents where the field is empty or missing, and `undefined` adds no filter.
    */
   find<K extends keyof Collections<T> & string, const O extends FindOptions<T, K, L> = {}>(
@@ -106,7 +95,15 @@ export type Api<T extends Schema, D extends number, L extends string = string> =
   ): Promise<ReadCollection<T, K, O, D, L>[]>;
 
   /**
-   * Returns the newest document that matches `where`, or `undefined`.
+   * Returns the number of documents that match `where`, under the same read rule, perspective and locale as `find`.
+   */
+  count<K extends keyof Collections<T> & string>(
+    collection: K,
+    options?: CountOptions<Collections<T>[K]["fields"], L>,
+  ): Promise<number>;
+
+  /**
+   * Returns the first document that matches `where` (the newest, unless `sort` says otherwise), or `undefined`.
    * In `where`, `null` matches documents where the field is empty or missing, and `undefined` adds no filter.
    */
   findOne<K extends keyof Collections<T> & string, const O extends FindOptions<T, K, L>>(

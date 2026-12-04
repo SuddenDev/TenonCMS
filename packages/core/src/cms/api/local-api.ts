@@ -18,8 +18,13 @@ import type {
 } from "../../content/writes/sync-structure.ts";
 
 type Options = {
+  /** Filters: a plain value, `null` or an object of operators (`eq`, `ne`, `in`, `contains`, `gt`, `gte`, `lt`, `lte`) per key. */
   where?: Record<string, unknown>;
+  /** A key, `-key` for descending, or a list of them. Default: newest first. */
+  sort?: string | readonly string[];
   limit?: number;
+  /** The number of matching documents to skip. */
+  offset?: number;
   populate?: boolean | object;
   depth?: number;
   select?: Record<string, unknown>;
@@ -57,6 +62,11 @@ export type LocalApi = {
   email: EmailApi;
   find(collection: string, options?: Options): Promise<Row[]>;
   findOne(collection: string, options: Options): Promise<Row | undefined>;
+  /** The number of documents that match `where`, under the same rules as `find`. */
+  count(
+    collection: string,
+    options?: Pick<Options, "where" | "locale" | "fallback">,
+  ): Promise<number>;
   findById(collection: string, id: string, options?: Options): Promise<Row | undefined>;
   create(collection: string, data: Record<string, unknown>, options?: WriteOptions): Promise<Row>;
   update(
