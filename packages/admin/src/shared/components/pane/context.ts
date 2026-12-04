@@ -1,7 +1,7 @@
 import type { Ref } from "vue";
 import { createContext } from "reka-ui";
 
-// Row heights 32 / 40 / 48 px. Only `detailed` shows the subtitle.
+// Row heights 32 / 48 px, and at least 56 px for `detailed`, which grows with its subtitle and aligns to the top. `compact` shows no subtitle.
 export type PaneLayout = "compact" | "normal" | "detailed";
 
 export type PaneSort = { value: string; label: string };

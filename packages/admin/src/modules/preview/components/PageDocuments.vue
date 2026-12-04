@@ -51,7 +51,14 @@ function item(r: PageRow) {
 </script>
 
 <template>
-  <Pane :title="t('preview.onPage')" :min="300" :max="Infinity" :width="480" handle="left">
+  <Pane
+    :title="t('preview.onPage')"
+    :min="300"
+    :max="Infinity"
+    :width="480"
+    handle="left"
+    storage-key="preview-side"
+  >
     <PaneMenu layout="detailed" @mouseleave="emit('highlight', null)">
       <PaneMenuLabel>{{ t("preview.documents") }}</PaneMenuLabel>
       <div

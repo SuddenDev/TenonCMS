@@ -9,6 +9,7 @@ import {
 } from "../../schedule/operations/local/schedule.local.ts";
 import { findLocal } from "../../collections/operations/local/find.local.ts";
 import { findOneLocal } from "../../collections/operations/local/find-one.local.ts";
+import { countLocal } from "../../collections/operations/local/count.local.ts";
 import { alternatesAtLocal } from "../../collections/operations/local/alternates-at.local.ts";
 import { findByIdLocal } from "../../collections/operations/local/find-by-id.local.ts";
 import { createLocal } from "../../collections/operations/local/create.local.ts";
@@ -50,6 +51,7 @@ export function createLocalApi(core: Core, scope: Scope): LocalApi {
     email: core.email,
     find: findLocal(core, scope),
     findOne: findOneLocal(core, scope),
+    count: countLocal(core, scope),
     findById: findByIdLocal(core, scope),
     alternatesAt: alternatesAtLocal(core, scope),
     create: trackWrite(scope, createLocal(core, scope)),

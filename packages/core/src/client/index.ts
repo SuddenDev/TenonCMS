@@ -17,7 +17,7 @@ export type { Lock } from "../locks/types.ts";
 export type { Version, VersionWithData } from "../versions/types.ts";
 export type { CronEntry, Job, JobFilter, JobStatus } from "../jobs/types.ts";
 export type * from "./types/index.ts";
-export type { Checked, Locale, ReadOptions } from "../schema/index.ts";
+export type { Checked, CountOptions, Locale, ReadOptions } from "../schema/index.ts";
 export type { Localization, LocalizationOptions } from "../cms/config/options.ts";
 export { formatMask } from "../schema/fields/format-mask.ts";
 

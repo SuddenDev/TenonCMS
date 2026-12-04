@@ -126,12 +126,3 @@ export type Image = File & {
 
 /** A populated `image` or `file`, or several with `many`. */
 export type MediaValue<F, T> = F extends { many: true } ? T[] : T;
-
-/** Field keys that `where` accepts. Rich text, links, sizes, groups, arrays, blocks, joins and `many` relations and selects are not filterable. */
-export type FilterKey<F extends Fields> = Exclude<
-  keyof F,
-  Keys<
-    F,
-    { type: "group" | "array" | "blocks" | "join" | "richtext" | "link" | "size" } | { many: true }
-  >
->;

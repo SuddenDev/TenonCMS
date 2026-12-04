@@ -1,4 +1,4 @@
-import type { FilterKey, Locale, ReadOptions, Schema } from "../../schema/index.ts";
+import type { Locale, QueryOptions, ReadOptions, Schema } from "../../schema/index.ts";
 import type { ImportMode } from "../../transfer/format.ts";
 import type { CollectionFields, Collections } from "./schema.ts";
 
@@ -21,20 +21,8 @@ export type FindOptions<C extends { schema: Schema }, K extends keyof Collection
   CollectionFields<C, K>,
   true,
   Locale<C>
-> & {
-  /**
-   * Equality filters on field values, and on `createdBy` / `updatedBy` (user ids). `null` matches an empty or missing
-   * field. `undefined` adds no filter.
-   */
-  where?: Partial<
-    Record<
-      FilterKey<CollectionFields<C, K>> | "createdBy" | "updatedBy",
-      string | number | boolean | null
-    >
-  >;
-  /** Maximum number of documents. */
-  limit?: number;
-};
+> &
+  QueryOptions<CollectionFields<C, K>>;
 
 /** Options of `client.media.upload()`. */
 export type UploadOptions = {

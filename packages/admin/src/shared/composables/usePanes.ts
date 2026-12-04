@@ -1,4 +1,4 @@
-import { useResizeObserver } from "@vueuse/core";
+import { useResizeObserver, useStorage } from "@vueuse/core";
 import {
   computed,
   type ComputedRef,
@@ -105,7 +105,8 @@ export function providePanes(row: Ref<HTMLElement | undefined>) {
 
 /**
  * Registers a pane of `width` px (default `min`), resizable between `min` and `max`. A toggle pins the
- * editor's choice for the pane's lifetime.
+ * editor's choice for the pane's lifetime. With `storageKey`, the browser keeps the width, shared by all panes with
+ * that key.
  */
 export function usePane(
   el: Ref<HTMLElement | undefined>,
@@ -113,9 +114,17 @@ export function usePane(
   max: number,
   collapsible = true,
   width = min,
+  storageKey?: string,
 ) {
   const panes = inject(key)!;
-  const entry = reactive({ el, min, max, width, manual: null, collapsible }) as Entry;
+  const entry = reactive({
+    el,
+    min,
+    max,
+    width: storageKey ? storedWidth(storageKey, width, min, max) : width,
+    manual: null,
+    collapsible,
+  }) as Entry;
   panes.entries.add(entry);
 
   onBeforeUnmount(() => {
@@ -151,6 +160,7 @@ export function usePane(
 
     entry.width = Math.max(Math.min(to, max, panes.width.value - others), min);
   };
+  const resetWidth = () => (entry.width = width);
 
   return {
     expanded,
@@ -163,5 +173,15 @@ export function usePane(
     back,
     width: toRef(entry, "width"),
     resize,
+    resetWidth,
   };
+}
+
+// A stored width outside `min` and `max`, or none, starts at `width`.
+function storedWidth(storageKey: string, width: number, min: number, max: number) {
+  const stored = useStorage(`tenon-pane-width:${storageKey}`, width, undefined, {
+    onError: () => {},
+  });
+  if (!(stored.value >= min && stored.value <= max)) stored.value = width;
+  return stored;
 }

@@ -1,0 +1,373 @@
+<script setup lang="ts">
+import { useHead } from "@unhead/vue";
+import { refDebounced, useElementVisibility, useStorage } from "@vueuse/core";
+import { computed, provide, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
+import { useRoute, useRouter } from "vue-router";
+import { toast } from "vue-sonner";
+import { can } from "@/shared/access";
+import { client, schema } from "@/shared/api";
+import { text } from "@/shared/i18n";
+import { CONTENT } from "@/shared/options";
+import { ago } from "@/shared/utils";
+import {
+  Pane,
+  PaneMenu,
+  PaneMenuItem,
+  PaneMenuOptions,
+  PaneMenuSkeleton,
+  PaneSearch,
+  Icon,
+  type PaneLayout,
+  type PaneSort,
+} from "@/shared";
+import { useTimeZone } from "@/shared/composables/useTimeZone";
+import { Button } from "@/shared/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
+import MediaThumb from "@/modules/media/components/MediaThumb.vue";
+import PublicationStatus from "@/modules/documents/components/PublicationStatus.vue";
+import { useKeptPane } from "@/modules/documents/composables/useKeptPane";
+import { useListLocale } from "@/modules/documents/composables/useListLocale";
+import { useScheduledByDoc } from "@/modules/documents/composables/useScheduledByDoc";
+import { reloadKey, titleField } from "@/modules/documents/fields";
+import { populatedFiles, populateFor } from "@/modules/documents/table/cells";
+import type { TableColumn } from "@/modules/documents/table/columns";
+import { buildWhere } from "@/modules/documents/table/query";
+import { putFilter, type TableFilter } from "@/modules/documents/table/filters";
+import TableCellValue from "@/modules/documents/table/components/TableCellValue.vue";
+import TableFilterChips from "@/modules/documents/table/components/TableFilterChips.vue";
+import TableFilterMenu from "@/modules/documents/table/components/TableFilterMenu.vue";
+import { useChoices } from "@/modules/documents/table/composables/useChoices";
+import { useColumnLabel } from "@/modules/documents/table/composables/useColumnLabel";
+import { useTableColumns } from "@/modules/documents/table/composables/useTableColumns";
+
+type Doc = Record<string, any>;
+
+const { t, locale: adminLocale } = useI18n();
+const route = useRoute();
+const router = useRouter();
+const name = route.params.name as string;
+const collection = computed(() => schema.value.collections?.[name]);
+const { timeZone } = useTimeZone();
+const choices = useChoices();
+const columnLabel = useColumnLabel();
+const { localeOptions, isTranslated } = useListLocale(() => collection.value);
+const titleKey = computed(() => collection.value && titleField(collection.value));
+const thumbnailKey = computed(() => collection.value?.thumbnailField);
+
+const docs = ref<Doc[]>([]);
+const { scheduled, refresh: refreshScheduled } = useScheduledByDoc(name, () => collection.value);
+const loading = ref(true);
+const search = ref("");
+const searched = refDebounced(search, 300);
+const filters = ref<TableFilter[]>([]);
+const sort = ref("updatedAt");
+
+// The browser remembers the layout per collection.
+const LAYOUTS: PaneLayout[] = ["compact", "normal", "detailed"];
+const storedLayout = useStorage(`tenon-pane-layout:${name}`, "normal", undefined, {
+  onError: () => {},
+});
+const layout = computed<PaneLayout>({
+  get: () =>
+    LAYOUTS.includes(storedLayout.value as PaneLayout)
+      ? (storedLayout.value as PaneLayout)
+      : "normal",
+  set: (value) => (storedLayout.value = value),
+});
+
+// The detailed layout lists the table's columns under the title with their labels. A long value wraps to two lines.
+// The title is the row itself and the status sits at its end. Images, long text and values without a short form do not
+// fit, so they are not offered.
+const { available, columns, visible } = useTableColumns(
+  name,
+  () => collection.value ?? { fields: {} },
+);
+const listable = (c: TableColumn) =>
+  c.key !== titleKey.value &&
+  !["status", "media", "other"].includes(c.kind) &&
+  c.field?.type !== "textarea";
+const pickable = computed(() => available.value.filter(listable));
+const titleColumn = computed(() => available.value.find((c) => c.key === titleKey.value));
+const sorts = computed<PaneSort[]>(() => [
+  ...(titleColumn.value?.sortable ? [{ value: "title", label: t("documents.sortName") }] : []),
+  { value: "updatedAt", label: t("documents.sortEdited") },
+  { value: "createdAt", label: t("documents.sortCreated") },
+]);
+const fields = computed(() => columns.value.filter(listable));
+const toggleField = (key: string, on: boolean) =>
+  (visible.value = on ? [...visible.value, key] : visible.value.filter((k) => k !== key));
+const isEmpty = (value: unknown) =>
+  value == null || value === "" || (Array.isArray(value) && !value.length);
+
+const rows = computed(() =>
+  docs.value.map((d) => ({
+    id: d.id as string,
+    doc: d,
+    title: String(d[titleKey.value ?? ""] || "") || t("common.untitled"),
+    updatedAt: d.updatedAt as string,
+    translated: isTranslated(d),
+    publishedAt: d.publishedAt,
+    hasDraft: d.hasDraft,
+    sharedDraft: d.sharedDraft,
+    scheduled: scheduled.value.get(d.id),
+    thumbnail: thumbnailKey.value ? populatedFiles(d[thumbnailKey.value])[0] : undefined,
+  })),
+);
+
+useHead({ title: () => text(collection.value?.label) ?? name });
+
+// The server filters, searches the title and sorts, because the list loads in chunks.
+const options = computed(() => {
+  const populate = {
+    ...(layout.value === "detailed" && populateFor(fields.value)),
+    ...(thumbnailKey.value && { [thumbnailKey.value]: true }),
+  };
+  return {
+    where: buildWhere(
+      { filters: filters.value, q: searched.value },
+      available.value,
+      titleColumn.value?.kind === "text" ? titleKey.value : undefined,
+      timeZone.value,
+    ),
+    sort: sort.value === "title" ? titleKey.value : `-${sort.value}`,
+    populate: Object.keys(populate).length ? populate : false,
+    ...localeOptions.value,
+  };
+});
+
+const CHUNK = 50;
+const busy = ref(false);
+const done = ref(false);
+const failure = ref("");
+
+// A later load wins, so a quick language switch shows the last one. `offset` 0 replaces the rows, any other appends.
+let loads = 0;
+async function loadDocs(offset: number, limit: number) {
+  const at = ++loads;
+  busy.value = true;
+  try {
+    const found: Doc[] = await client.find(name, { ...options.value, offset, limit } as never);
+    if (at !== loads) return;
+    docs.value = offset ? [...docs.value, ...found] : found;
+    done.value = found.length < limit;
+    failure.value = "";
+  } catch (e) {
+    if (at === loads) failure.value = (e as Error).message;
+  } finally {
+    if (at === loads) {
+      busy.value = false;
+      loading.value = false;
+    }
+  }
+}
+
+// A reload after a save keeps as many rows as are on show, so the list does not shrink under the editor.
+function reload(limit = docs.value.length) {
+  refreshScheduled();
+  return loadDocs(0, Math.max(limit, CHUNK));
+}
+provide(reloadKey, () => void reload());
+watch(
+  () => JSON.stringify(options.value),
+  () => reload(CHUNK),
+  { immediate: true },
+);
+
+// The next chunk loads while the end of the list is in view, again after each chunk until the view is full.
+const end = ref<HTMLElement>();
+const atEnd = useElementVisibility(end);
+watch([atEnd, busy], () => {
+  if (atEnd.value && !busy.value && !done.value && !failure.value) {
+    void loadDocs(docs.value.length, CHUNK);
+  }
+});
+
+const pane = useKeptPane();
+
+const openDocument = (id: string) => router.push(`${CONTENT}/collections/${name}/${id}`);
+
+async function duplicate(id: string) {
+  try {
+    const created = await client.duplicate(name, id);
+    void reload();
+    await openDocument(created.id);
+  } catch (e) {
+    toast.error((e as Error).message);
+  }
+}
+</script>
+
+<template>
+  <template v-if="collection">
+    <Pane :title="text(collection.label) ?? name" storage-key="collection-list">
+      <template #actions>
+        <Button
+          v-if="can(collection, 'create')"
+          as-child
+          variant="ghost"
+          size="icon-sm"
+          :aria-label="t('documents.new')"
+        >
+          <RouterLink :to="`${CONTENT}/collections/${name}/new`"><Icon name="plus" /></RouterLink>
+        </Button>
+        <PaneMenuOptions
+          v-model:sort="sort"
+          v-model:layout="layout"
+          :sorts="sorts"
+          default-sort="updatedAt"
+        >
+          <template v-if="layout === 'detailed' && pickable.length">
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>{{ t("pane.fields") }}</DropdownMenuLabel>
+            <DropdownMenuCheckboxItem
+              v-for="c in pickable"
+              :key="c.key"
+              :model-value="visible.includes(c.key)"
+              :data-testid="`pane-field-${c.key}`"
+              @update:model-value="toggleField(c.key, $event)"
+              @select.prevent
+            >
+              {{ columnLabel(c) }}
+            </DropdownMenuCheckboxItem>
+          </template>
+        </PaneMenuOptions>
+      </template>
+      <div>
+        <PaneSearch v-model="search">
+          <TableFilterMenu
+            compact
+            :columns="available"
+            :label="columnLabel"
+            :choices="choices"
+            @add="(f) => (filters = putFilter(filters, f))"
+          />
+        </PaneSearch>
+        <div
+          v-if="filters.length"
+          class="border-border flex flex-wrap items-center gap-1 border-b px-3 py-1.5"
+        >
+          <TableFilterChips
+            :filters="filters"
+            :columns="available"
+            :label="columnLabel"
+            :choices="choices"
+            @remove="(f) => (filters = filters.filter((x) => x !== f))"
+            @change="(from, to) => (filters = putFilter(filters, to, from))"
+          />
+        </div>
+        <PaneMenu :layout="layout">
+          <PaneMenuSkeleton v-if="loading" />
+          <template v-else>
+            <!-- The row is no anchor: an anchor MUST NOT hold the menu button. -->
+            <PaneMenuItem
+              v-for="doc in rows"
+              :key="doc.id"
+              as="div"
+              role="link"
+              tabindex="0"
+              class="focus-visible:ring-ring/50 cursor-pointer outline-none focus-visible:ring-2 [&_[data-slot=pane-menu-item-end]]:opacity-100"
+              :icon="collection.nav?.icon ?? 'file-text'"
+              :subtitle="ago(doc.updatedAt, adminLocale)"
+              :active="route.params.id === doc.id"
+              @click="openDocument(doc.id)"
+              @keydown.enter.self="openDocument(doc.id)"
+            >
+              {{ doc.title }}
+              <template v-if="thumbnailKey" #icon>
+                <MediaThumb
+                  v-if="doc.thumbnail"
+                  :doc="doc.thumbnail as never"
+                  sizes="40px"
+                  class="size-full"
+                  :data-testid="`thumb-${doc.id}`"
+                />
+                <Icon
+                  v-else
+                  :name="collection.nav?.icon ?? 'file-text'"
+                  class="text-xs opacity-70"
+                />
+              </template>
+              <template v-if="layout === 'detailed' && fields.length" #subtitle>
+                <span
+                  class="mt-1 grid grid-cols-[auto_minmax(0,2fr)] gap-x-4 gap-y-0.5"
+                  :data-testid="`pane-fields-${doc.id}`"
+                >
+                  <template v-for="c in fields" :key="c.key">
+                    <span :title="columnLabel(c)" class="max-w-16 truncate opacity-70">{{
+                      columnLabel(c)
+                    }}</span>
+                    <span
+                      class="wrap-break-words line-clamp-2"
+                      :data-testid="`pane-value-${doc.id}-${c.key}`"
+                    >
+                      <template v-if="isEmpty(doc.doc[c.key])">—</template>
+                      <template v-else-if="c.kind === 'datetime' && !c.field">{{
+                        ago(doc.doc[c.key], adminLocale)
+                      }}</template>
+                      <TableCellValue v-else :column="c" :value="doc.doc[c.key]" />
+                    </span>
+                  </template>
+                </span>
+              </template>
+              <template #end>
+                <span class="flex items-center gap-2">
+                  <DropdownMenu v-if="can(collection, 'create')">
+                    <DropdownMenuTrigger as-child>
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        :aria-label="t('documents.actions')"
+                        @click.stop
+                        class="transition-opacity data-[state=open]:opacity-100 pointer-fine:opacity-0 pointer-fine:group-focus-within/pane-menu-item:opacity-100 pointer-fine:group-hover/pane-menu-item:opacity-100"
+                      >
+                        <Icon name="ellipsis" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem @select="duplicate(doc.id)">
+                        <Icon name="copy" />{{ t("documents.duplicate") }}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <span v-if="!doc.translated" class="text-muted-foreground text-xs">
+                    {{ t("common.notTranslated") }}
+                  </span>
+                  <template v-else-if="collection.drafts !== false">
+                    <PublicationStatus :doc="doc" :scheduled="doc.scheduled" compact />
+                  </template>
+                </span>
+              </template>
+            </PaneMenuItem>
+            <div v-show="!done && !failure" ref="end" data-testid="pane-more">
+              <PaneMenuSkeleton :rows="1" />
+            </div>
+            <p v-if="failure" class="text-destructive px-2 py-2 text-sm" role="alert">
+              {{ failure }}
+            </p>
+            <p v-else-if="done && !rows.length" class="text-muted-foreground px-2 py-2 text-sm">
+              {{ t(search || filters.length ? "common.noMatches" : "common.nothingYet") }}
+            </p>
+          </template>
+        </PaneMenu>
+      </div>
+    </Pane>
+    <RouterView v-slot="{ Component }">
+      <component :is="Component" v-if="Component" :key="pane" />
+      <div
+        v-else
+        class="text-muted-foreground hidden flex-1 items-center justify-center text-sm sm:flex"
+      >
+        {{ t("documents.selectDocument") }}
+      </div>
+    </RouterView>
+  </template>
+</template>

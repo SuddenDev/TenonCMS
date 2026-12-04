@@ -14,8 +14,10 @@ import {
   openRefKey,
   ownerKey,
   reloadKey,
+  tableBackKey,
   titleField,
 } from "@/modules/documents/fields";
+import DocCrumbs from "@/modules/documents/components/DocCrumbs.vue";
 import DocForm from "@/modules/documents/components/DocForm.vue";
 import DocActions from "@/modules/documents/components/DocActions.vue";
 import VersionHistory from "@/modules/documents/components/VersionHistory.vue";
@@ -66,6 +68,14 @@ const initial = ref<Record<string, unknown>>({});
 const router = useRouter();
 const reload = inject(reloadKey, () => {});
 const keepPane = inject(keepPaneKey, () => {});
+const back = inject(tableBackKey, undefined);
+// The table keeps its sort and filters in the query, so a path to a document of the same collection carries it.
+const docPath = (id: string) => ({
+  path: `${CONTENT}/collections/${props.name}/${id}`,
+  ...(back?.value && { query: router.currentRoute.value.query }),
+});
+// The breadcrumb leads back to the table. A reference pane has none.
+const crumbs = computed(() => (props.closable ? undefined : back?.value));
 if (props.open) provide(openRefKey, props.open);
 // A new document gets its id from its first draft save and keeps this pane.
 const docId = ref(props.id);
@@ -205,7 +215,7 @@ async function save(data: Data<Fields>) {
 
     reload();
     emit("saved", created);
-    await router.replace(`${CONTENT}/collections/${props.name}/${created.id}`);
+    await router.replace(docPath(created.id));
   } else {
     show(await client.update(props.name, docId.value, data, saveOptions()));
     reload();
@@ -224,7 +234,7 @@ async function saveDraft(data: Data<Fields>) {
     const { params } = router.currentRoute.value;
     if (params.name === props.name && params.id === "new") {
       keepPane(docId.value);
-      await router.replace(`${CONTENT}/collections/${props.name}/${docId.value}`);
+      await router.replace(docPath(docId.value));
     }
   } else doc.value = await client.updateDraft(props.name, docId.value, data, saveOptions());
 
@@ -298,7 +308,7 @@ async function duplicate() {
     await flush();
     const created = await client.duplicate(props.name, docId.value);
     reload();
-    await router.push(`${CONTENT}/collections/${props.name}/${created.id}`);
+    await router.push(docPath(created.id));
   } catch (e) {
     error.value = (e as Error).message;
   }
@@ -361,8 +371,16 @@ async function remove() {
     :collapsible="false"
   >
     <template #title>
+      <DocCrumbs
+        v-if="crumbs"
+        :to="crumbs"
+        :collection="text(collection.label) ?? name"
+        :title="isNew ? t('documents.new') : title()"
+      />
       <div class="min-w-0 flex-1">
-        <h2 :class="drafts ? 'sr-only' : 'truncate text-sm font-medium'">{{ title() }}</h2>
+        <h2 :class="drafts || crumbs ? 'sr-only' : 'truncate text-sm font-medium'">
+          {{ title() }}
+        </h2>
         <StatusBadges
           v-if="doc && drafts"
           :doc="doc"

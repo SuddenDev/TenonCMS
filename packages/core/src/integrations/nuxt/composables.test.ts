@@ -15,6 +15,7 @@ import { seoHead, seoMeta } from "../../helpers/seo-meta.ts";
 
 const mocks = vi.hoisted(() => ({
   find: vi.fn(),
+  count: vi.fn(),
   findById: vi.fn(),
   getGlobal: vi.fn(),
   navigateTo: vi.fn(),
@@ -67,6 +68,7 @@ vi.mock("tenoncms/client", () => ({
   createClient: () => ({
     localization: async () => config,
     find: mocks.find,
+    count: mocks.count,
     findOne: async (collection: string, options: object) =>
       (await mocks.find(collection, options))[0],
     findById: mocks.findById,
@@ -196,6 +198,21 @@ it("updates ordinary reads on locale navigation and preserves an explicit locale
   });
   expect(fixed.data.value).toMatchObject([{ locale: "en" }]);
   expect(mocks.find).toHaveBeenCalledTimes(3);
+});
+
+it("counts in the route's locale and counts again when the options change", async () => {
+  mocks.count.mockImplementation(async (_collection, options) => options.where.views.gt);
+  const min = ref(5);
+  const result = await setup(() =>
+    useTenon().count("posts", () => ({ where: { views: { gt: min.value } } })),
+  );
+  expect(result.data.value).toBe(5);
+  expect(mocks.count).toHaveBeenLastCalledWith("posts", {
+    where: { views: { gt: 5 } },
+    locale: "en",
+  });
+  min.value = 7;
+  await vi.waitFor(() => expect(result.data.value).toBe(7));
 });
 
 it("updates a document read when its id changes", async () => {

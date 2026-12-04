@@ -159,7 +159,11 @@ export const rawRowColumns = (db: Db, perspective: Perspective, t: string, loc?:
  * `value IN (...)`, `id` by default. The ids go in as one parameter (a JSON array on SQLite, an array on Postgres), so
  * there is no variable limit.
  */
-export const inIds = (db: Db, ids: string[], value: RawBuilder<unknown> = sql.ref("id")) =>
+export const inIds = (
+  db: Db,
+  ids: readonly unknown[],
+  value: RawBuilder<unknown> = sql.ref("id"),
+) =>
   isPostgres(db)
     ? sql<boolean>`${value} = ANY(${ids})`
     : sql<boolean>`${value} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`;
@@ -206,31 +210,6 @@ export const containsText = (db: Db, value: RawBuilder<unknown>, query: string) 
   isPostgres(db)
     ? sql<boolean>`strpos(lower(CAST(${value} AS TEXT)), lower(${query})) > 0`
     : sql<boolean>`instr(lower(CAST(${value} AS TEXT)), lower(${query})) > 0`;
-
-// The columns of the meta keys a filter MAY name.
-const AUTHOR_COLUMNS: Record<string, string> = {
-  createdBy: "cms_documents.created_by",
-  updatedBy: "cms_documents.updated_by",
-};
-
-/**
- * The equality filter `<key> = value` on a top-level key of the data, or on `createdBy` / `updatedBy`. `null` means
- * `IS NULL`. The key MUST be checked against the schema first; `perspective` and `loc` work as in {@link jsonAt}.
- * Postgres compares text, so `value` arrives as text: `5` matches `5`, `true` matches `true`.
- * @returns The condition.
- */
-export function equals(
-  db: Db,
-  key: string,
-  value: unknown,
-  perspective: Perspective = "published",
-  loc?: Loc,
-) {
-  const field = Object.hasOwn(AUTHOR_COLUMNS, key)
-    ? sql.ref(AUTHOR_COLUMNS[key])
-    : jsonAt(db, key, perspective, loc);
-  return value === null ? sql<boolean>`${field} IS NULL` : sql<boolean>`${field} = ${value}`;
-}
 
 /** A condition on the JSON column `column`, which a reference scan passes to its queries. */
 export type Holds = (column: string) => RawBuilder<boolean>;

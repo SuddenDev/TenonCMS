@@ -10,7 +10,7 @@ import { slot } from "./collect-hooks.ts";
 import { consola } from "consola";
 
 /**
- * Runs one content operation: find, create, update, delete, get, set, publish, unpublish, discard, copy-locale,
+ * Runs one content operation: find, count, create, update, delete, get, set, publish, unpublish, discard, copy-locale,
  * remove-locale or sync-structure. Collection calls run `beforeOperation` and `afterOperation`.
  * Writes run in one transaction with their hooks and nested calls. Reads open none.
  *
@@ -37,7 +37,7 @@ export async function runOperation<R>(
     return runHooks(of("afterOperation"), "result", result, { ...base, args: input });
   };
 
-  const isWrite = operation !== "read" && operation !== "getGlobal";
+  const isWrite = operation !== "read" && operation !== "count" && operation !== "getGlobal";
   try {
     if (isWrite) return await transaction(core, scope, body);
     return await body(inner(core, scope, scope.transaction, context));

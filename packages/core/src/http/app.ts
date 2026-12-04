@@ -56,6 +56,7 @@ export function createApp(core: Core) {
     media,
     site: core.site.url,
     admin: admin?.descriptor,
+    view: admin?.view,
     localization: core.localization,
     roles: core.roles,
     email: !!core.emailTemplates,

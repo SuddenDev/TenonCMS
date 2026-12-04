@@ -1,5 +1,6 @@
 import { can } from "@/shared/access";
 import { toRaw, type InjectionKey, type Ref } from "vue";
+import type { RouteLocationRaw } from "vue-router";
 import { matchCondition } from "../../../../core/src/schema/condition";
 import { itemFields } from "../../../../core/src/schema/traversal/item-fields";
 import type { Collection, Field, Fields } from "../../../../core/src/schema";
@@ -110,3 +111,10 @@ export function normalize(
     }),
   );
 }
+
+/**
+ * Provided by the collection view: where a document pane's way back to the table leads, with the table's query. `undefined`
+ * when the collection shows its list as a pane.
+ */
+export const tableBackKey: InjectionKey<Readonly<Ref<RouteLocationRaw | undefined>>> =
+  Symbol("tableBack");

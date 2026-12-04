@@ -6,9 +6,9 @@ Access rules on collections, globals, media and fields, enforced in the local AP
 
 `cms.find("posts")` flows through:
 
-`content/reads/read-documents.ts` → `read.ts` (`requireRead()`, `checkReadWhere()`) → `db/queries/documents/find-documents.query.ts` → `content/lifecycle/run-read-hooks.ts` → `field-access.ts` (`stripDenied()`)
+`content/reads/read-documents.ts` → `read.ts` (`requireRead()`, `checkQueryKeys()`) → `db/queries/documents/find-documents.query.ts` → `content/lifecycle/run-read-hooks.ts` → `field-access.ts` (`stripDenied()`)
 
-`read()` asks `requireRead()` for admission. A denied caller gets `ForbiddenError`. A `where` goes to `findDocs` as `access`, AND-ed with the caller's `where`. After the read hooks, `afterRead()` calls `stripDenied()`, which walks the fields with `eachField()` and removes the ones the caller MAY NOT read from every result, populated documents and write results included.
+`read()` asks `requireRead()` for admission. A denied caller gets `ForbiddenError`. `checkQueryKeys()` rejects a filter or sort key the caller MAY NOT read, so the order cannot leak a hidden value. A rule's `where` goes to `findDocs` as `access`, AND-ed with the caller's filters, so no operator widens it. `count()` takes the same steps. After the read hooks, `afterRead()` calls `stripDenied()`, which walks the fields with `eachField()` and removes the ones the caller MAY NOT read from every result, populated documents and write results included.
 
 ## Follow a write
 

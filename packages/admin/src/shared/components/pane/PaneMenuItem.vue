@@ -23,7 +23,7 @@ import { injectPaneMenuContext } from "./context";
 
 const props = withDefaults(defineProps<PaneMenuItemProps>(), { as: "button", active: false });
 
-defineSlots<{
+const slots = defineSlots<{
   default?(): any;
   icon?(): any;
   subtitle?(): any;
@@ -38,9 +38,9 @@ const menu = injectPaneMenuContext({ layout: ref("normal") });
 
 // Row heights
 const sizes = {
-  compact: { row: "h-8 gap-1.5", icon: "size-5" },
-  normal: { row: "h-12 gap-2", icon: "size-8 border" },
-  detailed: { row: "h-14 pr-3 pl-2 gap-2.5", icon: "size-10 border" },
+  compact: { row: "h-8 gap-1.5 pl-1.5 pr-2", icon: "size-5" },
+  normal: { row: "h-12 gap-2 pr-2.5 pl-2", icon: "size-8 border" },
+  detailed: { row: "min-h-14 items-start py-2 pr-3 pl-2 gap-2.5", icon: "size-10 border" },
 } as const;
 const size = computed(() => sizes[menu.layout.value]);
 
@@ -60,7 +60,7 @@ const elementProps = computed(() => {
     :data-layout="menu.layout.value"
     :class="
       cn(
-        'group/pane-menu-item flex w-full items-center rounded-sm py-1 pr-2.5 pl-2 text-left text-sm',
+        'group/pane-menu-item flex w-full items-center rounded-sm py-1 text-left text-sm',
         size.row,
         'not-data-[active=true]:hover:bg-muted data-[active=true]:bg-accent/70 data-[active=true]:text-accent-foreground',
         props.class,
@@ -87,7 +87,8 @@ const elementProps = computed(() => {
       <span
         v-if="menu.layout.value !== 'compact'"
         data-slot="pane-menu-item-subtitle"
-        class="truncate text-xs opacity-60 empty:hidden"
+        class="text-xs opacity-60 empty:hidden"
+        :class="{ truncate: menu.layout.value === 'normal' }"
       >
         <slot name="subtitle">{{ subtitle }}</slot>
       </span>

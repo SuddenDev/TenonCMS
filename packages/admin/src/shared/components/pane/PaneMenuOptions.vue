@@ -51,7 +51,12 @@ const layouts = [
 <template>
   <DropdownMenu v-bind="forwarded">
     <DropdownMenuTrigger as-child>
-      <Button variant="ghost" size="icon-sm" :aria-label="t('pane.listOptions')">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        :aria-label="t('pane.listOptions')"
+        data-testid="pane-options"
+      >
         <Icon name="ellipsis" />
       </Button>
     </DropdownMenuTrigger>
@@ -86,6 +91,7 @@ const layouts = [
       >
         {{ t("pane.resetView") }}
       </DropdownMenuItem>
+      <slot />
     </DropdownMenuContent>
   </DropdownMenu>
 </template>

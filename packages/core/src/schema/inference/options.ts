@@ -1,5 +1,6 @@
 import type { Fields } from "../fields/index.ts";
 import type { FieldsOf, Keys } from "./common.ts";
+import type { SortOf, WhereOf } from "./where.ts";
 import type { Next, Off, Sub, Wide } from "./read.ts";
 
 /** The populate spec of `Options`: `populate: false`, a populate object, `depth`, or the default depth. */
@@ -176,6 +177,32 @@ export type ReadOptions<
   alternates?: boolean;
   /** Adds `permalink` to documents: the public URL in the read's locale, `null` without one. Collections only. */
   permalink?: boolean;
+};
+
+/** The options of `find` and `findOne` next to the {@link ReadOptions}. */
+export type QueryOptions<F extends Fields> = {
+  /**
+   * Filters on fields, `createdBy` / `updatedBy` (user ids) and the times. A plain value matches equal values, `null`
+   * an empty or missing field, and an object takes operators. `undefined` adds no filter.
+   */
+  where?: WhereOf<F>;
+  /** The order: a key, `-key` for descending, or a list of them. Empty values come last. Default: newest first. */
+  sort?: SortOf<F>;
+  /** Maximum number of documents. */
+  limit?: number;
+  /** The number of matching documents to skip. Use it with `limit` and `sort` to read pages. */
+  offset?: number;
+};
+
+/** The options of `count`. */
+export type CountOptions<F extends Fields, L extends string = string> = Pick<
+  QueryOptions<F>,
+  "where"
+> & {
+  /** The locale whose values `where` matches. Default: the default locale. */
+  locale?: L;
+  /** Whether a missing value or locale reads as the default locale's. Default: `localization.fallback`. */
+  fallback?: boolean;
 };
 
 /** Checks the `populate` and `select` literals at every level. */
