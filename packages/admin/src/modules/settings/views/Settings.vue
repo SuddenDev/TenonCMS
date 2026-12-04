@@ -12,7 +12,7 @@ const route = useRoute();
 </script>
 
 <template>
-  <Pane :title="t('nav.settings')">
+  <Pane :title="t('nav.settings')" storage-key="settings">
     <p v-if="!settings.length" class="text-muted-foreground p-3 text-sm">
       {{ t("settings.empty") }}
     </p>

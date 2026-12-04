@@ -256,6 +256,7 @@ function close() {
       :width="480"
       handle="left"
       :grow="false"
+      storage-key="preview-side"
       @change="change"
       @saved="savedMain"
       @deleted="router.push('/presentation')"
@@ -290,6 +291,7 @@ function close() {
     :width="480"
     handle="left"
     :grow="false"
+    storage-key="preview-side"
     @change="change"
     @saved="saved(name, '', true)"
   >

@@ -47,7 +47,7 @@ const subtitle = (key: ApiKey) => `${grantsLabel(key.permissions)} · ${expiry(k
 </script>
 
 <template>
-  <Pane :title="t('nav.apiKeys')">
+  <Pane :title="t('nav.apiKeys')" storage-key="api-keys">
     <template #actions>
       <Button as-child variant="ghost" size="icon-sm" :aria-label="t('apiKeys.new')">
         <RouterLink to="/api-keys/new"><Icon name="plus" /></RouterLink>

@@ -11,7 +11,7 @@ export interface PaneMenuProps extends PrimitiveProps {
 <script setup lang="ts">
 import { reactiveOmit } from "@vueuse/core";
 import { Primitive, useForwardExpose, useForwardProps } from "reka-ui";
-import { toRef } from "vue";
+import { toRef, computed } from "vue";
 import { cn } from "@/shared/utils";
 import { providePaneMenuContext } from "./context";
 
@@ -20,6 +20,13 @@ const forwarded = useForwardProps(reactiveOmit(props, "class", "layout"));
 const { forwardRef } = useForwardExpose();
 
 providePaneMenuContext({ layout: toRef(() => props.layout) });
+
+const sizes = {
+  compact: "px-1 py-2",
+  normal: "px-1 py-2 sm:px-2 sm:py-3",
+  detailed: "px-1.5 py-2 sm:px-2 sm:py-3",
+} as const;
+const size = computed(() => sizes[props.layout]);
 </script>
 
 <template>
@@ -28,7 +35,7 @@ providePaneMenuContext({ layout: toRef(() => props.layout) });
     v-bind="forwarded"
     data-slot="pane-menu"
     :data-layout="layout"
-    :class="cn('flex flex-col gap-1.5 px-2 py-3', props.class)"
+    :class="cn('flex flex-col gap-1.5', size, props.class)"
   >
     <slot />
   </Primitive>

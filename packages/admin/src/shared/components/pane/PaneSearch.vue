@@ -16,7 +16,9 @@ import Icon from "@/shared/components/Icon.vue";
 import { cn } from "@/shared/utils";
 import { Button } from "../ui/button";
 
-// A search input that stays at the top of the pane while the list scrolls.
+// A search input that stays at the top of the pane while the list scrolls. The default slot holds controls at its end.
+// It sticks only within its parent, so the parent MUST wrap the list as well. The pane's own content box is one screen
+// tall and does not grow with the list.
 const props = withDefaults(defineProps<PaneSearchProps>(), { as: "div" });
 const { t } = useI18n();
 const query = defineModel<string>({ default: "" });
@@ -43,7 +45,7 @@ const { forwardRef } = useForwardExpose();
       type="text"
       :placeholder="placeholder ?? t('pane.search')"
       :aria-label="placeholder ?? t('pane.search')"
-      class="h-8 flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 md:text-sm dark:bg-transparent"
+      class="h-8 flex-1 border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
       @keydown.esc="query = ''"
     />
     <Button
@@ -57,5 +59,6 @@ const { forwardRef } = useForwardExpose();
     >
       <Icon name="x" class="text-xs" />
     </Button>
+    <slot />
   </Primitive>
 </template>

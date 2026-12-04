@@ -7,7 +7,7 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <Pane :title="t('nav.content')">
+  <Pane :title="t('nav.content')" storage-key="menu">
     <ContentMenu />
   </Pane>
 </template>
