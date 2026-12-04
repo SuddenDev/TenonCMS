@@ -1,62 +1,44 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import type { CronEntry } from "../../../../../core/src/jobs/types";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { formatDateTime } from "@/shared/utils";
+import DataTable from "@/shared/components/data-table/DataTable.vue";
 import JobStatus from "./JobStatus.vue";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableEmpty,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/shared/components/ui/table";
 
-defineProps<{ entries: CronEntry[] }>();
+const props = defineProps<{ entries: CronEntry[] }>();
 const { t, locale } = useI18n();
 const { timeZone } = useTimeZone();
+
+const columns = computed(() => [
+  { key: "pattern", label: t("jobs.schedule") },
+  { key: "task", label: t("jobs.task") },
+  { key: "next", label: t("jobs.next") },
+  { key: "last", label: t("jobs.last") },
+]);
+// A cron entry has no id: the schedule and the task name it.
+const rows = computed(() => props.entries.map((e) => ({ ...e, id: `${e.pattern} ${e.task}` })));
 </script>
 
 <template>
-  <div class="border-border bg-card overflow-hidden rounded-lg border">
-    <Table>
-      <TableHeader class="bg-muted/40">
-        <TableRow class="hover:bg-transparent">
-          <TableHead>{{ t("jobs.schedule") }}</TableHead>
-          <TableHead>{{ t("jobs.task") }}</TableHead>
-          <TableHead>{{ t("jobs.next") }}</TableHead>
-          <TableHead>{{ t("jobs.last") }}</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        <TableEmpty v-if="!entries.length" :colspan="4" class="text-muted-foreground">
-          {{ t("common.nothingYet") }}
-        </TableEmpty>
-        <TableRow
-          class="last:border-0"
-          v-for="entry in entries"
-          :key="`${entry.pattern} ${entry.task}`"
-        >
-          <TableCell class="font-mono text-xs">{{ entry.pattern }}</TableCell>
-          <TableCell class="font-mono text-xs">{{ entry.task }}</TableCell>
-          <TableCell class="whitespace-nowrap">
-            {{ entry.next ? formatDateTime(entry.next, locale, timeZone) : t("jobs.never") }}
-          </TableCell>
-          <TableCell class="whitespace-nowrap">
-            <template v-if="entry.last">
-              {{ formatDateTime(entry.last.runAt, locale, timeZone) }}
-              <JobStatus
-                class="ml-1.5"
-                :status="entry.last.status"
-                :title="entry.last.error ?? undefined"
-              />
-            </template>
-            <span v-else class="text-muted-foreground">{{ t("jobs.never") }}</span>
-          </TableCell>
-        </TableRow>
-      </TableBody>
-    </Table>
-  </div>
+  <DataTable :columns="columns" :rows="rows" data-testid="cron-table">
+    <template #cell-pattern="{ row }">
+      <span class="font-mono text-xs">{{ row.pattern }}</span>
+    </template>
+    <template #cell-task="{ row }">
+      <span class="font-mono text-xs">{{ row.task }}</span>
+    </template>
+    <template #cell-next="{ row }">
+      {{ row.next ? formatDateTime(row.next, locale, timeZone) : t("jobs.never") }}
+    </template>
+    <template #cell-last="{ row }">
+      <template v-if="row.last">
+        {{ formatDateTime(row.last.runAt, locale, timeZone) }}
+        <JobStatus class="ml-1.5" :status="row.last.status" :title="row.last.error ?? undefined" />
+      </template>
+      <span v-else class="text-muted-foreground">{{ t("jobs.never") }}</span>
+    </template>
+    <template #empty>{{ t("common.nothingYet") }}</template>
+  </DataTable>
 </template>

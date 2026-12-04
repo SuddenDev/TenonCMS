@@ -8,16 +8,8 @@ import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { localeLabel } from "@/shared/locale";
 import { ago, formatDateTime } from "@/shared/utils";
 import Icon from "@/shared/components/Icon.vue";
+import DataTable from "@/shared/components/data-table/DataTable.vue";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableEmpty,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/shared/components/ui/table";
 import { jobActions, jobAttempts, jobTargetLink, type JobAction } from "../jobs";
 import JobDetails from "./JobDetails.vue";
 import JobStatus from "./JobStatus.vue";
@@ -27,6 +19,16 @@ defineProps<{ jobs: Job[]; busy?: string }>();
 const emit = defineEmits<{ action: [action: JobAction, job: Job] }>();
 const { t, locale } = useI18n();
 const { timeZone } = useTimeZone();
+
+const columns = computed(() => [
+  { key: "task", label: t("jobs.task") },
+  { key: "target", label: t("jobs.target") },
+  { key: "runAt", label: t("jobs.scheduledFor") },
+  { key: "status", label: t("jobs.status") },
+  { key: "attempts", label: t("jobs.attempts") },
+  { key: "user", label: t("jobs.createdBy") },
+  { key: "error", label: t("jobs.lastError") },
+]);
 
 const actions = {
   run: { label: "jobs.runNow", icon: "play" },
@@ -52,100 +54,84 @@ function targetLabel(job: Job) {
 </script>
 
 <template>
-  <div class="border-border bg-card overflow-hidden rounded-lg border">
-    <Table>
-      <TableHeader class="bg-muted/40">
-        <TableRow class="hover:bg-transparent">
-          <TableHead>{{ t("jobs.task") }}</TableHead>
-          <TableHead>{{ t("jobs.target") }}</TableHead>
-          <TableHead>{{ t("jobs.scheduledFor") }}</TableHead>
-          <TableHead>{{ t("jobs.status") }}</TableHead>
-          <TableHead>{{ t("jobs.attempts") }}</TableHead>
-          <TableHead>{{ t("jobs.createdBy") }}</TableHead>
-          <TableHead>{{ t("jobs.lastError") }}</TableHead>
-          <TableHead class="text-right">
-            <span class="sr-only">{{ t("jobs.actions") }}</span>
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        <TableEmpty v-if="!jobs.length" :colspan="8" class="text-muted-foreground py-10">
-          <div class="flex flex-col items-center gap-2">
-            <Icon name="inbox" class="text-xl" />
-            {{ t("common.nothingYet") }}
-          </div>
-        </TableEmpty>
-        <TableRow v-for="job in jobs" :key="job.id" class="group/row last:border-0">
-          <TableCell class="font-mono text-xs">{{ job.task }}</TableCell>
-          <TableCell>
-            <template v-if="targetLabel(job)">
-              <RouterLink
-                :to="targetLabel(job)!.to"
-                class="font-medium underline-offset-2 hover:underline"
-              >
-                {{ targetLabel(job)!.label }}
-              </RouterLink>
-              <span v-if="job.docId" class="text-muted-foreground ml-1 font-mono text-xs">
-                {{ job.docId.slice(0, 8) }}
-              </span>
-              <span
-                v-if="job.locale"
-                class="bg-muted text-muted-foreground ml-1.5 rounded px-1.5 py-0.5 text-xs"
-              >
-                {{ localeLabel(job.locale) }}
-              </span>
-            </template>
-            <span v-else class="text-muted-foreground">{{ job.target ?? "–" }}</span>
-          </TableCell>
-          <TableCell class="whitespace-nowrap">
-            <div>{{ formatDateTime(job.runAt, locale, timeZone) }}</div>
-            <div class="text-muted-foreground text-xs">{{ ago(job.runAt, locale) }}</div>
-          </TableCell>
-          <TableCell><JobStatus :status="job.status" /></TableCell>
-          <TableCell class="tabular-nums">{{ jobAttempts(job) }}</TableCell>
-          <TableCell>
-            <span :class="!job.user && 'text-muted-foreground'">{{
-              job.user?.name || t("jobs.system")
-            }}</span>
-          </TableCell>
-          <TableCell class="text-destructive max-w-64 truncate" :title="job.error ?? undefined">
-            {{ job.error ?? "" }}
-          </TableCell>
-          <TableCell class="text-right whitespace-nowrap">
-            <!-- A mouse reveals the actions on hover or focus. Touch screens always show them. -->
-            <div
-              class="inline-flex items-center gap-0.5 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within/row:opacity-100 pointer-fine:group-hover/row:opacity-100"
-            >
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                :title="t('jobs.details')"
-                @click="viewing = job"
-              >
-                <Icon name="eye" />
-                <span class="max-md:sr-only">{{ t("jobs.details") }}</span>
-              </Button>
-              <Button
-                v-for="action in jobActions(job)"
-                :key="action"
-                type="button"
-                variant="ghost"
-                size="sm"
-                :class="action === 'cancel' && 'hover:text-destructive'"
-                :title="t(actions[action].label)"
-                :disabled="busy === job.id"
-                @click="emit('action', action, job)"
-              >
-                <Icon :name="actions[action].icon" />
-                <span class="max-md:sr-only">{{ t(actions[action].label) }}</span>
-              </Button>
-            </div>
-          </TableCell>
-        </TableRow>
-      </TableBody>
-    </Table>
-  </div>
+  <DataTable
+    :columns="columns"
+    :rows="jobs"
+    clickable
+    data-testid="jobs-table"
+    @open="viewing = $event"
+  >
+    <template #cell-task="{ row }">
+      <span class="font-mono text-xs">{{ row.task }}</span>
+    </template>
+    <template #cell-target="{ row }">
+      <template v-if="targetLabel(row)">
+        <RouterLink :to="targetLabel(row)!.to" class="underline-offset-2 hover:underline">
+          {{ targetLabel(row)!.label }}
+        </RouterLink>
+        <span v-if="row.docId" class="text-muted-foreground ml-1 font-mono text-xs">
+          {{ row.docId.slice(0, 8) }}
+        </span>
+        <span
+          v-if="row.locale"
+          class="bg-muted text-muted-foreground ml-1.5 rounded px-1.5 py-0.5 text-xs"
+        >
+          {{ localeLabel(row.locale) }}
+        </span>
+      </template>
+      <span v-else class="text-muted-foreground">{{ row.target ?? "–" }}</span>
+    </template>
+    <template #cell-runAt="{ row }">
+      {{ formatDateTime(row.runAt, locale, timeZone) }}
+      <span class="text-muted-foreground ml-1 text-xs">{{ ago(row.runAt, locale) }}</span>
+    </template>
+    <template #cell-status="{ row }"><JobStatus :status="row.status" /></template>
+    <template #cell-attempts="{ row }">
+      <span class="tabular-nums">{{ jobAttempts(row) }}</span>
+    </template>
+    <template #cell-user="{ row }">
+      <span :class="!row.user && 'text-muted-foreground'">{{
+        row.user?.name || t("jobs.system")
+      }}</span>
+    </template>
+    <template #cell-error="{ row }">
+      <span class="text-destructive" :title="row.error ?? undefined">{{ row.error ?? "" }}</span>
+    </template>
+    <template #menu="{ row }">
+      <div class="inline-flex items-center gap-0.5">
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          :title="t('jobs.details')"
+          @click="viewing = row"
+        >
+          <Icon name="eye" />
+          <span class="max-md:sr-only">{{ t("jobs.details") }}</span>
+        </Button>
+        <Button
+          v-for="action in jobActions(row)"
+          :key="action"
+          type="button"
+          variant="ghost"
+          size="xs"
+          :class="action === 'cancel' && 'hover:text-destructive'"
+          :title="t(actions[action].label)"
+          :disabled="busy === row.id"
+          @click="emit('action', action, row)"
+        >
+          <Icon :name="actions[action].icon" />
+          <span class="max-md:sr-only">{{ t(actions[action].label) }}</span>
+        </Button>
+      </div>
+    </template>
+    <template #empty>
+      <div class="flex flex-col items-center gap-2">
+        <Icon name="inbox" class="text-xl" />
+        {{ t("common.nothingYet") }}
+      </div>
+    </template>
+  </DataTable>
 
   <JobDetails v-model:open="detailsOpen" :job="viewing" :target="viewing && targetLabel(viewing)" />
 </template>
