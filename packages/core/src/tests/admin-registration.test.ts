@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { defineCms, definePlugin } from "../index.ts";
 import { clientRef } from "../admin/config.ts";
-import { admin, base, origin, post, setup } from "./setup.ts";
+import { admin, base, origin, post, setup, withMedia } from "./setup.ts";
 
 describe("admin registration", () => {
   it("exposes only branding publicly and active registrations after sign-in", async () => {
@@ -105,6 +105,66 @@ describe("admin registration", () => {
     expect(() => defineCms({ ...base, admin: { adminBar: { position: "top" as never } } })).toThrow(
       "adminBar.position",
     );
+  });
+});
+
+describe("table view", () => {
+  it("sends each collection's view and columns in /schema, with defaults resolved", async () => {
+    const { client } = setup(
+      defineCms({
+        ...base,
+        admin: { view: "table" },
+        collections: {
+          posts: base.collections.posts,
+          notes: { view: "pane", fields: { body: { type: "richtext" }, text: { type: "text" } } },
+          tags: {
+            titleField: "name",
+            columns: ["name", "createdAt"],
+            fields: { name: { type: "text" } },
+          },
+        },
+      }),
+    );
+    await client.signUp(admin);
+    const { collections } = await client.getSchema();
+    expect(collections?.posts).toMatchObject({ view: "table", columns: ["title", "updatedAt"] });
+    expect(collections?.notes).toMatchObject({ view: "pane", columns: ["text", "updatedAt"] });
+    expect(collections?.tags).toMatchObject({ view: "table", columns: ["name", "createdAt"] });
+  });
+
+  it("defaults to the pane view", async () => {
+    const { client } = setup(defineCms(base));
+    await client.signUp(admin);
+    expect((await client.getSchema()).collections?.posts).toMatchObject({ view: "pane" });
+  });
+
+  it.each([
+    [["nope"], /unknown column "nope"/],
+    [["seo"], /group field/],
+    [["publishedAt"], /unknown column "publishedAt"/],
+  ])("throws at startup for the columns %j", (columns, message) => {
+    const posts = { ...base.collections.posts, columns };
+    expect(() => defineCms({ ...base, collections: { posts } })).toThrow(message);
+  });
+
+  it("sends the thumbnail field of a collection in /schema", async () => {
+    const posts = {
+      thumbnailField: "hero",
+      fields: { title: { type: "text" }, hero: { type: "image" } },
+    };
+    const { client } = withMedia({}, { collections: { posts } });
+    await client.signUp(admin);
+    expect((await client.getSchema()).collections?.posts).toMatchObject({
+      thumbnailField: "hero",
+    });
+  });
+
+  it.each([
+    ["nope", /unknown thumbnail field "nope"/],
+    ["title", /thumbnail field "posts.title" is a text field/],
+  ])("throws at startup for the thumbnail field %j", (thumbnailField, message) => {
+    const posts = { ...base.collections.posts, thumbnailField };
+    expect(() => defineCms({ ...base, collections: { posts } } as never)).toThrow(message);
   });
 });
 

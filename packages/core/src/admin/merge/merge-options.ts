@@ -34,6 +34,8 @@ export type ActionEntry = {
 export type AdminRuntime = {
   /** The host's `admin.path`, without a trailing slash. Defaults to `/admin`. */
   path: string;
+  /** The host's `admin.view`: how collections without their own `view` list documents. */
+  view: "pane" | "table";
   descriptor: AdminDescriptor;
   fieldLoaders: Map<string, Loader<FieldLoadContext>>;
   pageLoaders: Map<string, Loader<PageLoadContext>>;
@@ -97,6 +99,7 @@ export function mergeAdmin(
 
   return {
     path: adminPath(host.path)!,
+    view: host.view ?? "pane",
     descriptor,
     fieldLoaders,
     pageLoaders,

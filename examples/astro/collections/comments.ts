@@ -7,6 +7,8 @@ export const comments = defineCollection({
   nav: { group: "Blog", icon: "message-square" },
   titleField: "body",
   drafts: false,
+  view: "table",
+  columns: ["body", "name", "approved", "post", "createdAt"],
   visualEditing: false,
   access: {
     create: true,
