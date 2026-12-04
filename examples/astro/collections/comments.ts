@@ -1,6 +1,6 @@
 import { defineCollection } from "tenoncms";
 
-// Visitors comment without a session, on the post page or with `POST /_tenon/collections/comments`. They see
+// Only the post page creates comments, through the server `cms`, so the admin shows no add button. Visitors see
 // approved comments only; editors and admins moderate in the list, not on the page.
 export const comments = defineCollection({
   label: "Comments",
@@ -11,7 +11,7 @@ export const comments = defineCollection({
   columns: ["body", "name", "approved", "post", "createdAt"],
   visualEditing: false,
   access: {
-    create: true,
+    create: false,
     read: ({ user }) => (user ? true : { approved: true }),
     update: ["admin", "editor"],
     delete: ["admin", "editor"],
@@ -20,7 +20,6 @@ export const comments = defineCollection({
     post: { type: "relation", collection: "posts", required: true, onDelete: "cascade" },
     name: { type: "text", required: true, maxLength: 80 },
     body: { type: "textarea", label: "Comment", required: true, maxLength: 2000, readOnly: true },
-    // A visitor's value is dropped, so a new comment waits for approval.
-    approved: { type: "boolean", default: false, access: { create: ["admin", "editor"] } },
+    approved: { type: "boolean", default: false },
   },
 });
