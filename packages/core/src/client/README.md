@@ -8,28 +8,28 @@
 
 `create-client.ts` → `read-query.ts` → `create-request.ts` → `errors.ts`
 
-`createClient()` binds each method to its route and splits `where` and `limit` from the read options. `readQuery()` turns `populate` and `select` objects into dotted paths. `request()` builds the URL under `API_BASE`, sends the body as JSON and parses the response with `readReply()`. A non-2xx status throws a `CmsError` with the status and the parsed body. So does a 2xx answer that is not JSON, such as a host page for a method that the host's route does not hand to the CMS. Only a `204` resolves to `null` without a body.
+`createClient()` binds each method to its route and splits `where`, `sort`, `limit` and `offset` from the read options. `whereQuery()` turns `where` into `key=value` and `key[op]=value` parameters, and `sort` goes as keys separated by commas. `readQuery()` turns `populate` and `select` objects into dotted paths. `count()` calls `/count` with `where`, `locale` and `fallback` and returns the number. `bulk()` posts `{ action, ids, ...options }` to `/bulk` and returns `{ done, failed }`. `request()` builds the URL under `API_BASE`, sends the body as JSON and parses the response with `readReply()`. A non-2xx status throws a `CmsError` with the status and the parsed body. So does a 2xx answer that is not JSON, such as a host page for a method that the host's route does not hand to the CMS. Only a `204` resolves to `null` without a body.
 
 `client.media.upload()` runs through `upload.ts`: it creates an upload, sends the parts 4 at a time with retries, and completes it. Parts to the CMS go as `application/octet-stream`, so the CSRF check passes them without an `Origin`, as the CLI sends them. On failure or abort it deletes the upload.
 
 ## Files
 
-| Path                       | Responsibility                                                                                 |
-| -------------------------- | ---------------------------------------------------------------------------------------------- |
-| `index.ts`                 | Public exports and the augmentable `Register` interface.                                       |
-| `types/index.ts`           | Barrel of the public types. Internal helpers stay out.                                         |
-| `types/client.ts`          | `Client`, `Session`, `Perspective`, `DeviceCode`, `LocaleOption` and `DiscardOption`.          |
-| `types/schema.ts`          | The HTTP view of the schema (`Collections`, `Globals`), `RegisteredCms`, and read helpers.     |
-| `types/options.ts`         | `ClientOptions`, `FindOptions` and `UploadOptions`.                                            |
-| `types/media.ts`           | `MediaClient`.                                                                                 |
-| `create-client.ts`         | `createClient()`: binds content, global, auth, preview and media methods.                      |
-| `create-request-client.ts` | `createRequestClient()`: the client of one page request on another server, with its cookie.    |
-| `create-request.ts`        | `createRequest()`: binds origin and `fetch`, serializes requests, parses replies.              |
-| `read-query.ts`            | `readQuery()`: serializes `populate`, `depth`, `select`, `locale`, `fallback`, `alternates`.   |
-| `upload.ts`                | `createUpload()` and `sendFile()`: multipart upload with parallel parts, retries and progress. |
-| `errors.ts`                | `CmsError`, with status and parsed body.                                                       |
-| `constants.ts`             | `API_BASE` (the path of the HTTP API), `API_KEY_HEADER`, `LOCK_TTL` and `DEVICE_CLIENT_ID`.    |
-| `register.d.ts`            | Fills `Register` with the host's `cms` type.                                                   |
+| Path                       | Responsibility                                                                                                                            |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`                 | Public exports and the augmentable `Register` interface.                                                                                  |
+| `types/index.ts`           | Barrel of the public types. Internal helpers stay out.                                                                                    |
+| `types/client.ts`          | `Client`, `Session`, `Perspective`, `DeviceCode`, `LocaleOption` and `DiscardOption`.                                                     |
+| `types/schema.ts`          | The HTTP view of the schema (`Collections`, `Globals`), `RegisteredCms`, and read helpers.                                                |
+| `types/options.ts`         | `ClientOptions`, `FindOptions` and `UploadOptions`.                                                                                       |
+| `types/media.ts`           | `MediaClient`.                                                                                                                            |
+| `create-client.ts`         | `createClient()`: binds content, global, auth, preview and media methods.                                                                 |
+| `create-request-client.ts` | `createRequestClient()`: the client of one page request on another server, with its cookie.                                               |
+| `create-request.ts`        | `createRequest()`: binds origin and `fetch`, serializes requests, parses replies.                                                         |
+| `read-query.ts`            | `readQuery()`: serializes `populate`, `depth`, `select`, `locale`, `fallback`, `alternates`. `whereQuery()`: `where` as query parameters. |
+| `upload.ts`                | `createUpload()` and `sendFile()`: multipart upload with parallel parts, retries and progress.                                            |
+| `errors.ts`                | `CmsError`, with status and parsed body.                                                                                                  |
+| `constants.ts`             | `API_BASE` (the path of the HTTP API), `API_KEY_HEADER`, `LOCK_TTL` and `DEVICE_CLIENT_ID`.                                               |
+| `register.d.ts`            | Fills `Register` with the host's `cms` type.                                                                                              |
 
 Each client keeps its own closures, so two clients with different origins or `fetch` functions do not share state.
 
