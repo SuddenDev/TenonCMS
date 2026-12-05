@@ -14,7 +14,7 @@ import type { Schema } from "../schema/index.ts";
 import { API_BASE, API_KEY_HEADER, DEVICE_CLIENT_ID } from "./constants.ts";
 import { CmsError } from "./errors.ts";
 import { createRequest, readReply } from "./create-request.ts";
-import { readQuery, type ReadQuery } from "./read-query.ts";
+import { readQuery, type ReadQuery, whereQuery } from "./read-query.ts";
 import type {
   Client,
   ClientOptions,
@@ -26,7 +26,12 @@ import type {
 } from "./types/index.ts";
 import { createUpload, sendFile } from "./upload.ts";
 
-type FindQuery = ReadQuery & { where?: object; limit?: number };
+type FindQuery = ReadQuery & {
+  where?: object;
+  sort?: string | readonly string[];
+  limit?: number;
+  offset?: number;
+};
 const when = (at: ScheduleOptions["at"]) =>
   typeof at === "string" ? at : new Date(at).toISOString();
 
@@ -70,15 +75,26 @@ export function createClient<C extends { schema: Schema } = RegisteredCms>({
 
   // The implementation is untyped; `Client` types it for the host.
   const client = {
-    find: (name: string, { where, limit, ...read }: FindQuery = {}) =>
+    find: (name: string, { where, sort, limit, offset, ...read }: FindQuery = {}) =>
       request("GET", collection(name), undefined, {
-        ...where,
+        ...whereQuery(where),
+        sort: typeof sort === "string" ? sort : sort?.join(","),
         ...(limit && { limit }),
+        offset,
         ...readQuery(read),
       }),
 
     findOne: async (name: string, options: FindQuery) =>
       (await client.find(name, { ...options, limit: 1 }))[0],
+
+    count: async (name: string, { where, locale, fallback }: FindQuery = {}) =>
+      (
+        await request("GET", `${collection(name)}/count`, undefined, {
+          ...whereQuery(where),
+          locale,
+          fallback,
+        })
+      ).count,
 
     findById: (name: string, id: string, options: ReadQuery = {}) =>
       request("GET", doc(name, id), undefined, readQuery(options)),
@@ -108,6 +124,13 @@ export function createClient<C extends { schema: Schema } = RegisteredCms>({
       request("DELETE", `${doc(name, id)}/draft`, undefined, options),
 
     duplicate: (name: string, id: string) => request("POST", `${doc(name, id)}/duplicate`),
+
+    reorder: (
+      name: string,
+      id: string,
+      placement: object,
+      { sort, locale, fallback }: { sort?: unknown; locale?: string; fallback?: boolean } = {},
+    ) => request("POST", `${doc(name, id)}/reorder`, { ...placement, sort }, { locale, fallback }),
 
     copyLocale: (name: string, id: string, { from, to }: { from: string; to: string }) =>
       request("POST", `${doc(name, id)}/locales/${enc(to)}/copy`, { from }),
@@ -140,6 +163,9 @@ export function createClient<C extends { schema: Schema } = RegisteredCms>({
 
     restoreVersion: (name: string, id: string, version: string) =>
       request("POST", `${doc(name, id)}/versions/${enc(version)}/restore`),
+
+    bulk: (name: string, action: string, ids: readonly string[], options: object = {}) =>
+      request("POST", `${collection(name)}/bulk`, { ...options, action, ids }),
 
     delete: (name: string, id: string, options: DeleteOptions = {}) =>
       request("DELETE", doc(name, id), undefined, options),

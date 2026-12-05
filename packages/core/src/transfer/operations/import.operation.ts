@@ -24,7 +24,7 @@ import {
 } from "../format.ts";
 import { ANY_ROW, type ArchiveManifest, ROWS, readManifest, readNdjson } from "../read-archive.ts";
 import { type ArchiveMedia, archiveMedia, archiveTargets, checkArchive } from "./check-archive.ts";
-import { sessionTables } from "./full-tables.ts";
+import { jsonColumns, sessionTables } from "./full-tables.ts";
 
 type Row = Record<string, unknown>;
 type Rows = Record<TableName, Row[]>;
@@ -88,11 +88,14 @@ export async function importContent(
     const db = await databaseForScope(core, inner);
     const counts = { media: files } as ImportCounts;
     if (extra.length) {
+      // Only Postgres returns JSON parsed. SQLite rows hold it as text already.
+      const json =
+        manifest?.dialect === "postgres" ? await jsonColumns(core) : new Map<string, Set<string>>();
       for (const table of await sessionTables(core, db))
         await db.deleteFrom(table as never).execute();
       for (const { table } of [...extra].reverse()) await db.deleteFrom(table as never).execute();
       for (const { table, columns, rows } of extra)
-        counts[table] = await insertExtraRows(db, table, columns, rows);
+        counts[table] = await insertExtraRows(db, table, columns, rows, json.get(table));
     }
     if (mode === "replace") await deleteContent(db);
     const keep = mode === "missing" ? await newRows(db, rows) : rows;
@@ -258,12 +261,24 @@ const withActors = (actors: Set<string>) => (row: Row) => {
   return out;
 };
 
-async function insertExtraRows(db: Db, table: string, columns: string[], rows: Row[]) {
+/**
+ * @param json The columns whose values are parsed JSON. They go in as JSON text, which both dialects take: SQLite cannot
+ * bind an object, and `pg` would send an array as a Postgres array.
+ */
+async function insertExtraRows(
+  db: Db,
+  table: string,
+  columns: string[],
+  rows: Row[],
+  json = new Set<string>(),
+) {
+  const value = (r: Row, c: string) =>
+    json.has(c) && r[c] != null ? JSON.stringify(r[c]) : (r[c] ?? null);
   const batch = rowsPerInsert(columns);
   for (let i = 0; i < rows.length; i += batch) {
     const values = rows
       .slice(i, i + batch)
-      .map((r) => Object.fromEntries(columns.map((c) => [c, r[c] ?? null])));
+      .map((r) => Object.fromEntries(columns.map((c) => [c, value(r, c)])));
     await (db as Kysely<any>).insertInto(table).values(values).execute();
   }
   return rows.length;

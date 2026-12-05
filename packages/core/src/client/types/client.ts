@@ -5,11 +5,15 @@ import type { AdminDescriptor, Text } from "../../admin/index.d.ts";
 import type { Localization } from "../../cms/config/options.ts";
 import type {
   Checked,
+  CountOptions,
   Data,
   Doc,
   GlobalMeta,
   Locale,
+  OrderableName,
+  OrderKey,
   ReadOptions,
+  ReorderOptions,
   Schema,
 } from "../../schema/index.ts";
 import type { Invite, InviteResult } from "../../users/types.ts";
@@ -18,6 +22,7 @@ import type { ApiKey, ApiKeyPermissions, NewApiKey } from "../../api-keys/types.
 import type { Lock } from "../../locks/types.ts";
 import type { CronEntry, Job, JobFilter } from "../../jobs/types.ts";
 import type { ScheduleOptions } from "../../schedule/types.ts";
+import type { BulkAction, BulkResult } from "../../collections/endpoints/bulk.endpoint.ts";
 import type {
   ArchiveCheck,
   ArchiveCounts,
@@ -32,6 +37,7 @@ import type {
   SyncChoice,
 } from "../../content/writes/sync-structure.ts";
 import type { Version, VersionWithData } from "../../versions/types.ts";
+import type { Placement } from "../../collections/operations/reorder.operation.ts";
 import type { MediaClient } from "./media.ts";
 import type { FindOptions, ImportOptions } from "./options.ts";
 import type {
@@ -101,7 +107,8 @@ export type DiscardOption<C> =
 /** The HTTP client. Names and document types come from `C`, the registered `cms`. See {@link RegisteredCms}. */
 export type Client<C extends { schema: Schema } = RegisteredCms> = {
   /**
-   * Lists documents of a collection, newest first.
+   * Lists documents of a collection, newest first unless `sort` says otherwise. An `orderable` collection lists in its
+   * custom order.
    * `GET /_tenon/collections/:collection`
    */
   find<K extends keyof Collections<C> & string, const O extends FindOptions<C, K> = {}>(
@@ -109,7 +116,16 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
     options?: Checked<O, Collections<C>, CollectionFields<C, K>, Depth<C>, true, Locale<C>>,
   ): Promise<ReadCollection<C, K, O>[]>;
 
-  /** Returns the newest document that matches `where`, or `undefined`. */
+  /**
+   * Returns the number of documents that match `where`, under the same rules as `find`.
+   * `GET /_tenon/collections/:collection/count`
+   */
+  count<K extends keyof Collections<C> & string>(
+    collection: K,
+    options?: CountOptions<CollectionFields<C, K>, Locale<C>, OrderKey<Collections<C>[K]>>,
+  ): Promise<number>;
+
+  /** Returns the first document that matches `where` (the newest, unless `sort` says otherwise), or `undefined`. */
   findOne<K extends keyof Collections<C> & string, const O extends FindOptions<C, K>>(
     collection: K,
     options: Checked<O, Collections<C>, CollectionFields<C, K>, Depth<C>, true, Locale<C>>,
@@ -232,6 +248,20 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
   ): Promise<Doc<CollectionFields<C, K>>>;
 
   /**
+   * Puts a document of an `orderable` collection directly before or directly after another one in the custom order.
+   * With `sort`, the order of that sort becomes the custom order of every document first. Throws a `CmsError` with
+   * status `400` for a placement next to itself, an unknown neighbour or an invalid `sort`, `403` for a `sort` without
+   * `update` on every document, and `404` for a missing document. Needs a session and `update` on the document.
+   * `POST /_tenon/collections/:collection/:id/reorder`
+   */
+  reorder<K extends OrderableName<Collections<C>> & keyof Collections<C>>(
+    collection: K,
+    id: string,
+    placement: Placement,
+    options?: ReorderOptions<CollectionFields<C, K>, Locale<C>>,
+  ): Promise<void>;
+
+  /**
    * Fills the localized fields of `to` with those of `from`, as a draft in `to` (straight to the data with
    * `drafts: false`). It replaces the pending draft of `to`. Throws a `CmsError` with status `400` for an unknown or
    * equal locale, or a collection that is not localized. Needs a session.
@@ -341,6 +371,20 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
     id: string,
     options?: DeleteOptions,
   ): Promise<null>;
+
+  /**
+   * Publishes, unpublishes or deletes up to 100 documents, one after another, each as its own request would, under the
+   * same access rules. One that fails does not stop the others. `locale` is for `publish` and `unpublish`,
+   * `allowBrokenLinks` for `delete`.
+   * `POST /_tenon/collections/:collection/bulk`
+   * @returns The ids that changed, and each one that failed with its status and error body.
+   */
+  bulk(
+    collection: keyof Collections<C> & string,
+    action: BulkAction,
+    ids: readonly string[],
+    options?: { locale?: Locale<C> } & DeleteOptions,
+  ): Promise<BulkResult>;
 
   /**
    * Returns a global. Fields that were never saved are missing.

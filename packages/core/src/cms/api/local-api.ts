@@ -16,10 +16,16 @@ import type {
   SyncChoice,
   SyncStructureOptions,
 } from "../../content/writes/sync-structure.ts";
+import type { Placement } from "../../collections/operations/reorder.operation.ts";
 
 type Options = {
+  /** Filters: a plain value, `null` or an object of operators (`eq`, `ne`, `in`, `contains`, `gt`, `gte`, `lt`, `lte`) per key. */
   where?: Record<string, unknown>;
+  /** A key, `-key` for descending, or a list of them. Default: newest first, the custom order of an `orderable` collection. */
+  sort?: string | readonly string[];
   limit?: number;
+  /** The number of matching documents to skip. */
+  offset?: number;
   populate?: boolean | object;
   depth?: number;
   select?: Record<string, unknown>;
@@ -57,6 +63,11 @@ export type LocalApi = {
   email: EmailApi;
   find(collection: string, options?: Options): Promise<Row[]>;
   findOne(collection: string, options: Options): Promise<Row | undefined>;
+  /** The number of documents that match `where`, under the same rules as `find`. */
+  count(
+    collection: string,
+    options?: Pick<Options, "where" | "locale" | "fallback">,
+  ): Promise<number>;
   findById(collection: string, id: string, options?: Options): Promise<Row | undefined>;
   create(collection: string, data: Record<string, unknown>, options?: WriteOptions): Promise<Row>;
   update(
@@ -95,6 +106,16 @@ export type LocalApi = {
   ): Promise<Row | StructureCounts | undefined>;
   /** Makes every document of a collection follow it. */
   applySyncStructure(collection: string, options?: { dryRun?: boolean }): Promise<AppliedStructure>;
+  /**
+   * Puts a document of an `orderable` collection directly before or after another. `sort` first makes the order of
+   * that sort the custom order. `false` for a missing document.
+   */
+  reorder(
+    collection: string,
+    id: string,
+    placement: Placement,
+    options?: Pick<Options, "sort" | "locale" | "fallback">,
+  ): Promise<boolean>;
   /**
    * The `alternates` of the document whose `permalink` is `url`, or `null` when no document has it. `url` is a public
    * path with the locale prefix of `routing`; its locale is read from the prefix, or from `options.locale`. Only a

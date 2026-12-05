@@ -15,6 +15,22 @@ export type Collection<F extends Fields = Fields> = Layout & {
   fields: F;
   /** Field shown in the admin list view. Defaults to the first field. */
   titleField?: string;
+  /**
+   * How the admin lists the documents: `"pane"` or `"table"`. Default: `admin.view` of `defineCms()`. `/schema` sends
+   * the resolved value.
+   */
+  view?: "pane" | "table";
+  /**
+   * The columns the admin's table shows by default: top-level field keys, `createdAt` and `updatedAt`. Rich text,
+   * blocks, arrays, groups and joins cannot be columns. Default: the title field and `updatedAt`. `/schema` sends the
+   * resolved value.
+   */
+  columns?: readonly (Extract<keyof F, string> | "createdAt" | "updatedAt")[];
+  /**
+   * A top-level image field whose image the admin shows next to each document in the pane list. Of a `many` field,
+   * the first image. Default: none, so the list shows the collection's icon.
+   */
+  thumbnailField?: Extract<keyof F, string>;
   /** Template / link structure of the document's public URL. The host's routes MUST serve it. Used to generate alternative language urls and as default for the admin preview option {@link Preview} */
   permalink?: Preview;
   /** Whether `/sitemap.xml` lists the documents. Needs a `permalink`. Default `true`. */
@@ -29,6 +45,12 @@ export type Collection<F extends Fields = Fields> = Layout & {
    * document, admins per entry in the `translations` settings. Needs `localized`. Default `true`.
    */
   syncStructure?: boolean;
+  /**
+   * Editors MAY put the documents in their own order. `reorder()` places a document before or after another, and reads
+   * sort by it unless `sort` says otherwise. New documents come first. The order is the same in every locale, and it is
+   * neither a draft nor a version. A field MUST NOT be named `custom` then. Default `false`.
+   */
+  orderable?: boolean;
   /** Documents keep a draft next to the published data, saved with `{ draft: true }` and published with `publish()`. Default `true`. */
   drafts?: boolean;
   /**

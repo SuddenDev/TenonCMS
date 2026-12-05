@@ -3,8 +3,8 @@ import { contextOf, inner, outerScope } from "../cms/runtime/operation-context.t
 import { caller } from "../auth/get-caller.ts";
 import { type ContentTarget, collectionTarget, target } from "../content/targets.ts";
 import { hookArgs } from "../content/lifecycle/hook-args.ts";
-import { filterable } from "../schema/traversal/filterable.ts";
 import { mediaByKey } from "../db/queries/media/media-by-key.query.ts";
+import { AUTHOR_KEYS } from "../schema/traversal/filterable.ts";
 import { ValidationError } from "../errors.ts";
 import { decide, enforce, matches } from "./rule.ts";
 import { fieldAllowed } from "./field-access.ts";
@@ -51,23 +51,26 @@ export function canQueryField(core: Core, scope: Inner, name: ContentTarget, key
   return !!field && fieldAllowed(scope, field, "read", { ...hookArgs(scope, name, {}), path: key });
 }
 
-/** Validates filter keys and their read rules before querying. Unknown and unfilterable keys retain their errors. */
-export async function checkReadWhere(
+/**
+ * Checks that the caller MAY filter or sort by each key: `createdBy` and `updatedBy` need a user, an API key or server
+ * code, a field its read rule. Times are public. The keys MUST be checked against the schema first.
+ * @throws {ValidationError} For a key the caller MAY NOT read.
+ */
+export async function checkQueryKeys(
   core: Core,
   scope: Inner,
   name: ContentTarget,
-  where?: object,
+  keys: readonly { key: string }[],
 ) {
   const { fields } = target(core, name);
   const denied = (key: string) => new ValidationError({ [key]: "Not filterable" });
-  for (const key of Object.keys(where ?? {})) {
-    if (key === "createdBy" || key === "updatedBy") {
+  for (const key of new Set(keys.map((k) => k.key))) {
+    if (AUTHOR_KEYS.includes(key)) {
       if (!scope.user && !scope.apiKey && !scope.overrideAccess) throw denied(key);
       continue;
     }
-    if (!Object.hasOwn(fields, key)) throw new Error(`Unknown field "${key}"`);
-    if (!filterable(fields, key)) throw new Error(`Field "${key}" is not filterable`);
-    if (!(await canQueryField(core, scope, name, key))) throw denied(key);
+    if (Object.hasOwn(fields, key) && !(await canQueryField(core, scope, name, key)))
+      throw denied(key);
   }
 }
 

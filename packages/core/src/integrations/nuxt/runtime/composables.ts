@@ -12,6 +12,7 @@ import type cms from "#tenon/config";
 import {
   type Checked,
   type Collections as HttpCollections,
+  type CountOptions,
   createClient,
   type FindOptions,
   type Globals as HttpGlobals,
@@ -171,6 +172,17 @@ export function useTenon() {
         () => keyOf(`${collection}:one`, toValue(options)),
         async () =>
           (await client.findOne<K, O>(collection, withLocale(toValue(options)) as never)) ?? null,
+      );
+    },
+
+    /** The number of documents that match `where`. A count holds no document, so the live preview does not change it. */
+    count<K extends keyof Collections & string>(
+      collection: K,
+      options: MaybeRefOrGetter<CountOptions<Fields<K>, L>> = {},
+    ) {
+      return useAsyncData(
+        () => `tenon:${keyOf(`${collection}:count`, toValue(options))}`,
+        () => client.count(collection, withLocale(toValue(options))),
       );
     },
 

@@ -206,7 +206,25 @@ const cmsMigrations: Record<string, Migration> = {
       )`.execute(db);
     },
   },
+  // The custom order of orderable collections. `NULL` until the first reorder places the document.
+  "013_cms_documents_sort_order": {
+    async up(db) {
+      await sql`ALTER TABLE cms_documents ADD COLUMN sort_order real`.execute(db);
+      await sql`CREATE INDEX IF NOT EXISTS cms_documents_sort_order_idx ON cms_documents (collection, sort_order)`.execute(
+        db,
+      );
+    },
+  },
 };
+
+/**
+ * The names of the CMS migrations this version ships, per dialect: `sqlite` and `postgres`. They differ, because
+ * Postgres has fewer, combined migrations.
+ */
+export const migrationNames: ReadonlyMap<string, readonly string[]> = new Map([
+  ["sqlite", Object.keys(cmsMigrations)],
+  ["postgres", Object.keys(postgresMigrations)],
+]);
 
 /** The Kysely migrator for the CMS tables of the database's dialect, with its own migration tables. */
 export const migrator = (db: Kysely<Database>) =>

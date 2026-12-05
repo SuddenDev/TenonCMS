@@ -17,3 +17,9 @@ export function can(
     value === null ? doc[key] == null : doc[key] === value,
   );
 }
+
+/** Whether the signed-in user MAY `op` every document of a collection: a `where` does not allow it. */
+export function canAll(entry: { access?: object } | undefined, op: string) {
+  const permission = (entry?.access as Record<string, Permission> | undefined)?.[op];
+  return permission !== false && typeof permission !== "object";
+}

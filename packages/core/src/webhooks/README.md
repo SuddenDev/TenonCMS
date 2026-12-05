@@ -10,6 +10,7 @@ Outgoing webhooks. A change of published content queues one `tenon:webhook` job 
 
 - `slot()` appends the webhook hook after the root hooks of `afterChange` and `afterDelete`, so it sees the final document. Every path that runs those stages sends: create, update, publish, `setGlobal`, unpublish (`unpublish-document.ts`), locale removal (`remove-locale.ts`), delete (`remove-document.ts`) and `onDelete` effects. Draft saves return before `afterChange` and send nothing. Media has no hooks.
 - The event is `delete` for `afterDelete`, `create` for operation `create`, else `update`.
+- A reorder (`collections/operations/reorder.operation.ts`) changes no data and runs no change hooks. It runs only `webhookHooks()` of `afterChange`, with the published document as `doc` and `previousDoc`, so a published document sends an `update`.
 - `describeChange()` builds the body once per change: `permalink` from the document after, `previousPermalink` from the one before, both through `permalinkUrl()` with the hook's `cms`, so a relation hop reads inside the transaction.
 - The job payload is `{ webhook, changes: [change], truncated }`. The URL, secrets and headers stay in the config. A change is minimal, or full (with `doc` and `previousDoc`) for `"full"` and for a `payload` function, which needs the documents when the job sends.
 - `queueJob()` joins the write's transaction. A rollback drops the job.

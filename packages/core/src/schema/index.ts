@@ -1,22 +1,18 @@
 export type * from "./fields/index.ts";
 export type * from "./hooks/index.ts";
 export type { CheckRefs, CheckSharedBlocks } from "./inference/check-refs.ts";
-export type {
-  Data,
-  Doc,
-  File,
-  FilterKey,
-  GlobalMeta,
-  Image,
-  PermalinkMeta,
-} from "./inference/data.ts";
+export type { Data, Doc, File, GlobalMeta, Image, PermalinkMeta } from "./inference/data.ts";
+export type { FilterKey, OrderableName, OrderKey } from "./inference/where.ts";
 export type {
   Checked,
+  CountOptions,
   Exact,
   Populate,
   PopulateArg,
   PopulateOf,
+  QueryOptions,
   ReadOptions,
+  ReorderOptions,
   Select,
   SelectArg,
   SelectOf,

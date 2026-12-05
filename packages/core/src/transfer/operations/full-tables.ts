@@ -49,6 +49,27 @@ export async function sessionTables(core: Core, db: Db) {
   return names.filter((n) => existing.has(n));
 }
 
+const JSON_TYPES = new Set(["json", "string[]", "number[]"]);
+
+/**
+ * better-auth's columns that hold JSON: fields of type `json`, `string[]` and `number[]`. Postgres stores them as `jsonb`
+ * and returns them parsed, SQLite stores them as text.
+ * @returns The column names per table.
+ */
+export async function jsonColumns(core: Core) {
+  const tables = getAuthTables((await core.auth()).options);
+  return new Map(
+    Object.values(tables).map((table) => [
+      table.modelName,
+      new Set(
+        Object.entries(table.fields)
+          .filter(([, field]) => typeof field.type === "string" && JSON_TYPES.has(field.type))
+          .map(([key, field]) => field.fieldName ?? key),
+      ),
+    ]),
+  );
+}
+
 function authTableNames(options: BetterAuthOptions) {
   const tables = getAuthTables(options);
   const skipped = new Set(SKIPPED_AUTH.map((key) => tables[key]?.modelName).filter(Boolean));

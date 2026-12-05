@@ -153,4 +153,13 @@ export const postgresMigrations: Record<string, Migration> = {
       )`.execute(db);
     },
   },
+  // The Postgres twin of `013_cms_documents_sort_order`.
+  "005_cms_documents_sort_order": {
+    async up(db: Kysely<any>) {
+      await sql`ALTER TABLE cms_documents ADD COLUMN sort_order double precision`.execute(db);
+      await sql`CREATE INDEX cms_documents_sort_order_idx ON cms_documents (collection, sort_order)`.execute(
+        db,
+      );
+    },
+  },
 };

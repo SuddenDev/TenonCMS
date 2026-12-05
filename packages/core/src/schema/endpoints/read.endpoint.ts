@@ -6,12 +6,15 @@ import type { Caller } from "../../cms/runtime/types.ts";
 import { isObject } from "../condition.ts";
 import type { Schema } from "../index.ts";
 import type { Role } from "../../users/roles.ts";
+import { tableColumns } from "../../collections/config/columns.ts";
 
 /** What `/schema` sends next to the collections and globals. */
 type SchemaExtras = {
   media?: { thumbnails: boolean };
   site?: string;
   admin?: AdminDescriptor;
+  /** The default `view` of collections: `admin.view`. */
+  view?: "pane" | "table";
   localization?: Localization;
   roles: Role[];
   /** Whether email is configured. */
@@ -22,18 +25,24 @@ type SchemaExtras = {
 
 /**
  * Serves the schema as JSON on `GET /schema`, for the admin. It is serialized once, without hooks or other functions.
- * With `localization`, it adds the locales and the default locale. `permissions` adds the caller's per request.
+ * Each collection gets its resolved `view` and `columns`. With `localization`, it adds the locales and the default
+ * locale. `permissions` adds the caller's per request.
  * @returns A Hono sub-app with the one route.
  */
 export function readEndpoint(
   schema: Schema,
-  { media, site, admin, localization, roles, email, permissions }: SchemaExtras,
+  { media, site, admin, view = "pane", localization, roles, email, permissions }: SchemaExtras,
 ) {
   const names = new Map(Object.entries(schema.blocks ?? {}).map(([name, b]) => [b, name]));
   const publicSchema = JSON.parse(JSON.stringify(schema, publicValue(names)));
   for (const kind of ["collections", "globals"] as const)
     for (const [name, entry] of Object.entries(schema[kind] ?? {}))
       if (entry.permalink) publicSchema[kind][name].preview = true;
+  for (const [name, entry] of Object.entries(schema.collections ?? {}))
+    Object.assign(publicSchema.collections[name], {
+      view: entry.view ?? view,
+      columns: tableColumns(entry),
+    });
   // What the admin needs to know of the media options.
   if (media) publicSchema.media = { thumbnails: media.thumbnails };
   publicSchema.admin = admin;

@@ -1,5 +1,6 @@
 import type { Fields } from "../fields/index.ts";
 import type { FieldsOf, Keys } from "./common.ts";
+import type { SortOf, WhereOf } from "./where.ts";
 import type { Next, Off, Sub, Wide } from "./read.ts";
 
 /** The populate spec of `Options`: `populate: false`, a populate object, `depth`, or the default depth. */
@@ -176,6 +177,51 @@ export type ReadOptions<
   alternates?: boolean;
   /** Adds `permalink` to documents: the public URL in the read's locale, `null` without one. Collections only. */
   permalink?: boolean;
+};
+
+/** The options of `find` and `findOne` next to the {@link ReadOptions}. `O` is `custom` for an orderable collection. */
+export type QueryOptions<F extends Fields, O extends string = never> = {
+  /**
+   * Filters on fields, `createdBy` / `updatedBy` (user ids) and the times. A plain value matches equal values, `null`
+   * an empty or missing field, and an object takes operators. `undefined` adds no filter. `custom: null` matches the
+   * documents of an `orderable` collection that no reorder has placed yet.
+   */
+  where?: WhereOf<F, O>;
+  /**
+   * The order: a key, `-key` for descending, or a list of them. Empty values come last. `custom` is the custom order of
+   * an `orderable` collection, with the documents no reorder has placed first, newest first. Default: the custom order
+   * there, newest first elsewhere.
+   */
+  sort?: SortOf<F, O>;
+  /** Maximum number of documents. */
+  limit?: number;
+  /** The number of matching documents to skip. Use it with `limit` and `sort` to read pages. */
+  offset?: number;
+};
+
+/** The options of `count`. `O` is `custom` for an orderable collection. */
+export type CountOptions<
+  F extends Fields,
+  L extends string = string,
+  O extends string = never,
+> = Pick<QueryOptions<F, O>, "where"> & {
+  /** The locale whose values `where` matches. Default: the default locale. */
+  locale?: L;
+  /** Whether a missing value or locale reads as the default locale's. Default: `localization.fallback`. */
+  fallback?: boolean;
+};
+
+/** The options of `reorder`. */
+export type ReorderOptions<F extends Fields, L extends string = string> = {
+  /**
+   * Makes the order of this sort the custom order first, for every document, then places the document: the order a
+   * list shows. Needs an `update` rule without a `where`.
+   */
+  sort?: SortOf<F, "custom">;
+  /** The locale whose values `sort` reads. Default: the default locale. */
+  locale?: L;
+  /** Whether a missing value or locale reads as the default locale's. Default: `localization.fallback`. */
+  fallback?: boolean;
 };
 
 /** Checks the `populate` and `select` literals at every level. */

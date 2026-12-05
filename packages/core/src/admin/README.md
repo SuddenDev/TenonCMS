@@ -18,7 +18,7 @@ A field or page with a `load` asks `POST /admin/load` for its data (`load/`). `l
 
 `describe/describe-registration.ts` / `describe/describe-bar-item.ts` (validate, split loader from descriptor) → `merge/merge-options.ts` and `merge/merge-bar.ts` (plugins first, then the host; duplicate field or page keys throw; bar items replace by key, and `false` removes one) → `AdminRuntime` on `Core`
 
-`AdminRuntime.path` is `admin.path` through `adminPath()` (`/admin` by default); the instance exposes it as `cms.adminPath`, and the device login and invite links use it. With `admin: false`, nothing is merged: `Core.admin` is missing, `cms.adminPath` is `undefined`, and `http/app.ts` mounts no admin route.
+`AdminRuntime.view` is the host's `admin.view` (`"pane"` by default); plugins cannot set it. `/schema` resolves it per collection, with the collection's `columns` (`collections/config/columns.ts`), so the descriptor itself has no `view`. `AdminRuntime.path` is `admin.path` through `adminPath()` (`/admin` by default); the instance exposes it as `cms.adminPath`, and the device login and invite links use it. With `admin: false`, nothing is merged: `Core.admin` is missing, `cms.adminPath` is `undefined`, and `http/app.ts` mounts no admin route.
 
 Only `AdminRuntime.descriptor` is serialized. The loaders and the actions' `run` and `access` stay in the instance, in `Map`s keyed by registration. A request selects a registration by key; it never names a module or a function.
 

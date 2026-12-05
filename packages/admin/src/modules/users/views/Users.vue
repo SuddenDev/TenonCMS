@@ -59,46 +59,48 @@ const to = (row: Row) => (row.kind === "user" ? `/users/${row.id}` : `/users/inv
 </script>
 
 <template>
-  <Pane :title="t('nav.users')">
+  <Pane :title="t('nav.users')" storage-key="users">
     <template #actions>
       <Button as-child variant="ghost" size="icon-sm" :aria-label="t('users.new')">
         <RouterLink to="/users/new"><Icon name="plus" /></RouterLink>
       </Button>
     </template>
-    <PaneSearch v-model="search" />
-    <PaneMenu layout="detailed">
-      <PaneMenuSkeleton v-if="loading" />
-      <template v-else>
-        <PaneMenuItem
-          v-for="row in people"
-          :key="row.id"
-          :to="to(row)"
-          icon="user"
-          :label="row.name || row.email"
-          :subtitle="`${roleLabel(row.role)} · ${row.email}`"
-          :active="route.path === to(row)"
-        >
-          <template #end><UserStatus :status="row.status" compact /></template>
-        </PaneMenuItem>
-        <template v-if="pending.length">
-          <PaneMenuLabel>{{ t("users.invites") }}</PaneMenuLabel>
+    <div>
+      <PaneSearch v-model="search" />
+      <PaneMenu layout="detailed">
+        <PaneMenuSkeleton v-if="loading" />
+        <template v-else>
           <PaneMenuItem
-            v-for="row in pending"
+            v-for="row in people"
             :key="row.id"
             :to="to(row)"
-            icon="mail"
-            :label="row.email"
-            :subtitle="roleLabel(row.role)"
+            icon="user"
+            :label="row.name || row.email"
+            :subtitle="`${roleLabel(row.role)} · ${row.email}`"
             :active="route.path === to(row)"
           >
             <template #end><UserStatus :status="row.status" compact /></template>
           </PaneMenuItem>
+          <template v-if="pending.length">
+            <PaneMenuLabel>{{ t("users.invites") }}</PaneMenuLabel>
+            <PaneMenuItem
+              v-for="row in pending"
+              :key="row.id"
+              :to="to(row)"
+              icon="mail"
+              :label="row.email"
+              :subtitle="roleLabel(row.role)"
+              :active="route.path === to(row)"
+            >
+              <template #end><UserStatus :status="row.status" compact /></template>
+            </PaneMenuItem>
+          </template>
+          <p v-if="!filtered.length" class="text-muted-foreground px-2 py-2 text-sm">
+            {{ t("common.noMatches") }}
+          </p>
         </template>
-        <p v-if="!filtered.length" class="text-muted-foreground px-2 py-2 text-sm">
-          {{ t("common.noMatches") }}
-        </p>
-      </template>
-    </PaneMenu>
+      </PaneMenu>
+    </div>
   </Pane>
   <RouterView v-slot="{ Component }">
     <component :is="Component" v-if="Component" :key="route.path" />

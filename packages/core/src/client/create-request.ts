@@ -4,7 +4,7 @@ import type { ClientOptions } from "./types/index.ts";
 
 /**
  * Binds the origin, `fetch` and `auth` headers of one client. `request()` sends `body` as JSON and `query` as the
- * query string, without `undefined` values.
+ * query string, without `undefined` values. An array value repeats its key.
  * @returns `request(method, path, body?, query?)`. It resolves to the parsed body, or `null` for a `204`. It throws as
  * {@link readReply} does.
  */
@@ -16,7 +16,9 @@ export function createRequest(
   return async function request(method: string, path: string, body?: unknown, query?: object) {
     const params = new URLSearchParams(
       Object.entries(query ?? {}).flatMap(([key, value]) =>
-        value === undefined ? [] : [[key, String(value)]],
+        value === undefined
+          ? []
+          : (Array.isArray(value) ? value : [value]).map((v) => [key, String(v)]),
       ),
     );
     const search = params.size ? `?${params}` : "";

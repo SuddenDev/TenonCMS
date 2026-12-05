@@ -47,3 +47,16 @@ export function readQuery({
   if (select) query.select = paths(select).join(",");
   return query;
 }
+
+/**
+ * Turns a `where` into query parameters: `{ views: 2 }` becomes `views=2`, `{ views: { gt: 2 } }` becomes
+ * `views[gt]=2`. `request()` sends `null` as `null`, repeats the key for the list of `in` and drops `undefined`.
+ */
+export function whereQuery(where: object = {}) {
+  const query: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(where)) {
+    if (value === null || typeof value !== "object") query[key] = value;
+    else for (const [op, v] of Object.entries(value)) query[`${key}[${op}]`] = v;
+  }
+  return query;
+}

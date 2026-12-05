@@ -26,6 +26,8 @@ Draft saves check types and run the before hooks, then save the pending version.
 
 `reads/read-documents.ts` → `reads/read-results.ts` → `population/populate.ts` → `population/select-fields.ts`
 
+`read()` first checks `where`, `sort`, `limit` and `offset` with `validateQuery()` (`reads/validate-query.ts`). It turns `where` into `Filter`s: a plain value is `eq`, an object lists operators, and each key takes the operators and values of its field type (`kindOf()`). `createdBy`, `updatedBy`, the times and `hasDraft` are meta keys with their own operators. An unknown key or operator, or a value of the wrong type, throws `ValidationError`. An `orderable` collection also sorts by `custom`, its custom order, and without `sort` it sorts by it. Its `where` takes `custom: null` and `{ ne: null }`: whether a reorder has placed the document. `countDocuments()` checks `where` the same way and counts with `countDocs()`. Both take the read rule, perspective and locale from `requireQueryBounds()`, so a count matches its find.
+
 [access/read.ts](../access/read.ts) owns admission and field-query eligibility before loading. `readDocs()` runs `beforeRead`, population, field and collection `afterRead`, media URLs, `alternates` (`reads/alternates.ts`: one batched published read per locale, then `permalinkUrl()`), `permalink` (`reads/permalinks.ts`: `permalinkUrl()` in the read's locale), then the `select` of relation fields, then the read's `select`. Population replaces relation ids with documents. It loads all targets of one field in one query, and each loaded batch runs its own collection's read hooks in the scope of the outer read. Groups, arrays and blocks pass the plan through and count no hop; the items of every document populate together, an array's with its `fields`, a blocks field's once per block name with that block's sub-plan.
 
 ## Files
@@ -38,6 +40,7 @@ Draft saves check types and run the before hooks, then save the pending version.
 | `lifecycle/collect-hooks.ts`                          | Hook order: collection or global, then plugins, then root, then the webhook hook. None for media.                                          |
 | `lifecycle/hook-args.ts`                              | The arguments every hook gets.                                                                                                             |
 | `lifecycle/run-read-hooks.ts`                         | `beforeRead` and `afterRead`, shared by reads, writes and population.                                                                      |
+| `reads/validate-query.ts`                             | `validateQuery()`: checks `where`, `sort`, `limit` and `offset` against the fields and returns the `Filter`s and `Order`s of the query.    |
 | `reads/drop-unknown-keys.ts`                          | `dropUnknownKeys()`: removes stored keys that are no field before `beforeRead`, inside groups and items too.                               |
 | `reads/`                                              | Load documents and globals, check read options and run read processing.                                                                    |
 | `reads/loc-of.ts`                                     | `locOf()`: the locale descriptor (`Loc`) of a read, with structure fields and their default sync state, or `undefined` when not localized. |

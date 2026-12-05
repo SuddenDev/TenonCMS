@@ -546,6 +546,11 @@ export type AdminOptions = {
    */
   path?: `/${string}`;
   /**
+   * How collections list their documents: `"pane"` (a list next to the open document) or `"table"` (a full-width
+   * table with sorting, filters and pages). A collection's own `view` wins. Default: `"pane"`.
+   */
+  view?: "pane" | "table";
+  /**
    * Wide logo for the top bar and the login. One logo for both, or one per place. A place without a logo shows
    * the icon and the name.
    * @example
@@ -589,7 +594,7 @@ export type AdminOptions = {
  * The admin registrations of a plugin: like {@link AdminOptions}, but a plugin only adds bar `items`. The
  * position, `false` and `path` belong to the host. The host's branding wins over the plugin's.
  */
-export type PluginAdminOptions = Omit<AdminOptions, "adminBar" | "path"> & {
+export type PluginAdminOptions = Omit<AdminOptions, "adminBar" | "path" | "view"> & {
   adminBar?: { items?: Record<string, AdminBarItemRegistration | false> };
 };
 
@@ -636,7 +641,7 @@ export type ActionDescriptor = {
  */
 export type AdminDescriptor = Omit<
   AdminOptions,
-  "path" | "fields" | "pages" | "actions" | "adminBar"
+  "path" | "view" | "fields" | "pages" | "actions" | "adminBar"
 > & {
   /** The `site.name` of `defineCms()`: the name in the sidebar, the login and the page title. */
   name?: string;

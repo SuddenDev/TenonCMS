@@ -27,9 +27,17 @@ export type Slot<F> = F[] | Record<string, F>;
  * The operation a hook runs in:
  * - `'create'`, `'update'`, `'delete'`: a collection write.
  * - `'read'`: `find`, `findOne` and `findById`, and documents loaded by `populate`.
+ * - `'count'`: `count`. Only `beforeOperation` and `afterOperation` run; `result` is the number.
  * - `'getGlobal'`, `'setGlobal'`: a global read or write.
  */
-export type Operation = "create" | "update" | "delete" | "read" | "getGlobal" | "setGlobal";
+export type Operation =
+  | "create"
+  | "update"
+  | "delete"
+  | "read"
+  | "count"
+  | "getGlobal"
+  | "setGlobal";
 
 /** Arguments every hook gets. */
 export type HookArgs = {

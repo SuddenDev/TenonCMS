@@ -15,6 +15,8 @@ export interface PaneProps {
   handle?: "left" | "right";
   /** Renders no header, not even the default one */
   hideHeader?: boolean;
+  /** Keeps the resized width in the browser. Panes with the same key share one width. */
+  storageKey?: string;
 }
 </script>
 <script setup lang="ts">
@@ -37,13 +39,18 @@ const props = withDefaults(defineProps<PaneProps>(), {
 });
 const { t } = useI18n();
 const { forwardRef, currentElement } = useForwardExpose();
-const { expanded, toggleExpand, collapsed, hidden, stacked, toggle, back, width, resize } = usePane(
-  currentElement,
-  props.min,
-  props.max,
-  props.collapsible,
-  props.width,
-);
+const {
+  expanded,
+  toggleExpand,
+  collapsed,
+  hidden,
+  stacked,
+  toggle,
+  back,
+  width,
+  resize,
+  resetWidth,
+} = usePane(currentElement, props.min, props.max, props.collapsible, props.width, props.storageKey);
 providePaneElement(currentElement);
 
 const style = computed(() =>
@@ -143,6 +150,7 @@ function startResize(e: PointerEvent) {
         aria-orientation="vertical"
         :aria-label="t('pane.resize', { title })"
         @pointerdown.prevent="startResize"
+        @dblclick="resetWidth"
       />
     </template>
   </section>

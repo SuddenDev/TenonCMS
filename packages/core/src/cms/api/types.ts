@@ -8,19 +8,24 @@ import type {
   StructureCounts,
   SyncChoice,
 } from "../../content/writes/sync-structure.ts";
+import type { Placement } from "../../collections/operations/reorder.operation.ts";
 import type {
   AlternatesOf,
   PermalinkMeta,
   Checked,
   Data,
+  CountOptions,
   Doc,
-  FilterKey,
   GlobalLocaleMeta,
   LocaleMeta,
   PopulateOf,
+  OrderableName,
+  OrderKey,
+  QueryOptions,
   Read,
   ReadDoc,
   ReadOptions,
+  ReorderOptions,
   Schema,
   GlobalMeta,
   SelectOf,
@@ -38,20 +43,9 @@ type FindOptions<T extends Schema, K extends keyof Collections<T>, L extends str
   Collections<T>[K]["fields"],
   true,
   L
-> & {
-  /**
-   * Equality filters on field values, and on `createdBy` / `updatedBy` (user ids). `null` matches an empty or missing
-   * field. `undefined` adds no filter.
-   */
-  where?: Partial<
-    Record<
-      FilterKey<Collections<T>[K]["fields"]> | "createdBy" | "updatedBy",
-      string | number | boolean | null
-    >
-  >;
-  /** Maximum number of documents. */
-  limit?: number;
-};
+> &
+  QueryOptions<Collections<T>[K]["fields"], OrderKey<Collections<T>[K]>>;
+
 type ReadCollection<
   T extends Schema,
   K extends keyof Collections<T>,
@@ -97,8 +91,8 @@ export type Api<T extends Schema, D extends number, L extends string = string> =
   /** Server-side delivery with the configured adapter. Sends immediately. */
   email: EmailApi;
   /**
-   * Lists documents of a collection, newest first.
-   * In `where`, `null` matches documents where the field is empty or missing, and `undefined` adds no filter.
+   * Lists documents of a collection, newest first unless `sort` says otherwise. An `orderable` collection lists in its
+   * custom order. In `where`, `null` matches documents where the field is empty or missing, and `undefined` adds no filter.
    */
   find<K extends keyof Collections<T> & string, const O extends FindOptions<T, K, L> = {}>(
     collection: K,
@@ -106,7 +100,16 @@ export type Api<T extends Schema, D extends number, L extends string = string> =
   ): Promise<ReadCollection<T, K, O, D, L>[]>;
 
   /**
-   * Returns the newest document that matches `where`, or `undefined`.
+   * Returns the number of documents that match `where`, under the same read rule, perspective and locale as `find`.
+   */
+  count<K extends keyof Collections<T> & string>(
+    collection: K,
+    options?: CountOptions<Collections<T>[K]["fields"], L, OrderKey<Collections<T>[K]>>,
+  ): Promise<number>;
+
+  /**
+   * Returns the first document that matches `where` (the newest, or the first in the custom order of an `orderable`
+   * collection, unless `sort` says otherwise), or `undefined`.
    * In `where`, `null` matches documents where the field is empty or missing, and `undefined` adds no filter.
    */
   findOne<K extends keyof Collections<T> & string, const O extends FindOptions<T, K, L>>(
@@ -265,6 +268,20 @@ export type Api<T extends Schema, D extends number, L extends string = string> =
     collection: keyof Collections<T> & string,
     options?: { dryRun?: boolean },
   ): Promise<AppliedStructure>;
+
+  /**
+   * Puts a document of an `orderable` collection directly before or directly after another one in the custom order.
+   * Needs the `update` rule. It changes neither the data nor `updatedAt`, records no version and runs no change hooks.
+   * A published document sends an `update` webhook. With `sort`, the order of that sort becomes the custom order of
+   * every document first, which needs an `update` rule without a `where`. Throws a `ValidationError` for a placement
+   * next to itself, an unknown neighbour or an invalid `sort`. Returns `false` if the document does not exist.
+   */
+  reorder<K extends OrderableName<Collections<T>> & keyof Collections<T>>(
+    collection: K,
+    id: string,
+    placement: Placement,
+    options?: ReorderOptions<Collections<T>[K]["fields"], L>,
+  ): Promise<boolean>;
 
   /** Deletes a document and applies `onDelete` to every reference to it, in one transaction. */
   delete(

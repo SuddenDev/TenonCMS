@@ -229,6 +229,32 @@ describe("link validation", () => {
 });
 
 describe("link deletion", () => {
+  it("reports linked documents of a bulk delete and deletes them with allowBrokenLinks", async () => {
+    const env = setup(make());
+    await env.client.signUp(admin);
+    const page = await env.cms.create("pages", { slug: "about" });
+    const free = await env.cms.create("pages", { slug: "free" });
+    const article = await env.cms.create("articles", { cta: to(page.id) });
+
+    const first = await env.client.bulk("pages", "delete", [page.id, free.id]);
+    expect(first).toEqual({
+      done: [free.id],
+      failed: [
+        {
+          id: page.id,
+          status: 409,
+          code: "LINKED_CONTENT",
+          message: expect.any(String),
+          references: [{ collection: "articles", id: article.id, field: "cta", draft: false }],
+        },
+      ],
+    });
+
+    const second = await env.client.bulk("pages", "delete", [page.id], { allowBrokenLinks: true });
+    expect(second).toEqual({ done: [page.id], failed: [] });
+    expect(await env.cms.findById("pages", page.id)).toBeUndefined();
+  });
+
   it("throws LINKED_CONTENT and records deleted markers with allowBrokenLinks", async () => {
     const cms = make();
     const page = await cms.create("pages", { slug: "about" });
