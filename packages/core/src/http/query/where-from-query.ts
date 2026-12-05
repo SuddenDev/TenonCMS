@@ -77,8 +77,10 @@ function coerce(type: Field["type"], value: string) {
 }
 
 // The type a query value of `key` is read as. `undefined`: `where` does not take the key.
+// `custom` is the custom order unless a field has the name. The local API checks that the collection is orderable.
 function typeOfKey(fields: Fields, key: string): Field["type"] | undefined {
   if (key === "hasDraft") return "boolean";
   if (AUTHOR_KEYS.includes(key) || TIME_KEYS.includes(key)) return "text";
-  return filterable(fields, key) ? fields[key].type : undefined;
+  if (filterable(fields, key)) return fields[key].type;
+  return key === "custom" && !Object.hasOwn(fields, key) ? "number" : undefined;
 }

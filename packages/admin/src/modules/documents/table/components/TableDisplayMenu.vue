@@ -7,26 +7,31 @@ import { NativeSelect, NativeSelectOption } from "@/shared/components/ui/native-
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
 import { Toggle } from "@/shared/components/ui/toggle";
 import type { TableColumn } from "@/modules/documents/table/columns";
-import { DEFAULT_SORT } from "@/modules/documents/table/query";
 
-// `visible`: the keys of the columns on show, in order. `sort`: `key` or `-key`, `undefined` for the default.
+// `visible`: the keys of the columns on show, in order. `sort`: `key` or `-key`, `undefined` for `defaultSort`.
+// `customOrder` offers the custom order of an orderable collection.
 const props = defineProps<{
   columns: TableColumn[];
   label: (column: TableColumn) => string;
   changed: boolean;
+  defaultSort: string;
+  customOrder?: boolean;
 }>();
 const visible = defineModel<string[]>("visible", { required: true });
 const sort = defineModel<string | undefined>("sort");
 const emit = defineEmits<{ reset: [] }>();
 const { t } = useI18n();
 
-const sortable = computed(() => props.columns.filter((c) => c.sortable));
-const key = computed(() => (sort.value ?? DEFAULT_SORT).replace(/^-/, ""));
-const descending = computed(() => (sort.value ?? DEFAULT_SORT).startsWith("-"));
+const sorts = computed(() => [
+  ...(props.customOrder ? [{ key: "custom", label: t("table.customOrder") }] : []),
+  ...props.columns.filter((c) => c.sortable).map((c) => ({ key: c.key, label: props.label(c) })),
+]);
+const key = computed(() => (sort.value ?? props.defaultSort).replace(/^-/, ""));
+const descending = computed(() => (sort.value ?? props.defaultSort).startsWith("-"));
 
 const set = (k: string, desc: boolean) => {
   const next = desc ? `-${k}` : k;
-  sort.value = next === DEFAULT_SORT ? undefined : next;
+  sort.value = next === props.defaultSort ? undefined : next;
 };
 // The last column stays, so the table never has none.
 const toggle = (k: string, on: boolean) => {
@@ -54,8 +59,8 @@ const toggle = (k: string, on: boolean) => {
             data-testid="display-sort"
             @update:model-value="set(String($event), descending)"
           >
-            <NativeSelectOption v-for="c in sortable" :key="c.key" :value="c.key">
-              {{ label(c) }}
+            <NativeSelectOption v-for="s in sorts" :key="s.key" :value="s.key">
+              {{ s.label }}
             </NativeSelectOption>
           </NativeSelect>
           <Button

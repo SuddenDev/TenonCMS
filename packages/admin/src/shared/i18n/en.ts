@@ -493,6 +493,10 @@ export default {
     selectDocument: "Select a document",
     shared: "Same in all languages",
     sortCreated: "Sort by Created",
+    sortCustom: "Sort by Custom Order",
+    replaceOrder: "Replace custom order",
+    replaceOrderText:
+      "Moving a document here saves the order of this list as the custom order. The current custom order is replaced.",
     sortEdited: "Sort by Last Edited",
     sortName: "Sort by Name",
     untitled: "Untitled",
@@ -611,6 +615,7 @@ export default {
     },
     display: "Display",
     ordering: "Ordering",
+    customOrder: "Custom order",
     ascending: "Ascending",
     descending: "Descending",
     columns: "Columns",

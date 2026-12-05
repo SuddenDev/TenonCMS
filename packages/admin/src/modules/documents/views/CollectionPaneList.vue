@@ -5,7 +5,7 @@ import { computed, provide, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
-import { can } from "@/shared/access";
+import { can, canAll } from "@/shared/access";
 import { client, schema } from "@/shared/api";
 import { text } from "@/shared/i18n";
 import { CONTENT } from "@/shared/options";
@@ -21,6 +21,7 @@ import {
   type PaneLayout,
   type PaneSort,
 } from "@/shared";
+import { useSortableRows } from "@/shared/composables/useSortableRows";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -36,6 +37,7 @@ import MediaThumb from "@/modules/media/components/MediaThumb.vue";
 import PublicationStatus from "@/modules/documents/components/PublicationStatus.vue";
 import { useKeptPane } from "@/modules/documents/composables/useKeptPane";
 import { useListLocale } from "@/modules/documents/composables/useListLocale";
+import { useHasCustomOrder, useReorder } from "@/modules/documents/composables/useReorder";
 import { useScheduledByDoc } from "@/modules/documents/composables/useScheduledByDoc";
 import { reloadKey, titleField } from "@/modules/documents/fields";
 import { populatedFiles, populateFor } from "@/modules/documents/table/cells";
@@ -69,7 +71,16 @@ const loading = ref(true);
 const search = ref("");
 const searched = refDebounced(search, 300);
 const filters = ref<TableFilter[]>([]);
-const sort = ref("updatedAt");
+// The custom order once the collection has one, else the last edited first. `picked` is the editor's choice.
+const hasOrder = useHasCustomOrder(name, () => !!collection.value?.orderable);
+const defaultSort = computed(() =>
+  collection.value?.orderable && hasOrder.value ? "custom" : "updatedAt",
+);
+const picked = ref<string>();
+const sort = computed({
+  get: () => picked.value ?? defaultSort.value,
+  set: (value: string) => (picked.value = value),
+});
 
 // The browser remembers the layout per collection.
 const LAYOUTS: PaneLayout[] = ["compact", "normal", "detailed"];
@@ -98,6 +109,7 @@ const listable = (c: TableColumn) =>
 const pickable = computed(() => available.value.filter(listable));
 const titleColumn = computed(() => available.value.find((c) => c.key === titleKey.value));
 const sorts = computed<PaneSort[]>(() => [
+  ...(collection.value?.orderable ? [{ value: "custom", label: t("documents.sortCustom") }] : []),
   ...(titleColumn.value?.sortable ? [{ value: "title", label: t("documents.sortName") }] : []),
   { value: "updatedAt", label: t("documents.sortEdited") },
   { value: "createdAt", label: t("documents.sortCreated") },
@@ -125,6 +137,13 @@ const rows = computed(() =>
 
 useHead({ title: () => text(collection.value?.label) ?? name });
 
+// The title and the custom order go first to last, the times newest first.
+function sortParam(value: string) {
+  if (value === "title") return titleKey.value;
+  if (value === "custom") return "custom";
+  return `-${value}`;
+}
+
 // The server filters, searches the title and sorts, because the list loads in chunks.
 const options = computed(() => {
   const populate = {
@@ -138,7 +157,7 @@ const options = computed(() => {
       titleColumn.value?.kind === "text" ? titleKey.value : undefined,
       timeZone.value,
     ),
-    sort: sort.value === "title" ? titleKey.value : `-${sort.value}`,
+    sort: sortParam(sort.value),
     populate: Object.keys(populate).length ? populate : false,
     ...localeOptions.value,
   };
@@ -176,9 +195,10 @@ function reload(limit = docs.value.length) {
   return loadDocs(0, Math.max(limit, CHUNK));
 }
 provide(reloadKey, () => void reload());
+// Nothing loads while the default order is unknown.
 watch(
-  () => JSON.stringify(options.value),
-  () => reload(CHUNK),
+  () => (hasOrder.value === undefined ? undefined : JSON.stringify(options.value)),
+  (json) => json !== undefined && reload(CHUNK),
   { immediate: true },
 );
 
@@ -190,6 +210,25 @@ watch([atEnd, busy], () => {
     void loadDocs(docs.value.length, CHUNK);
   }
 });
+
+// In the custom order, each document the editor MAY update moves by drag and drop. In another order, a move first saves
+// that order as the custom order, which needs `update` on every document, and the list then shows the custom order.
+const customOrder = computed(() => sort.value === "custom");
+const movable = computed(() => !!collection.value?.orderable && hasOrder.value !== undefined);
+const canMove = (doc: Doc) => {
+  if (!movable.value) return false;
+  if (customOrder.value) return can(collection.value, "update", doc);
+  return canAll(collection.value, "update");
+};
+const list = ref<HTMLElement>();
+const reorder = useReorder(name, docs, () => reload(), hasOrder);
+async function move(from: number, to: number) {
+  const shown = customOrder.value
+    ? undefined
+    : { sort: sortParam(sort.value) ?? "-updatedAt", ...localeOptions.value };
+  if ((await reorder(from, to, shown)) && shown) picked.value = undefined;
+}
+const { step } = useSortableRows(() => (movable.value ? list.value : undefined), move);
 
 const pane = useKeptPane();
 
@@ -223,7 +262,7 @@ async function duplicate(id: string) {
           v-model:sort="sort"
           v-model:layout="layout"
           :sorts="sorts"
-          default-sort="updatedAt"
+          :default-sort="defaultSort"
         >
           <template v-if="layout === 'detailed' && pickable.length">
             <DropdownMenuSeparator />
@@ -268,85 +307,91 @@ async function duplicate(id: string) {
           <PaneMenuSkeleton v-if="loading" />
           <template v-else>
             <!-- The row is no anchor: an anchor MUST NOT hold the menu button. -->
-            <PaneMenuItem
-              v-for="doc in rows"
-              :key="doc.id"
-              as="div"
-              role="link"
-              tabindex="0"
-              class="focus-visible:ring-ring/50 cursor-pointer outline-none focus-visible:ring-2 [&_[data-slot=pane-menu-item-end]]:opacity-100"
-              :icon="collection.nav?.icon ?? 'file-text'"
-              :subtitle="ago(doc.updatedAt, adminLocale)"
-              :active="route.params.id === doc.id"
-              @click="openDocument(doc.id)"
-              @keydown.enter.self="openDocument(doc.id)"
-            >
-              {{ doc.title }}
-              <template v-if="thumbnailKey" #icon>
-                <MediaThumb
-                  v-if="doc.thumbnail"
-                  :doc="doc.thumbnail as never"
-                  sizes="40px"
-                  class="size-full"
-                  :data-testid="`thumb-${doc.id}`"
-                />
-                <Icon
-                  v-else
-                  :name="collection.nav?.icon ?? 'file-text'"
-                  class="text-xs opacity-70"
-                />
-              </template>
-              <template v-if="layout === 'detailed' && fields.length" #subtitle>
-                <span
-                  class="mt-1 grid grid-cols-[auto_minmax(0,2fr)] gap-x-4 gap-y-0.5"
-                  :data-testid="`pane-fields-${doc.id}`"
-                >
-                  <template v-for="c in fields" :key="c.key">
-                    <span :title="columnLabel(c)" class="max-w-16 truncate opacity-70">{{
-                      columnLabel(c)
-                    }}</span>
-                    <span
-                      class="wrap-break-words line-clamp-2"
-                      :data-testid="`pane-value-${doc.id}-${c.key}`"
-                    >
-                      <template v-if="isEmpty(doc.doc[c.key])">—</template>
-                      <template v-else-if="c.kind === 'datetime' && !c.field">{{
-                        ago(doc.doc[c.key], adminLocale)
-                      }}</template>
-                      <TableCellValue v-else :column="c" :value="doc.doc[c.key]" />
-                    </span>
-                  </template>
-                </span>
-              </template>
-              <template #end>
-                <span class="flex items-center gap-2">
-                  <DropdownMenu v-if="can(collection, 'create')">
-                    <DropdownMenuTrigger as-child>
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        :aria-label="t('documents.actions')"
-                        @click.stop
-                        class="transition-opacity data-[state=open]:opacity-100 pointer-fine:opacity-0 pointer-fine:group-focus-within/pane-menu-item:opacity-100 pointer-fine:group-hover/pane-menu-item:opacity-100"
+            <div ref="list" class="flex flex-col gap-1.5" data-testid="pane-list">
+              <PaneMenuItem
+                v-for="(doc, index) in rows"
+                :key="doc.id"
+                :data-testid="`pane-item-${doc.id}`"
+                as="div"
+                role="link"
+                tabindex="0"
+                :data-drag-handle="canMove(doc.doc) || undefined"
+                :aria-keyshortcuts="canMove(doc.doc) ? 'Alt+ArrowUp Alt+ArrowDown' : undefined"
+                class="focus-visible:ring-ring/50 cursor-pointer outline-none focus-visible:ring-2 [&_[data-slot=pane-menu-item-end]]:opacity-100"
+                :icon="collection.nav?.icon ?? 'file-text'"
+                :subtitle="ago(doc.updatedAt, adminLocale)"
+                :active="route.params.id === doc.id"
+                @click="openDocument(doc.id)"
+                @keydown.enter.self="openDocument(doc.id)"
+                @keydown="canMove(doc.doc) && step($event, index)"
+              >
+                {{ doc.title }}
+                <template v-if="thumbnailKey" #icon>
+                  <MediaThumb
+                    v-if="doc.thumbnail"
+                    :doc="doc.thumbnail as never"
+                    sizes="40px"
+                    class="size-full"
+                    :data-testid="`thumb-${doc.id}`"
+                  />
+                  <Icon
+                    v-else
+                    :name="collection.nav?.icon ?? 'file-text'"
+                    class="text-xs opacity-70"
+                  />
+                </template>
+                <template v-if="layout === 'detailed' && fields.length" #subtitle>
+                  <span
+                    class="mt-1 grid grid-cols-[auto_minmax(0,2fr)] gap-x-4 gap-y-0.5"
+                    :data-testid="`pane-fields-${doc.id}`"
+                  >
+                    <template v-for="c in fields" :key="c.key">
+                      <span :title="columnLabel(c)" class="max-w-16 truncate opacity-70">{{
+                        columnLabel(c)
+                      }}</span>
+                      <span
+                        class="wrap-break-words line-clamp-2"
+                        :data-testid="`pane-value-${doc.id}-${c.key}`"
                       >
-                        <Icon name="ellipsis" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem @select="duplicate(doc.id)">
-                        <Icon name="copy" />{{ t("documents.duplicate") }}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                  <span v-if="!doc.translated" class="text-muted-foreground text-xs">
-                    {{ t("common.notTranslated") }}
+                        <template v-if="isEmpty(doc.doc[c.key])">—</template>
+                        <template v-else-if="c.kind === 'datetime' && !c.field">{{
+                          ago(doc.doc[c.key], adminLocale)
+                        }}</template>
+                        <TableCellValue v-else :column="c" :value="doc.doc[c.key]" />
+                      </span>
+                    </template>
                   </span>
-                  <template v-else-if="collection.drafts !== false">
-                    <PublicationStatus :doc="doc" :scheduled="doc.scheduled" compact />
-                  </template>
-                </span>
-              </template>
-            </PaneMenuItem>
+                </template>
+                <template #end>
+                  <span class="flex items-center gap-2">
+                    <DropdownMenu v-if="can(collection, 'create')">
+                      <DropdownMenuTrigger as-child>
+                        <Button
+                          variant="ghost"
+                          size="icon-xs"
+                          :aria-label="t('documents.actions')"
+                          @click.stop
+                          class="transition-opacity data-[state=open]:opacity-100 pointer-fine:opacity-0 pointer-fine:group-focus-within/pane-menu-item:opacity-100 pointer-fine:group-hover/pane-menu-item:opacity-100"
+                        >
+                          <Icon name="ellipsis" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem @select="duplicate(doc.id)">
+                          <Icon name="copy" />{{ t("documents.duplicate") }}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <span v-if="!doc.translated" class="text-muted-foreground text-xs">
+                      {{ t("common.notTranslated") }}
+                    </span>
+                    <template v-else-if="collection.drafts !== false">
+                      <PublicationStatus :doc="doc" :scheduled="doc.scheduled" compact />
+                    </template>
+                  </span>
+                </template>
+              </PaneMenuItem>
+            </div>
             <div v-show="!done && !failure" ref="end" data-testid="pane-more">
               <PaneMenuSkeleton :rows="1" />
             </div>

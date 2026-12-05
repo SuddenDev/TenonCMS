@@ -45,6 +45,12 @@ export type Collection<F extends Fields = Fields> = Layout & {
    * document, admins per entry in the `translations` settings. Needs `localized`. Default `true`.
    */
   syncStructure?: boolean;
+  /**
+   * Editors MAY put the documents in their own order. `reorder()` places a document before or after another, and reads
+   * sort by it unless `sort` says otherwise. New documents come first. The order is the same in every locale, and it is
+   * neither a draft nor a version. A field MUST NOT be named `custom` then. Default `false`.
+   */
+  orderable?: boolean;
   /** Documents keep a draft next to the published data, saved with `{ draft: true }` and published with `publish()`. Default `true`. */
   drafts?: boolean;
   /**

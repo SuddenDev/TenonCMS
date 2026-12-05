@@ -50,6 +50,7 @@ Webhooks follow published content. Drafts and media send nothing.
 | `delete` | A document is deleted, also by an `onDelete: "cascade"` relation                           |
 
 - An unpublish is an `update` with `published: false`.
+- For a published document, a move in the [custom order](/docs/core/working-with-content/writing#custom-order) sends an `update`.
 - An `onDelete: "set-null"` relation sends an `update` for each document it changes.
 - The webhook joins the write's transaction. A write that rolls back sends nothing.
 

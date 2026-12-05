@@ -194,3 +194,77 @@ it("searches the title on the server", async () => {
 
   expect(lastFind()).toMatchObject({ where: { title: { contains: "vue" } } });
 });
+
+const pressAltDown = (testid: string) =>
+  q(testid).dispatchEvent(
+    new KeyboardEvent("keydown", { key: "ArrowDown", altKey: true, bubbles: true }),
+  );
+
+// An orderable `talks` whose custom order has `placed` documents.
+function orderable(placed: number, extra: object = {}) {
+  Object.assign(schema.value.collections!.talks!, { orderable: true, ...extra });
+  vi.spyOn(client, "count").mockResolvedValue(placed);
+  return vi.spyOn(client, "reorder").mockResolvedValue();
+}
+
+it("lists an orderable collection by last edit until a move gives it a custom order", async () => {
+  const reorder = orderable(0);
+  await mount();
+  expect(lastFind()).toMatchObject({ sort: "-updatedAt" });
+
+  pressAltDown("pane-item-t1");
+  await settle();
+
+  expect(reorder).toHaveBeenCalledWith("talks", "t1", { after: "t2" }, { sort: "-updatedAt" });
+  expect(lastFind()).toMatchObject({ sort: "custom" });
+});
+
+it("lists an orderable collection in its custom order once it has one", async () => {
+  const reorder = orderable(2);
+  await mount();
+  expect(lastFind()).toMatchObject({ sort: "custom" });
+
+  pressAltDown("pane-item-t1");
+  await settle();
+
+  expect(reorder).toHaveBeenCalledWith("talks", "t1", { after: "t2" }, undefined);
+  expect(
+    [...q("pane-list").querySelectorAll("[data-testid^=pane-item-]")].map((e) =>
+      e.getAttribute("data-testid"),
+    ),
+  ).toEqual(["pane-item-t2", "pane-item-t1"]);
+});
+
+it("keeps a document in place in the custom order that the editor may not update", async () => {
+  const reorder = orderable(2, { access: { update: { kind: "workshop" } } });
+  await mount();
+
+  pressAltDown("pane-item-t1");
+  await settle();
+
+  expect(reorder).not.toHaveBeenCalled();
+  expect(q("pane-item-t1").getAttribute("aria-keyshortcuts")).toBeNull();
+  expect(q("pane-item-t2").getAttribute("aria-keyshortcuts")).toBe("Alt+ArrowUp Alt+ArrowDown");
+});
+
+it("moves nothing in another order without `update` on every document", async () => {
+  const reorder = orderable(0, { access: { update: { kind: "workshop" } } });
+  await mount();
+
+  pressAltDown("pane-item-t2");
+  await settle();
+
+  expect(reorder).not.toHaveBeenCalled();
+  expect(q("pane-item-t2").getAttribute("aria-keyshortcuts")).toBeNull();
+});
+
+it("keeps the documents in place in a collection that is not orderable", async () => {
+  const reorder = vi.spyOn(client, "reorder").mockResolvedValue();
+  await mount();
+
+  expect(lastFind()).toMatchObject({ sort: "-updatedAt" });
+  pressAltDown("pane-item-t1");
+  await settle();
+
+  expect(reorder).not.toHaveBeenCalled();
+});

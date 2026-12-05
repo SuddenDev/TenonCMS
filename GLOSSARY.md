@@ -18,6 +18,8 @@ An instance manages documents, globals and media. The same content can have publ
 
 **Deletion effect**: A content change required by deleting referenced content, such as clearing a reference or cascading another deletion.
 
+**Custom order**: The order editors give the documents of an `orderable` collection by hand. A reorder puts one document directly before or after another. Documents that no reorder has placed come first, newest first. It is not content: it has no draft, no version and no locale.
+
 **Media**: Managed files and the content records describing them. A media move changes a file's location and its describing record together.
 
 **Job**: One queued run of a task, with a payload, a due time and a status. A job is a row in the database.

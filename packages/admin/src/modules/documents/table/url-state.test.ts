@@ -74,3 +74,8 @@ it("keeps other query keys and leaves no key for defaults", () => {
 
   expect(query).toEqual({ ref: "pages:1" });
 });
+
+it("keeps the custom order only for an orderable collection", () => {
+  expect(readState({ sort: "custom" }, columns).sort).toBeUndefined();
+  expect(readState({ sort: "-custom" }, columns, true).sort).toBe("-custom");
+});

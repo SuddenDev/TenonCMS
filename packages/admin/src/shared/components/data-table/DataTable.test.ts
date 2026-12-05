@@ -161,3 +161,35 @@ it("keeps the columns in place unless they are reorderable", () => {
   drag("name", "kind");
   expect(reorder).not.toHaveBeenCalled();
 });
+
+// The checkbox stands for any control in the row that has the focus.
+const pressInRow = (key: string, at: string) =>
+  q(`select-${at}`).dispatchEvent(
+    new KeyboardEvent("keydown", { key, altKey: true, bubbles: true }),
+  );
+
+it("moves a row with Alt and an arrow key inside it, but not past the ends", () => {
+  const move = vi.fn();
+  mount({ movable: () => true, onMove: move });
+
+  pressInRow("ArrowDown", "a");
+  pressInRow("ArrowUp", "c");
+  pressInRow("ArrowUp", "a");
+  pressInRow("ArrowDown", "c");
+
+  expect(move.mock.calls).toEqual([
+    [0, 1],
+    [2, 1],
+  ]);
+});
+
+it("keeps a row in place that cannot move", () => {
+  const move = vi.fn();
+  mount({ movable: (row: { id: string }) => row.id !== "b", onMove: move });
+
+  pressInRow("ArrowDown", "b");
+
+  expect(move).not.toHaveBeenCalled();
+  expect(q("row-a").getAttribute("aria-keyshortcuts")).toBe("Alt+ArrowUp Alt+ArrowDown");
+  expect(q("row-b").getAttribute("aria-keyshortcuts")).toBeNull();
+});

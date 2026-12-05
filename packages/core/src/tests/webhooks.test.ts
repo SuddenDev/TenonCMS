@@ -35,6 +35,7 @@ const make = (webhooks: WebhooksOptions, database = testDatabase()) =>
         fields: { title: { type: "text", required: true }, slug: { type: "text" } },
       },
       notes: { drafts: false, fields: { body: { type: "text" } } },
+      links: { orderable: true, fields: { label: { type: "text" } } },
       failing: {
         drafts: false,
         fields: { body: { type: "text" } },
@@ -97,6 +98,21 @@ describe("events", () => {
     expect(await deliver(cms)).toMatchObject([
       { event: "update", published: true },
       { event: "update", published: false },
+    ]);
+  });
+
+  it("sends an update when a published document is reordered, nothing for an unpublished one", async () => {
+    const cms = make({ site: { url } });
+    const a = await cms.create("links", { label: "A" });
+    const b = await cms.create("links", { label: "B" });
+    const draft = await cms.create("links", { label: "C" }, { draft: true });
+    await deliver(cms);
+    sent = [];
+
+    await cms.reorder("links", b.id, { before: a.id });
+    await cms.reorder("links", draft.id, { before: a.id });
+    expect(await deliver(cms)).toMatchObject([
+      { event: "update", collection: "links", id: b.id, published: true },
     ]);
   });
 

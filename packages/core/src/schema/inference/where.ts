@@ -38,19 +38,39 @@ type FilterValue<F> = F extends { type: "number" }
 
 /**
  * The `where` of a read: filters on fields, the user ids `createdBy` and `updatedBy`, the times and `hasDraft`, which
- * matches the `hasDraft` a read returns.
+ * matches the `hasDraft` a read returns. `O` adds `custom` for an orderable collection: `null` matches the documents no
+ * reorder has placed yet. Without `O` no empty member joins in, which would turn off the checks for unknown keys.
  */
-export type WhereOf<F extends Fields> = { [K in FilterKey<F>]?: FilterValue<F[K]> } & {
+export type WhereOf<F extends Fields, O extends string = never> = {
+  [K in FilterKey<F>]?: FilterValue<F[K]>;
+} & {
   [K in "createdBy" | "updatedBy"]?: string | null | FilterOperators<string>;
 } & { [K in TimeKey]?: string | null | Omit<FilterOperators<string, "range">, "in" | "notIn"> } & {
   hasDraft?: boolean | { eq?: boolean; ne?: boolean };
-};
+} & ([O] extends [never] ? unknown : { [K in O]?: null | { eq?: null; ne?: null } });
 
-/** A key that `sort` accepts. */
-export type SortKey<F extends Fields> = (FilterKey<F> & string) | TimeKey;
+/** A key that `sort` accepts. `O` adds `custom`, the custom order, for an orderable collection. */
+export type SortKey<F extends Fields, O extends string = never> =
+  | (FilterKey<F> & string)
+  | TimeKey
+  | O;
 
 /** `sort`: a key for ascending order, `-key` for descending, or a list of them. */
-export type SortOf<F extends Fields> =
-  | SortKey<F>
-  | `-${SortKey<F>}`
-  | readonly (SortKey<F> | `-${SortKey<F>}`)[];
+export type SortOf<F extends Fields, O extends string = never> =
+  | SortKey<F, O>
+  | `-${SortKey<F, O>}`
+  | readonly (SortKey<F, O> | `-${SortKey<F, O>}`)[];
+
+/** The custom order key of a collection: `custom` with `orderable: true` or in an untyped schema, else none. */
+export type OrderKey<C> = C extends { orderable: true }
+  ? "custom"
+  : "orderable" extends keyof C
+    ? boolean extends C["orderable" & keyof C]
+      ? "custom"
+      : never
+    : never;
+
+/** The names of the collections with `orderable: true`. Any name in an untyped schema. */
+export type OrderableName<Cs> = string extends keyof Cs
+  ? string
+  : { [K in keyof Cs]: Cs[K] extends { orderable: true } ? K : never }[keyof Cs] & string;

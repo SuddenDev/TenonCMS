@@ -9,7 +9,7 @@ export type DataTableColumn = {
 };
 </script>
 <script setup lang="ts" generic="Row extends Record<string, any>">
-import { computed, ref } from "vue";
+import { computed, ref, useTemplateRef } from "vue";
 import { useI18n } from "vue-i18n";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
@@ -24,11 +24,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/components/ui/table";
+import { useSortableRows } from "@/shared/composables/useSortableRows";
 import { nextSort } from "./data-table";
 
 // `sort`: `key` or `-key`, `undefined` for `defaultSort`. `selected`: the keys of the selected rows.
 // Slots: `cell-<key>` gets the row and the value, `menu` the row. `open` fires when a row is clicked. With
-// `reorderable`, a header moves by drag and drop or with Alt and an arrow key, and `reorder` gets the new order.
+// `reorderable`, a header moves by drag and drop or with Alt and an arrow key, and `reorder` gets the new order. With
+// `movable`, each row it allows moves the same way: dragged anywhere, or with the keys while a control in it has the
+// focus. `move` gets its old and new index.
 const props = withDefaults(
   defineProps<{
     columns: DataTableColumn[];
@@ -41,12 +44,17 @@ const props = withDefaults(
     clickable?: boolean;
     defaultSort?: string;
     reorderable?: boolean;
+    movable?: (row: Row) => boolean;
   }>(),
   { rowKey: "id", defaultSort: "" },
 );
 const sort = defineModel<string | undefined>("sort");
 const selected = defineModel<string[]>("selected", { default: () => [] });
-const emit = defineEmits<{ open: [row: Row]; reorder: [keys: string[]] }>();
+const emit = defineEmits<{
+  open: [row: Row];
+  reorder: [keys: string[]];
+  move: [from: number, to: number];
+}>();
 const slots = defineSlots<{
   [cell: `cell-${string}`]: (props: { row: Row; value: unknown }) => any;
   menu?: (props: { row: Row }) => any;
@@ -108,6 +116,12 @@ const dropSide = (index: number) => {
   if (!dragged.value || over.value !== props.columns[index]?.key) return undefined;
   return props.columns.findIndex((c) => c.key === dragged.value) < index ? "after" : "before";
 };
+
+const body = useTemplateRef("body");
+const { step: stepRow } = useSortableRows(
+  () => (props.movable ? body.value : undefined),
+  (from, to) => emit("move", from, to),
+);
 
 // A click on a control in the row does its own thing.
 const rowClick = (e: MouseEvent, row: Row) => {
@@ -177,7 +191,7 @@ const rowClick = (e: MouseEvent, row: Row) => {
         </TableHead>
       </TableRow>
     </TableHeader>
-    <TableBody :class="loading && rows.length > 0 && 'opacity-60'">
+    <TableBody ref="body" :class="loading && rows.length > 0 && 'opacity-60'">
       <template v-if="loading && !rows.length">
         <TableRow v-for="n in 8" :key="n" class="border-border/60 hover:bg-transparent">
           <TableCell v-for="c in span" :key="c" class="h-9 px-3 py-0">
@@ -189,12 +203,15 @@ const rowClick = (e: MouseEvent, row: Row) => {
         <slot name="empty" />
       </TableEmpty>
       <TableRow
-        v-for="row in rows"
+        v-for="(row, index) in rows"
         :key="idOf(row)"
         :data-testid="`row-${idOf(row)}`"
         :data-state="selected.includes(idOf(row)) ? 'selected' : undefined"
+        :data-drag-handle="movable?.(row) || undefined"
+        :aria-keyshortcuts="movable?.(row) ? 'Alt+ArrowUp Alt+ArrowDown' : undefined"
         :class="['group/row border-border/60 h-9 last:border-b-0', clickable && 'cursor-pointer']"
         @click="rowClick($event, row)"
+        @keydown="movable?.(row) && stepRow($event, index)"
       >
         <TableCell v-if="selectable" class="w-9 pr-0 pl-3">
           <Checkbox

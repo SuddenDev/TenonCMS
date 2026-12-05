@@ -61,8 +61,8 @@ const uniqueTypes = [
  * @throws {Error} For a populate depth above the limit, a relation or join that does not fit, a condition on an unknown
  * field, `unique` where it cannot apply, an invalid `pattern`, a `preview` placeholder on an unknown field,
  * a `localized` option or `localization` config that does not fit, `schedule` without drafts, array or block items or row limits that do not
- * fit, select, number, size or link options that do not fit, an admin layout that names unknown tabs or fieldsets, or
- * table `columns` that do not fit.
+ * fit, select, number, size or link options that do not fit, an admin layout that names unknown tabs or fieldsets,
+ * table `columns` that do not fit, or a field named `custom` in an `orderable` collection.
  */
 export function checkSchema(
   schema: Schema,
@@ -91,6 +91,8 @@ export function checkSchema(
   for (const [name, collection] of Object.entries(collections)) {
     checkColumns(name, collection);
     checkThumbnailField(name, collection);
+    if (collection.orderable && Object.hasOwn(collection.fields, "custom"))
+      fail(`field "${name}.custom" is a reserved field name in an orderable collection`);
   }
 }
 

@@ -16,7 +16,11 @@ export const pendingConfirm = shallowRef<{
   answer(yes: boolean): void;
 }>();
 
-const ask = (label: string, question: string) =>
+/**
+ * Asks `question` in `ActionConfirmDialog`, with `label` as its title and its button.
+ * @returns `true` for a yes.
+ */
+export const askConfirm = (label: string, question: string) =>
   new Promise<boolean>((resolve) => {
     pendingConfirm.value = {
       label,
@@ -35,7 +39,7 @@ const ask = (label: string, question: string) =>
 export function useAction() {
   async function run(key: string, label: string, confirm?: string) {
     if (running.has(key)) return;
-    if (confirm && !(await ask(label, confirm))) return;
+    if (confirm && !(await askConfirm(label, confirm))) return;
     running.add(key);
     try {
       const { message } = await client.request<{ message: Text | null }>(

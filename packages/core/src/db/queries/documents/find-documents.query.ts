@@ -1,5 +1,5 @@
 import { type Loc, type Perspective, selectDocs, jsonAt, containsText } from "../document-sql.ts";
-import { type Filter, filterCondition, valueAt } from "../filter-sql.ts";
+import { type Filter, filterCondition, isOrderKey, valueAt } from "../filter-sql.ts";
 import { toDoc } from "../../map-document.ts";
 import { isPostgres } from "../../create-db.ts";
 import { sql } from "kysely";
@@ -28,8 +28,8 @@ type DocsQuery = ReturnType<typeof selectDocs>;
 
 /**
  * Documents of a collection in the order of `sort`, then newest first. Empty values sort last. `createdAt` breaks ties
- * with `rowid`, so pages of `limit` and `offset` do not overlap. The keys MUST be checked against the schema before
- * they get here.
+ * with `rowid`, so pages of `limit` and `offset` do not overlap. `custom` is the custom order: documents a reorder has
+ * not placed yet come first, newest first. The keys MUST be checked against the schema before they get here.
  */
 export async function findDocs(
   db: Db,
@@ -80,14 +80,24 @@ function matching(
 }
 
 // Orders by each key of `sort`, then newest first. Text fields sort without case, so `apple` comes before `Banana` on
-// every database. `rowid` orders documents created in the same millisecond.
+// every database. `rowid` orders documents created in the same millisecond. Unplaced documents lead the custom order,
+// newest first, and `-custom` is its exact reverse, so they come last there.
 function ordered(
   db: Db,
   query: DocsQuery,
   sort: readonly Order[],
   { fields = {}, perspective, loc }: Query,
 ) {
-  for (const { key, desc } of [...sort, { key: "createdAt", desc: true }]) {
+  const keys = sort.flatMap((o) =>
+    isOrderKey(o.key, fields) ? [o, { key: "createdAt", desc: !o.desc }] : [o],
+  );
+  for (const { key, desc } of [...keys, { key: "createdAt", desc: true }]) {
+    if (isOrderKey(key, fields)) {
+      query = query.orderBy("cms_documents.sort_order", (o) =>
+        desc ? o.desc().nullsLast() : o.asc().nullsFirst(),
+      );
+      continue;
+    }
     const value = valueAt(db, key, fields, perspective, loc);
     const isText = Object.hasOwn(fields, key) && TEXT_TYPES.includes(fields[key].type);
     const by = isText ? sql`lower(${value})` : value;
