@@ -62,6 +62,10 @@ Each of these cost a debugging round. Check here when something behaves strangel
 - pnpm 12 runs dependency build scripts only for packages listed in `allowBuilds` in `pnpm-workspace.yaml`.
 - pnpm 10 cannot switch itself to pnpm 12 through `packageManager` (`ENOEXEC`). Install pnpm 12 globally.
 
+**Docs site**
+
+- A production build of the docs bundles only the components that markdown names and global components. Markdown resolves `:::field` to `ProseField` at render time, so an override of a Nuxt UI prose component MUST be global (`ProseField.global.vue`). Otherwise the page ships a raw `<ProseField>` tag. `pnpm dev:docs` bundles every component and hides this, so check with `pnpm --filter @tenoncms/docs generate`.
+
 **Shell**
 
 - zsh: quote paths like `[slug].vue`, or the glob silently matches nothing.
