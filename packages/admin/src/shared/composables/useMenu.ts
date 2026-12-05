@@ -1,6 +1,7 @@
 import { computed, inject } from "vue";
 import { useRoute } from "vue-router";
 import { groupMenu } from "../../../../core/src/admin/browser/menu";
+import type { IconName } from "../../../../core/src/admin/icons";
 import type { Nav } from "../../../../core/src/admin/index.d.ts";
 import { schema } from "@/shared/api";
 import { can } from "@/shared/access";
@@ -9,7 +10,7 @@ import { CONTENT, pagePath, sessionKey } from "@/shared/options";
 
 export type MenuItem = {
   label: string;
-  icon: string;
+  icon: IconName;
   /** The route, or `""` for an action. */
   to: string;
   /** The key of an admin action: the item is a button that runs it, not a link. */
@@ -31,7 +32,7 @@ const { t } = i18n.global;
 type Entry = MenuItem & { display: NonNullable<Nav["display"]> };
 
 function entry(
-  base: { label: string; description?: string; icon: string; order: number; to: string },
+  base: { label: string; description?: string; icon: IconName; order: number; to: string },
   nav: Nav = {},
 ): Entry {
   const { display = "content", icon, order, group } = nav;

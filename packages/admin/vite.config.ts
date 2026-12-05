@@ -27,6 +27,9 @@ export default defineConfig(({ command }) => ({
     },
     outDir: "../core/dist/admin",
     emptyOutDir: false,
+    // Each Lucide icon file builds its component at the top level. `load-icon.ts` takes only the data, so the call
+    // MUST drop out, or every icon chunk imports Vue.
+    rolldownOptions: { treeshake: { manualPureFunctions: ["createLucideIcon"] } },
   },
   css: {
     postcss: {

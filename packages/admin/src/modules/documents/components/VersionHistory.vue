@@ -157,7 +157,7 @@ const restore = () => attempt(() => props.restore(open.value!.id));
         :disabled="busy || !canRestore"
         @click="restore"
       >
-        <Icon name="history" />{{ t("versions.restore") }}
+        <Icon name="rotate-ccw-clock" />{{ t("versions.restore") }}
       </Button>
     </footer>
   </div>

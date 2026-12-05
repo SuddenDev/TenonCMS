@@ -119,7 +119,7 @@ function sharedMenu<const B extends MenuBlocks>(blocks: B | undefined) {
       },
       menuHeading: {
         label: { en: "Heading", de: "Überschrift" },
-        icon: "heading",
+        icon: "letter-h",
         fields: {
           label: { type: "text", required: true, label: { en: "Label", de: "Beschriftung" } },
           children: {

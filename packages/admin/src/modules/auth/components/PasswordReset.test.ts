@@ -1,9 +1,17 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import { client, CmsError } from "@/shared/api";
 import { i18n } from "@/shared/i18n";
-import { cleanup, fill as fillIn, render as renderAdmin, submit as submitForm } from "./render";
+import {
+  cleanup,
+  fill as fillIn,
+  render as renderAdmin,
+  submit as submitForm,
+  loadViews,
+} from "./render";
+
+beforeAll(loadViews);
 
 let root: HTMLElement;
 beforeEach(() => {

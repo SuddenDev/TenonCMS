@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { client, type Session } from "@/shared/api";
 import { i18n } from "@/shared/i18n";
 import { nextTick } from "vue";
-import { cleanup, fill, render, submit } from "@/modules/auth/components/render";
+import { cleanup, fill, render, submit, loadViews } from "@/modules/auth/components/render";
+
+beforeAll(loadViews);
 
 const roles = [
   { name: "admin", label: { en: "Admin" } },

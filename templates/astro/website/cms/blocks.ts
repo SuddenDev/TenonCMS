@@ -5,7 +5,7 @@ import type { Block } from "tenoncms";
 export const hero = {
   label: "Hero",
   description: "A big title, a short intro and up to two links",
-  icon: "heading",
+  icon: "letter-h",
   fields: {
     title: { type: "text", required: true },
     intro: { type: "textarea" },

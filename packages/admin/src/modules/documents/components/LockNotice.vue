@@ -23,7 +23,7 @@ const { t } = useI18n();
       variant="icon"
       class="size-10 rounded-[6px] border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:border-amber-500/30 dark:bg-amber-500/5 dark:text-amber-500"
     >
-      <Icon name="circle-alert" class="text-base" />
+      <Icon name="circle-exclamation-point" class="text-base" />
     </ItemMedia>
     <ItemContent>
       <ItemTitle>{{ t("documents.conflictHeadline") }}</ItemTitle>

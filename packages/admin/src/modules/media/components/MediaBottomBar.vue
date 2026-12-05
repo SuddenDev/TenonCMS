@@ -65,7 +65,7 @@ const count = computed(() => props.selected.length + props.selectedFolders.lengt
           variant="destructive"
           :disabled="busy || !count"
           @click="emit('delete')"
-          ><Icon name="trash-2" />{{ t("common.delete") }}</Button
+          ><Icon name="trash" />{{ t("common.delete") }}</Button
         >
       </div>
       <Button

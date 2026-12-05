@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { createHead } from "@unhead/vue/client";
 import { createApp, h, nextTick, shallowRef, type App } from "vue";
 import { i18n } from "@/shared/i18n";
@@ -7,7 +7,10 @@ import { RouterView } from "vue-router";
 import { client, CmsError } from "@/shared/api";
 import PageTitle from "@/shared/components/navigation/PageTitle.vue";
 import { tenonKey, pageDataKey, registryKey, sessionKey } from "@/shared/options";
+import { loadViews } from "@/modules/auth/components/render";
 import { addAdminPages, createAdminRouter } from "./router";
+
+beforeAll(loadViews);
 
 let app: App | undefined;
 afterEach(() => {

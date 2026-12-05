@@ -1,5 +1,6 @@
 import { accepts } from "../../../../core/src/media/library/names";
 import { API_BASE } from "../../../../core/src/client/constants";
+import type { IconName } from "../../../../core/src/admin/icons";
 
 /**
  * Builds a native download link for originals or a ZIP of files and folders.
@@ -67,9 +68,9 @@ export function fileType(mimeType: string) {
  * Chooses an icon for a file's MIME type.
  * @returns A Lucide icon name, with `file` as the fallback.
  */
-export function fileIcon(mimeType: string) {
+export function fileIcon(mimeType: string): IconName {
   if (mimeType.startsWith("video/")) return "film";
-  if (mimeType.startsWith("audio/")) return "music";
+  if (mimeType.startsWith("audio/")) return "eighth-notes";
   if (mimeType === "application/pdf" || mimeType.startsWith("text/")) return "file-text";
   return "file";
 }

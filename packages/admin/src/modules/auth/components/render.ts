@@ -8,6 +8,15 @@ import { i18n } from "@/shared/i18n";
 let app: App | undefined;
 let root: HTMLElement | undefined;
 
+/**
+ * Loads every view the router loads on demand. Run it in `beforeAll`: the first load of a view MUST NOT count
+ * against the time limit of a test.
+ */
+export async function loadViews() {
+  const views = import.meta.glob(["@/modules/*/views/*.vue", "@/modules/auth/components/*.vue"]);
+  await Promise.all(Object.values(views).map((load) => load()));
+}
+
 /** Mounts the whole admin at `path`, as `mountAdmin()` does. */
 export async function render(path: string, base = "/cms") {
   const router = createAdminRouter(base);
