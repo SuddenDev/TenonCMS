@@ -18,9 +18,14 @@ const first = (value: LocationQuery[string]) => (Array.isArray(value) ? value[0]
 
 /**
  * Reads the table state from a route query. A sort or filter on a column the table cannot sort or filter by, a
- * comparison the column does not offer and a malformed entry are left out.
+ * comparison the column does not offer and a malformed entry are left out. The custom order `custom` stays only for an
+ * `orderable` collection.
  */
-export function readState(query: LocationQuery, columns: readonly TableColumn[]): TableState {
+export function readState(
+  query: LocationQuery,
+  columns: readonly TableColumn[],
+  orderable = false,
+): TableState {
   const sort = first(query.sort);
   const sortKey = sort.replace(/^-/, "");
   const page = Number.parseInt(first(query.page), 10);
@@ -36,7 +41,10 @@ export function readState(query: LocationQuery, columns: readonly TableColumn[])
   });
 
   return {
-    sort: columns.some((c) => c.sortable && c.key === sortKey) ? sort : undefined,
+    sort:
+      (orderable && sortKey === "custom") || columns.some((c) => c.sortable && c.key === sortKey)
+        ? sort
+        : undefined,
     q: first(query.q),
     page: page > 0 ? page : 1,
     filters,

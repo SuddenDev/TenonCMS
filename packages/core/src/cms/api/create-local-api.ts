@@ -32,6 +32,7 @@ import {
   applySyncStructureLocal,
   setSyncStructureLocal,
 } from "../../collections/operations/local/sync-structure.local.ts";
+import { reorderLocal } from "../../collections/operations/local/reorder.local.ts";
 import { removeGlobalLocaleLocal } from "../../globals/operations/local/remove-locale.local.ts";
 import {
   exportLocal,
@@ -65,6 +66,7 @@ export function createLocalApi(core: Core, scope: Scope): LocalApi {
     removeLocale: trackWrite(scope, removeLocaleLocal(core, scope)),
     setSyncStructure: trackWrite(scope, setSyncStructureLocal(core, scope)),
     applySyncStructure: trackWrite(scope, applySyncStructureLocal(core, scope)),
+    reorder: trackWrite(scope, reorderLocal(core, scope)),
     delete: trackWrite(scope, deleteLocal(core, scope)),
     getGlobal: getGlobalLocal(core, scope),
     setGlobal: trackWrite(scope, setGlobalLocal(core, scope)),

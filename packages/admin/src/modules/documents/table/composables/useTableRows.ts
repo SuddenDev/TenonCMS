@@ -11,13 +11,14 @@ export type TableRequest = { find: object; count: object; page: number; pageSize
 /**
  * The rows of one table page, their total, their scheduled jobs and the selected rows. A change of the request clears
  * the selection and loads again; a newer load wins. A page past the last one, e.g. after a delete, calls `toPage()`
- * with the last page.
+ * with the last page. Nothing loads until `ready()`, e.g. while the default order is unknown.
  */
 export function useTableRows(
   name: string,
   collection: () => Collection,
   request: () => TableRequest,
   toPage: (page: number) => void,
+  ready: () => boolean = () => true,
 ) {
   const rows = shallowRef<Doc[]>([]);
   const total = ref(0);
@@ -54,8 +55,9 @@ export function useTableRows(
   }
 
   watch(
-    () => JSON.stringify(request()),
-    () => {
+    () => (ready() ? JSON.stringify(request()) : undefined),
+    (json) => {
+      if (json === undefined) return;
       selected.value = [];
       void load();
     },

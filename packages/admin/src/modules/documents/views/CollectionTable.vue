@@ -4,7 +4,7 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
-import { can } from "@/shared/access";
+import { can, canAll } from "@/shared/access";
 import { client, schema } from "@/shared/api";
 import { text } from "@/shared/i18n";
 import { CONTENT } from "@/shared/options";
@@ -24,12 +24,13 @@ import { Input } from "@/shared/components/ui/input";
 import ConfirmDialog from "@/modules/users/components/ConfirmDialog.vue";
 import PublicationStatus from "@/modules/documents/components/PublicationStatus.vue";
 import { useListLocale } from "@/modules/documents/composables/useListLocale";
+import { useHasCustomOrder, useReorder } from "@/modules/documents/composables/useReorder";
 import { titleField } from "@/modules/documents/fields";
 import { populateFor } from "@/modules/documents/table/cells";
 import { allColumns } from "@/modules/documents/table/columns";
 import type { ExportChoice } from "@/modules/documents/table/export";
 import { putFilter } from "@/modules/documents/table/filters";
-import { buildQuery, DEFAULT_SORT } from "@/modules/documents/table/query";
+import { buildQuery, defaultSort } from "@/modules/documents/table/query";
 import TableBulkBar from "@/modules/documents/table/components/TableBulkBar.vue";
 import TableCellValue from "@/modules/documents/table/components/TableCellValue.vue";
 import TableDisplayMenu from "@/modules/documents/table/components/TableDisplayMenu.vue";
@@ -66,7 +67,10 @@ const { available, columns, visible, changed, reset } = useTableColumns(
 );
 const { state, update, pageSize, resize, search, filtered, clear } = useTableState(
   () => available.value,
+  () => !!collection.value.orderable,
 );
+const hasOrder = useHasCustomOrder(props.name, () => !!collection.value.orderable);
+const fallbackSort = computed(() => defaultSort(collection.value, hasOrder.value));
 
 const titleKey = computed(() => titleField(collection.value));
 const searchable = computed(
@@ -83,6 +87,7 @@ const query = computed(() =>
     searchable.value ? titleKey.value : undefined,
     timeZone.value,
     pageSize.value,
+    fallbackSort.value,
   ),
 );
 const populate = computed(() => {
@@ -99,8 +104,24 @@ const { rows, total, loading, failure, selected, scheduled, load } = useTableRow
     pageSize: pageSize.value,
   }),
   (page) => update({ page }),
+  () => hasOrder.value !== undefined,
 );
 const titleOf = (doc: Doc) => String(doc[titleKey.value] || "") || t("common.untitled");
+
+// In the custom order, first to last, each row the editor MAY update moves. In another order, a move first saves that
+// order as the custom order, which needs `update` on every document, and the table then shows the custom order.
+const customOrder = computed(() => (state.value.sort ?? fallbackSort.value) === "custom");
+const reorder = useReorder(props.name, rows, load, hasOrder);
+const movable = computed(() => {
+  if (!collection.value.orderable) return undefined;
+  if (customOrder.value) return (doc: Doc) => can(collection.value, "update", doc);
+  return canAll(collection.value, "update") ? () => true : undefined;
+});
+async function move(from: number, to: number) {
+  const shown = customOrder.value ? undefined : { sort: query.value.sort, ...localeOptions.value };
+  if ((await reorder(from, to, shown)) && shown)
+    update({ sort: undefined, page: state.value.page });
+}
 
 const docTo = (id: string) => ({
   path: `${CONTENT}/collections/${props.name}/${id}`,
@@ -215,6 +236,8 @@ async function download(choice: ExportChoice) {
           <TableDisplayMenu
             v-model:visible="visible"
             :sort="state.sort"
+            :default-sort="fallbackSort"
+            :custom-order="collection.orderable"
             :columns="available"
             :label="columnLabel"
             :changed="changed"
@@ -250,16 +273,18 @@ async function download(choice: ExportChoice) {
         <DataTable
           v-model:selected="selected"
           :sort="state.sort"
-          :default-sort="DEFAULT_SORT"
+          :default-sort="fallbackSort"
           :columns="tableColumns"
           :rows="rows"
           :loading="loading"
           :row-label="titleOf"
+          :movable="movable"
           selectable
           clickable
           reorderable
           @update:sort="(sort) => update({ sort })"
           @reorder="(keys) => (visible = keys)"
+          @move="move"
           @open="open"
         >
           <template

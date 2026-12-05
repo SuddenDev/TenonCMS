@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
 import { createMemoryHistory, createRouter, type Router } from "vue-router";
 import { client, schema } from "@/shared/api";
+import { pendingConfirm } from "@/shared/composables/useAction";
 import { linkedDeletion } from "@/shared/linked-deletion";
 import { i18n } from "@/shared/i18n";
 import { providePanes } from "@/shared";
@@ -435,4 +436,22 @@ it("keeps the keys that belong to others when it writes the URL", async () => {
   await settle();
 
   expect(router.currentRoute.value.query).toMatchObject({ ref: "pages:1", sort: "name" });
+});
+
+it("saves the sort on screen as the custom order after a yes, and then shows the custom order", async () => {
+  schema.value.collections!.orders!.orderable = true;
+  const reorder = vi.spyOn(client, "reorder").mockResolvedValue();
+  await mount("/c/orders?sort=name");
+  expect(lastFind()).toMatchObject({ sort: "name" });
+
+  q("row-d0").dispatchEvent(
+    new KeyboardEvent("keydown", { key: "ArrowDown", altKey: true, bubbles: true }),
+  );
+  await settle();
+  pendingConfirm.value!.answer(true);
+  await settle();
+
+  expect(reorder).toHaveBeenCalledWith("orders", "d0", { after: "d1" }, { sort: "name" });
+  expect(router.currentRoute.value.query.sort).toBeUndefined();
+  expect(lastFind()).toMatchObject({ sort: "custom" });
 });

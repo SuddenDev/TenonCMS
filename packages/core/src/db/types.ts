@@ -15,6 +15,8 @@ export interface Database {
     created_by: string | null;
     /** The id of the user who last changed the document. `NULL` for server code. */
     updated_by: string | null;
+    /** The place in the custom order of an orderable collection. `NULL` until a reorder places the document. */
+    sort_order: number | null;
   };
   cms_globals: {
     name: string;

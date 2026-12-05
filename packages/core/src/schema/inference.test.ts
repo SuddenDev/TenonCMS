@@ -16,7 +16,7 @@ import {
   type Resolve,
   type Select,
 } from "./index.ts";
-import type { FilterKey, SortOf, WhereOf } from "./inference/where.ts";
+import type { FilterKey, OrderableName, OrderKey, SortOf, WhereOf } from "./inference/where.ts";
 import { checkSchema } from "./validation/check-schema.ts";
 import { dataSchema } from "./validation/build-data-schema.ts";
 import { relationPaths } from "./traversal/relation-paths.ts";
@@ -84,6 +84,30 @@ describe("where and sort types", () => {
     expectTypeOf<"tags">().not.toExtend<Sort>();
     expectTypeOf<"-createdBy">().not.toExtend<Sort>();
     expectTypeOf<"views-">().not.toExtend<Sort>();
+  });
+
+  it("sorts by the custom order only in an orderable collection or an untyped schema", () => {
+    type Ordered = SortOf<typeof fields, OrderKey<{ orderable: true }>>;
+    expectTypeOf<"-custom">().toExtend<Ordered>();
+    expectTypeOf<readonly ["custom", "-views"]>().toExtend<Ordered>();
+    expectTypeOf<"custom">().not.toExtend<SortOf<typeof fields, OrderKey<{ fields: {} }>>>();
+    expectTypeOf<OrderKey<{ orderable: false }>>().toEqualTypeOf<never>();
+    expectTypeOf<OrderKey<Collection>>().toEqualTypeOf<"custom">();
+  });
+
+  it("names only orderable collections for a reorder, any in an untyped schema", () => {
+    type Names = OrderableName<{ faq: { orderable: true }; posts: { orderable: false }; tags: {} }>;
+    expectTypeOf<Names>().toEqualTypeOf<"faq">();
+    expectTypeOf<OrderableName<Record<string, Collection>>>().toEqualTypeOf<string>();
+  });
+
+  it("filters by whether a document has a place only in an orderable collection", () => {
+    type Ordered = WhereOf<typeof fields, OrderKey<{ orderable: true }>>;
+    expectTypeOf({ custom: null }).toExtend<Ordered>();
+    expectTypeOf({ custom: { ne: null }, views: 1 }).toExtend<Ordered>();
+    expectTypeOf({ custom: 1 }).not.toExtend<Ordered>();
+    expectTypeOf({ custom: null }).not.toExtend<WhereOf<typeof fields>>();
+    expectTypeOf({ nope: 1 }).not.toExtend<WhereOf<typeof fields>>();
   });
 });
 

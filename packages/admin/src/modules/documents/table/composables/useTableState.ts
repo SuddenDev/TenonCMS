@@ -8,12 +8,12 @@ import { readState, writeState, type TableState } from "@/modules/documents/tabl
 /**
  * The order, search, page and filters of a table, held in the route query, and the page size, held in the browser.
  * `update()` starts at the first page again unless it sets the page. `search` is the search box: it follows the query
- * and writes its debounced value back.
+ * and writes its debounced value back. `orderable` allows the custom order.
  */
-export function useTableState(available: () => readonly TableColumn[]) {
+export function useTableState(available: () => readonly TableColumn[], orderable: () => boolean) {
   const route = useRoute();
   const router = useRouter();
-  const state = computed(() => readState(route.query, available()));
+  const state = computed(() => readState(route.query, available(), orderable()));
 
   function update(patch: Partial<TableState>) {
     const next = { ...state.value, page: 1, ...patch };

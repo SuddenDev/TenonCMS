@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { availableColumns } from "./columns";
-import { buildQuery, buildWhere, DEFAULT_SORT } from "./query";
+import { buildQuery, buildWhere, DEFAULT_SORT, defaultSort } from "./query";
 import type { TableFilter } from "./filters";
 
 const columns = availableColumns({
@@ -90,4 +90,15 @@ it("sorts the status by publishedAt", () => {
   expect(
     buildQuery({ q: "", page: 1, filters: [], sort: "-status" }, columns, "name", "UTC").sort,
   ).toBe("-publishedAt");
+});
+
+it("uses the custom order of an orderable collection that has one until the editor picks one", () => {
+  expect(defaultSort({ orderable: true }, true)).toBe("custom");
+  expect(defaultSort({ orderable: true }, false)).toBe(DEFAULT_SORT);
+  expect(defaultSort({}, true)).toBe(DEFAULT_SORT);
+  const state = { q: "", page: 1, filters: [] };
+  expect(buildQuery(state, columns, "name", "UTC", 50, "custom").sort).toBe("custom");
+  expect(buildQuery({ ...state, sort: "-size" }, columns, "name", "UTC", 50, "custom").sort).toBe(
+    "-size",
+  );
 });

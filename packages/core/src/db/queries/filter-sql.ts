@@ -10,8 +10,8 @@ export type FilterOp = "eq" | "ne" | "in" | "notIn" | "contains" | "gt" | "gte" 
 
 /**
  * One condition of a find: `<key> <op> <value>`, on a top-level key of the data, `createdBy` / `updatedBy`, a time
- * (`createdAt`, `updatedAt`, `publishedAt`, as an ISO string) or `hasDraft`. The key and value MUST be checked against
- * the schema first.
+ * (`createdAt`, `updatedAt`, `publishedAt`, as an ISO string), `hasDraft` or `custom`, the custom order. The key and value MUST
+ * be checked against the schema first.
  */
 export type Filter = { key: string; op: FilterOp; value: unknown };
 
@@ -21,6 +21,10 @@ const META_COLUMNS: Record<string, string> = {
   updatedBy: "cms_documents.updated_by",
   createdAt: "cms_documents.created_at",
 };
+
+/** Whether `key` is the custom order, not a field named `custom` of a collection that is not orderable. */
+export const isOrderKey = (key: string, fields: Fields = {}) =>
+  key === "custom" && !Object.hasOwn(fields, key);
 
 const COMPARE = { gt: ">", gte: ">=", lt: "<", lte: "<=" };
 
@@ -69,6 +73,7 @@ export function valueAt(
   loc?: Loc,
 ): RawBuilder<unknown> {
   if (Object.hasOwn(META_COLUMNS, key)) return sql.ref(META_COLUMNS[key]);
+  if (isOrderKey(key, fields)) return sql.ref("cms_documents.sort_order");
   if (key === "updatedAt") return updatedAtOf(db, loc);
   if (key === "publishedAt") return publishedAtOf(perspective, loc);
 

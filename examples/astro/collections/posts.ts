@@ -7,6 +7,7 @@ export const posts = defineCollection({
   localized: true,
   schedule: true,
   titleField: "title",
+  orderable: true,
   thumbnailField: "hero",
   permalink: "/posts/{slug}",
   // Authors write and change their own posts; editors and admins change every post and delete.

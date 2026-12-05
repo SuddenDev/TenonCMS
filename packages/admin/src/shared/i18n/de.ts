@@ -516,6 +516,10 @@ export default {
     selectDocument: "Dokument auswählen",
     shared: "In allen Sprachen gleich",
     sortCreated: "Nach Erstellung sortieren",
+    sortCustom: "Nach eigener Reihenfolge sortieren",
+    replaceOrder: "Eigene Reihenfolge ersetzen",
+    replaceOrderText:
+      "Wenn du hier ein Dokument verschiebst, wird die Reihenfolge dieser Liste zur eigenen Reihenfolge. Die bisherige eigene Reihenfolge wird ersetzt.",
     sortEdited: "Nach letzter Bearbeitung sortieren",
     sortName: "Nach Name sortieren",
     untitled: "Ohne Titel",
@@ -638,6 +642,7 @@ export default {
     },
     display: "Anzeige",
     ordering: "Sortierung",
+    customOrder: "Eigene Reihenfolge",
     ascending: "Aufsteigend",
     descending: "Absteigend",
     columns: "Spalten",

@@ -10,7 +10,10 @@ import type {
   Doc,
   GlobalMeta,
   Locale,
+  OrderableName,
+  OrderKey,
   ReadOptions,
+  ReorderOptions,
   Schema,
 } from "../../schema/index.ts";
 import type { Invite, InviteResult } from "../../users/types.ts";
@@ -34,6 +37,7 @@ import type {
   SyncChoice,
 } from "../../content/writes/sync-structure.ts";
 import type { Version, VersionWithData } from "../../versions/types.ts";
+import type { Placement } from "../../collections/operations/reorder.operation.ts";
 import type { MediaClient } from "./media.ts";
 import type { FindOptions, ImportOptions } from "./options.ts";
 import type {
@@ -103,7 +107,8 @@ export type DiscardOption<C> =
 /** The HTTP client. Names and document types come from `C`, the registered `cms`. See {@link RegisteredCms}. */
 export type Client<C extends { schema: Schema } = RegisteredCms> = {
   /**
-   * Lists documents of a collection, newest first unless `sort` says otherwise.
+   * Lists documents of a collection, newest first unless `sort` says otherwise. An `orderable` collection lists in its
+   * custom order.
    * `GET /_tenon/collections/:collection`
    */
   find<K extends keyof Collections<C> & string, const O extends FindOptions<C, K> = {}>(
@@ -117,7 +122,7 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
    */
   count<K extends keyof Collections<C> & string>(
     collection: K,
-    options?: CountOptions<CollectionFields<C, K>, Locale<C>>,
+    options?: CountOptions<CollectionFields<C, K>, Locale<C>, OrderKey<Collections<C>[K]>>,
   ): Promise<number>;
 
   /** Returns the first document that matches `where` (the newest, unless `sort` says otherwise), or `undefined`. */
@@ -241,6 +246,20 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
     collection: K,
     id: string,
   ): Promise<Doc<CollectionFields<C, K>>>;
+
+  /**
+   * Puts a document of an `orderable` collection directly before or directly after another one in the custom order.
+   * With `sort`, the order of that sort becomes the custom order of every document first. Throws a `CmsError` with
+   * status `400` for a placement next to itself, an unknown neighbour or an invalid `sort`, `403` for a `sort` without
+   * `update` on every document, and `404` for a missing document. Needs a session and `update` on the document.
+   * `POST /_tenon/collections/:collection/:id/reorder`
+   */
+  reorder<K extends OrderableName<Collections<C>> & keyof Collections<C>>(
+    collection: K,
+    id: string,
+    placement: Placement,
+    options?: ReorderOptions<CollectionFields<C, K>, Locale<C>>,
+  ): Promise<void>;
 
   /**
    * Fills the localized fields of `to` with those of `from`, as a draft in `to` (straight to the data with

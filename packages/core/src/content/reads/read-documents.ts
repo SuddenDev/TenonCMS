@@ -20,7 +20,7 @@ export type CountOpts = NonNullable<Parameters<LocalApi["count"]>[1]>;
  */
 export async function read(core: Core, s: Inner, collection: string, options: ReadOpts) {
   const entry = core.schema.collections[collection];
-  const query = validateQuery(entry.fields, options);
+  const query = validateQuery(entry, options);
   const { plan, select } = readPlan(core, entry.fields, options, metaKeys(entry.localized));
 
   const keys = [...query.filters, ...query.sort];
@@ -40,12 +40,31 @@ export async function read(core: Core, s: Inner, collection: string, options: Re
  * @throws {ForbiddenError} When the read rule denies.
  */
 export async function countDocuments(core: Core, s: Inner, collection: string, options: CountOpts) {
-  const { fields } = core.schema.collections[collection];
-  const { filters } = validateQuery(fields, { where: options.where });
+  const { filters } = validateQuery(core.schema.collections[collection], { where: options.where });
 
   const bounds = await requireQueryBounds(core, s, collection, filters);
 
   return countDocs(await databaseForScope(core, s), collection, { filters, ...bounds });
+}
+
+/**
+ * The ids of the documents in the order `sort` gives a find of the caller, in the same perspective and locale. The read
+ * rule's `where` does not narrow it, so the documents the caller cannot see keep their place among the others.
+ * @throws {ValidationError} For an invalid `sort`, or a key the caller MAY NOT read.
+ * @throws {ForbiddenError} When the read rule denies.
+ */
+export async function sortedIds(core: Core, s: Inner, collection: string, sort: unknown) {
+  const { sort: order } = validateQuery(core.schema.collections[collection], { sort });
+
+  const { perspective, loc, fields } = await requireQueryBounds(core, s, collection, order);
+
+  const docs = await findDocs(await databaseForScope(core, s), collection, {
+    sort: order,
+    perspective,
+    loc,
+    fields,
+  });
+  return docs.map((d) => d.id);
 }
 
 /**

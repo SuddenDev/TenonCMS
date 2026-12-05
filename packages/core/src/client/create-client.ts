@@ -125,6 +125,13 @@ export function createClient<C extends { schema: Schema } = RegisteredCms>({
 
     duplicate: (name: string, id: string) => request("POST", `${doc(name, id)}/duplicate`),
 
+    reorder: (
+      name: string,
+      id: string,
+      placement: object,
+      { sort, locale, fallback }: { sort?: unknown; locale?: string; fallback?: boolean } = {},
+    ) => request("POST", `${doc(name, id)}/reorder`, { ...placement, sort }, { locale, fallback }),
+
     copyLocale: (name: string, id: string, { from, to }: { from: string; to: string }) =>
       request("POST", `${doc(name, id)}/locales/${enc(to)}/copy`, { from }),
 

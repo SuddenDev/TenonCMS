@@ -16,6 +16,7 @@ import { syncStructureEndpoint } from "./sync-structure.endpoint.ts";
 import { removeLocaleEndpoint } from "./remove-locale.endpoint.ts";
 import { deleteEndpoint } from "./delete.endpoint.ts";
 import { bulkEndpoint } from "./bulk.endpoint.ts";
+import { reorderEndpoint } from "./reorder.endpoint.ts";
 
 /** Public reads, writes behind the access rules, and protected preview URLs. */
 export function collectionsRoutes(core: Core) {
@@ -35,6 +36,7 @@ export function collectionsRoutes(core: Core) {
       .route("/", copyLocaleEndpoint(core))
       .route("/", syncStructureEndpoint(core))
       .route("/", removeLocaleEndpoint(core))
+      .route("/", reorderEndpoint(core))
       .route("/", deleteEndpoint(core))
       .route("/", bulkEndpoint(core)),
     previews: new Hono<Env>().route("/", previewUrlEndpoint(core)),

@@ -7,6 +7,13 @@ import type { TableState } from "./url-state";
 /** The order the table uses until the editor picks one. */
 export const DEFAULT_SORT = "-updatedAt";
 
+/**
+ * The order a list of `collection` uses until the editor picks one: the custom order of an orderable collection once it
+ * has one (`hasOrder`), else the last edited first.
+ */
+export const defaultSort = (collection: { orderable?: boolean }, hasOrder = false) =>
+  collection.orderable && hasOrder ? "custom" : DEFAULT_SORT;
+
 type Condition = Record<string, unknown>;
 
 // The `where` of each status choice. `changed`: published, with a saved draft.
@@ -86,15 +93,16 @@ export function buildWhere(
   return where;
 }
 
-/** The `find` options of a table state: `where`, `sort`, `limit` and `offset`. */
+/** The `find` options of a table state: `where`, `sort`, `limit` and `offset`. `fallback` is the order without a sort. */
 export function buildQuery(
   state: TableState,
   columns: readonly TableColumn[],
   titleKey: string | undefined,
   timeZone: string,
   pageSize = PAGE_SIZE,
+  fallback = DEFAULT_SORT,
 ) {
-  const sort = (state.sort ?? DEFAULT_SORT).replace(/^(-?)status$/, "$1publishedAt");
+  const sort = (state.sort ?? fallback).replace(/^(-?)status$/, "$1publishedAt");
   return {
     where: buildWhere(state, columns, titleKey, timeZone),
     sort,

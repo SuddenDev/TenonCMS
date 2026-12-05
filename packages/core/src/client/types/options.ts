@@ -1,4 +1,4 @@
-import type { Locale, QueryOptions, ReadOptions, Schema } from "../../schema/index.ts";
+import type { Locale, OrderKey, QueryOptions, ReadOptions, Schema } from "../../schema/index.ts";
 import type { ImportMode } from "../../transfer/format.ts";
 import type { CollectionFields, Collections } from "./schema.ts";
 
@@ -22,7 +22,7 @@ export type FindOptions<C extends { schema: Schema }, K extends keyof Collection
   true,
   Locale<C>
 > &
-  QueryOptions<CollectionFields<C, K>>;
+  QueryOptions<CollectionFields<C, K>, OrderKey<Collections<C>[K]>>;
 
 /** Options of `client.media.upload()`. */
 export type UploadOptions = {
