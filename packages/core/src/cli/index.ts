@@ -3,6 +3,7 @@ import { inspect, parseArgs, styleText } from "node:util";
 import * as p from "@clack/prompts";
 import { backupCommand } from "./commands/backup.command.ts";
 import { loginCommand, logoutCommand } from "./commands/login.command.ts";
+import { mcpCommand } from "./commands/mcp.command.ts";
 import { mediaCommand } from "./commands/media.command.ts";
 import { restoreCommand } from "./commands/restore.command.ts";
 import { Cancelled, enableVerbose, logDetail } from "./ui.ts";
@@ -18,6 +19,7 @@ Commands
   upgrade              Install the latest tenoncms
   login [url]          Sign in to a deployed instance, for backup and restore. Asks for the URL without one
   logout <url>         Sign out again
+  mcp                  Connect an AI agent to a running instance over MCP on stdio. Needs --url and tenon login
   users create [email] Invite a user and print the invite link. Asks for what is missing
   users list           List the users with role and status
   users recover <email>
@@ -66,8 +68,10 @@ const OPTIONS = {
   help: { type: "boolean", short: "h" },
 } as const;
 
+const args = process.argv.slice(2);
 // Read before `parseArgs()`, so a failure to parse the flags is reported in full too.
-const verbose = process.argv.slice(2).includes("--verbose");
+// `tenon mcp` speaks its protocol on stdout, so the trace, which prints there, stays off.
+const verbose = args.includes("--verbose") && !args.includes("mcp");
 if (verbose) {
   enableVerbose();
   globalThis.fetch = traceFetch(globalThis.fetch, logDetail);
@@ -84,6 +88,13 @@ async function main() {
   });
   const [command, arg, value] = positionals;
   if (flags.help || !command) return void process.stdout.write(HELP);
+
+  // stdout carries the protocol: no banner, and errors go to stderr.
+  if (command === "mcp")
+    return mcpCommand(flags).catch((error: Error) => {
+      process.stderr.write(`${error.message}\n`);
+      process.exit(1);
+    });
 
   p.intro(styleText("inverse", ` tenon ${command} `));
   if (command === "backup") await backupCommand(flags);

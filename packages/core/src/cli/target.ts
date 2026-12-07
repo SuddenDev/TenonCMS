@@ -63,18 +63,30 @@ export async function remoteClient(url: string, apiKey: string | undefined) {
   const token = apiKey ? undefined : (await readCredential(origin))?.token;
   if (!apiKey && !token)
     throw new Error(`Not signed in to ${origin}. Run tenon login ${origin}, or pass --api-key.`);
-  // The key or session goes to this origin only. Presigned storage URLs refuse a second credential.
-  // Writes without a JSON body, like a DELETE, need the `Origin` for the CSRF check.
-  const fetchFn: typeof fetch = (input, init) => {
+  const fetchFn = originFetch(origin, async () => ({ apiKey, token }));
+  return { origin, fetchFn, client: createClient({ baseUrl: origin, fetch: fetchFn }) };
+}
+
+/**
+ * A `fetch` that signs requests to `origin` with what `credential()` returns at that moment: the API key, else the
+ * session token. A request to another origin gets nothing: a presigned storage URL refuses a second credential.
+ * Writes without a JSON body, like a DELETE, need the `Origin` for the CSRF check.
+ */
+export function originFetch(
+  origin: string,
+  credential: () => Promise<{ apiKey?: string; token?: string }>,
+  fetchFn: typeof fetch = fetch,
+): typeof fetch {
+  return async (input, init) => {
     const headers = new Headers(init?.headers);
     if (new URL(String(input instanceof Request ? input.url : input)).origin === origin) {
+      const { apiKey, token } = await credential();
       if (apiKey) headers.set(API_KEY_HEADER, apiKey);
-      else headers.set("authorization", `Bearer ${token}`);
+      else if (token) headers.set("authorization", `Bearer ${token}`);
       headers.set("origin", origin);
     }
-    return fetch(input, { ...init, headers });
+    return fetchFn(input, { ...init, headers });
   };
-  return { origin, fetchFn, client: createClient({ baseUrl: origin, fetch: fetchFn }) };
 }
 
 async function openRemote(url: string, apiKey: string | undefined): Promise<Target> {
