@@ -409,6 +409,28 @@ export default {
       password:
         "You signed in with a recovery link. Set a new password, so you can sign in next time.",
     },
+    agents: {
+      tab: "Agents",
+      title: "Agent tokens",
+      description:
+        "A token lets an AI agent act as you. It reaches the agent tools and nothing else.",
+      empty: "No tokens yet.",
+      name: "Token name",
+      expiry: "Lifetime",
+      days: "{n} days",
+      create: "Create token",
+      revoke: "Revoke {name}",
+      revokeConfirm:
+        "Are you sure that you want to revoke the token `{name}`? The agent that uses it stops working at once.",
+      expiresOn: "Expires {date}",
+      expired: "Expired {date}",
+      lastUsed: "Last used {date}",
+      neverUsed: "Never used",
+      allUsers: "Tokens of all users",
+      noUser: "User removed",
+      secretTitle: "Token {name}",
+      secretText: "Copy the token now. It is not shown again.",
+    },
   },
   timezone: {
     device: "This device",

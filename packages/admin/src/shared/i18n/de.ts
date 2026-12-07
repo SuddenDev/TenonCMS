@@ -427,6 +427,28 @@ export default {
       password:
         "Du hast dich mit einem Wiederherstellungslink angemeldet. Lege ein neues Passwort fest, damit du dich beim nächsten Mal anmelden kannst.",
     },
+    agents: {
+      tab: "Agenten",
+      title: "Agenten-Tokens",
+      description:
+        "Mit einem Token handelt ein KI-Agent in deinem Namen. Es erreicht die Agenten-Werkzeuge und sonst nichts.",
+      empty: "Noch keine Tokens.",
+      name: "Name des Tokens",
+      expiry: "Laufzeit",
+      days: "{n} Tage",
+      create: "Token erstellen",
+      revoke: "{name} widerrufen",
+      revokeConfirm:
+        "Möchtest du das Token `{name}` wirklich widerrufen? Der Agent, der es nutzt, funktioniert sofort nicht mehr.",
+      expiresOn: "Läuft ab am {date}",
+      expired: "Abgelaufen am {date}",
+      lastUsed: "Zuletzt genutzt am {date}",
+      neverUsed: "Nie genutzt",
+      allUsers: "Tokens aller Benutzer",
+      noUser: "Benutzer entfernt",
+      secretTitle: "Token {name}",
+      secretText: "Kopiere das Token jetzt. Es wird nicht noch einmal angezeigt.",
+    },
   },
   timezone: {
     device: "Dieses Gerät",
