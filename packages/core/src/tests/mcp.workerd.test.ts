@@ -1,6 +1,7 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { SELF } from "cloudflare:test";
 import { createClient } from "../client/index.ts";
+import { isSignedPart, signPart } from "../media/operations/uploads/part-signature.ts";
 import { expect, it } from "vitest";
 
 /** A `fetch` over the Worker that keeps cookies between requests, and a client on it. */
@@ -68,4 +69,11 @@ it("runs the MCP SDK on workerd: the handshake, the tool list, a read and a writ
   expect(JSON.parse((read.content as { text: string }[])[0]!.text)).toMatchObject({
     title: "From an agent",
   });
+});
+
+it("signs and checks a part URL on workerd", async () => {
+  const secret = "x".repeat(32);
+  const q = new URLSearchParams(await signPart(secret, "u1", 1, Date.now() + 60_000));
+  expect(await isSignedPart(secret, "u1", 1, q.get("exp")!, q.get("sig")!)).toBe(true);
+  expect(await isSignedPart(secret, "u1", 2, q.get("exp")!, q.get("sig")!)).toBe(false);
 });

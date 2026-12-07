@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, rmdirSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   type Collection,
   defineCms,
@@ -14,6 +14,7 @@ import { modifierId } from "../media/images/modifiers.ts";
 import type { Modifiers } from "../schema/index.ts";
 import { jpeg, png, png300, webp } from "./fixtures.ts";
 import { DAY } from "../media/operations/uploads/upload-row.ts";
+import { signPart } from "../media/operations/uploads/part-signature.ts";
 import { withDatabase } from "../cms/create-cms.ts";
 import {
   admin,
@@ -1180,5 +1181,92 @@ describe("URLs for a site on another origin", () => {
     const auth = { ...fastAuth, baseURL: cmsOrigin };
     const urls = await readUrls({ site: { url: siteOrigin }, auth }, { images: { provider } });
     expect(urls).toContain("https://img.test/a.png");
+  });
+});
+
+describe("signed part URLs", () => {
+  const json = { "content-type": "application/json" };
+
+  /** An upload of the signed-in admin, and a signed URL for each of its parts. */
+  async function signedUpload() {
+    const env = withMedia();
+    await env.client.signUp(admin);
+    const res = await env.fetchWithSession("/media/uploads", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ filename: "dot.png", mimeType: "image/png", size: png.length }),
+    });
+    const plan = (await res.json()) as { id: string };
+    const path = (n: number) => `${origin}/_tenon/media/uploads/${plan.id}/parts/${n}`;
+
+    /** The URL of part `n`. `signed` overrides what the signature covers. */
+    const url = async (n: number, signed: { id?: string; n?: number; exp?: number } = {}) => {
+      const { id = plan.id, n: part = n, exp = Date.now() + 60_000 } = signed;
+      return `${path(n)}?${await signPart(base.secret, id, part, exp)}`;
+    };
+    // No cookie, no content type and no Origin, like `curl -T`.
+    const put = (to: string, body: typeof png = png) =>
+      env.cms.fetch(new Request(to, { method: "PUT", body }));
+    const complete = () =>
+      env.fetchWithSession(`/media/uploads/${plan.id}/complete`, {
+        method: "POST",
+        headers: json,
+        body: JSON.stringify({ parts: [] }),
+      });
+    return { ...env, path, url, put, complete };
+  }
+
+  it("takes a part without a credential, a content type or an Origin", async () => {
+    const { cms, url, put, complete } = await signedUpload();
+    expect((await put(await url(1))).status).toBe(200);
+    expect((await complete()).status).toBe(201);
+    expect(await cms.find("media")).toHaveLength(1);
+  });
+
+  it.each([
+    ["another part", { n: 2 }],
+    ["another upload", { id: "other" }],
+    ["a time that has passed", { exp: Date.now() - 1 }],
+  ])("answers 403 to a signature for %s", async (_name, signed) => {
+    const { url, put } = await signedUpload();
+    expect((await put(await url(1, signed))).status).toBe(403);
+  });
+
+  it("decides by the signature alone, also with a valid session", async () => {
+    const { fetch, url, put } = await signedUpload();
+    const changed = (await url(1)).replace(/sig=(.)/, (_all, c) => `sig=${c === "0" ? "1" : "0"}`);
+    expect((await put(changed)).status).toBe(403);
+    expect((await fetch(changed, { method: "PUT", body: png })).status).toBe(403);
+    expect((await fetch(await url(1), { method: "PUT", body: png })).status).toBe(200);
+  });
+
+  it("answers 404 for an upload older than a day and for a finished one", async () => {
+    const { url, put, complete } = await signedUpload();
+    const part = await url(1, { exp: Date.now() + 3 * DAY });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onTestFinished(() => void vi.useRealTimers());
+    vi.setSystemTime(Date.now() + DAY + 1000);
+    expect((await put(part)).status).toBe(404);
+
+    vi.useRealTimers();
+    await put(await url(1));
+    expect((await complete()).status).toBe(201);
+    expect((await put(await url(1))).status).toBe(404);
+  });
+
+  it("answers 400 for a part of the wrong length", async () => {
+    const { url, put } = await signedUpload();
+    expect((await put(await url(1), png.slice(1))).status).toBe(400);
+  });
+
+  it("still refuses a part without a signature and without a session", async () => {
+    const { cms, path, fetch } = await signedUpload();
+    const part = {
+      method: "PUT",
+      headers: { "content-type": "application/octet-stream" },
+      body: png,
+    };
+    expect((await cms.fetch(new Request(path(1), part))).status).toBe(404);
+    expect((await fetch(path(1), part)).status).toBe(200);
   });
 });

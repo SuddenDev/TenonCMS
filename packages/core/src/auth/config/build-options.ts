@@ -3,6 +3,7 @@ import { admin } from "better-auth/plugins/admin";
 import { bearer } from "better-auth/plugins/bearer";
 import { deviceAuthorization } from "better-auth/plugins/device-authorization";
 import { isPostgres } from "../../db/create-db.ts";
+import { deleteAgentTokensOf } from "../../db/queries/agent-tokens/delete-agent-tokens-of.query.ts";
 import type { Db } from "../../db/types.ts";
 import { API_BASE } from "../../client/index.ts";
 import { DEVICE_CLIENT_ID } from "../../client/constants.ts";
@@ -39,6 +40,10 @@ type UserCreate = NonNullable<
   NonNullable<NonNullable<BetterAuthOptions["databaseHooks"]>["user"]>["create"]
 >;
 type BeforeCreate = Parameters<NonNullable<UserCreate["before"]>>;
+type UserDelete = NonNullable<
+  NonNullable<NonNullable<BetterAuthOptions["databaseHooks"]>["user"]>["delete"]
+>;
+type AfterDelete = Parameters<NonNullable<UserDelete["after"]>>;
 
 export function authOptions<A extends AuthOptions>(
   db: Db,
@@ -49,6 +54,7 @@ export function authOptions<A extends AuthOptions>(
   const { emailAndPassword, emailVerification, plugins = [], rateLimit, user, ...options } = host;
   const has = (id: string) => plugins.some((p) => p.id === id);
   const create = host.databaseHooks?.user?.create;
+  const remove = host.databaseHooks?.user?.delete;
   const send =
     email &&
     ((key: "resetPassword" | "verifyEmail") => async (data: EmailTemplateData) => {
@@ -122,6 +128,14 @@ export function authOptions<A extends AuthOptions>(
             if (!first || result === false) return result;
             const changes = typeof result === "object" ? result.data : undefined;
             return { data: { ...data, ...changes, role: "admin" } };
+          },
+        },
+        delete: {
+          ...remove,
+          // An agent token acts as its user, so it MUST go with them. The host's hook runs after core's.
+          async after(user: AfterDelete[0], ctx: AfterDelete[1]) {
+            await deleteAgentTokensOf(db, user.id);
+            await remove?.after?.(user, ctx);
           },
         },
       },

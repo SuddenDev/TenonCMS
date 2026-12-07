@@ -15,6 +15,7 @@ export type {
 } from "../../collections/endpoints/bulk.endpoint.ts";
 export type { MediaClient } from "./media.ts";
 export type { Invite, InviteResult } from "../../users/types.ts";
+export type { AgentToken, NewAgentToken } from "../../agent-tokens/types.ts";
 export type { ApiKey, ApiKeyOp, ApiKeyPermissions, NewApiKey } from "../../api-keys/types.ts";
 export type {
   Client,

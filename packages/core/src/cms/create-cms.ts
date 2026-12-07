@@ -228,6 +228,7 @@ export function defineCms<
       auth,
       getSession,
       getApiKey,
+      getAgentUser,
       bindOrigin,
       bindRequest,
     } = createRuntime<A>(database, secret, host, localized, coreAuth);
@@ -265,8 +266,10 @@ export function defineCms<
       localization,
       db,
       auth,
+      secret,
       getSession,
       getApiKey,
+      getAgentUser,
       bindOrigin,
       email,
       emailTemplates: emailOptions && { ...emailTemplates, ...emailOptions.templates },

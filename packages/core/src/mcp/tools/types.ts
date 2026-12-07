@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { LocalApi } from "../../cms/api/local-api.ts";
 import type { Core } from "../../cms/runtime/types.ts";
+import type { UploadSteps } from "../upload-steps.ts";
 
 /** What a tool works with. It holds no request and no headers, so a tool cannot depend on how the caller signed in. */
 export type ToolContext = {
@@ -11,6 +12,8 @@ export type ToolContext = {
   populate: Core["populate"];
   /** The `/schema` JSON for the caller, permissions included. */
   schemaJson: () => Promise<Record<string, unknown>>;
+  /** The upload steps of the caller. Missing without a media library. */
+  uploads?: UploadSteps;
 };
 
 export type McpTool<I extends z.ZodObject = z.ZodObject> = {

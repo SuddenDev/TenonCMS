@@ -6,6 +6,7 @@ const reserved = [
   "account",
   "admin-bar",
   "admin-brand",
+  "agent-tokens",
   "api-keys",
   "auth",
   "auth-status",

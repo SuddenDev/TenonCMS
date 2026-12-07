@@ -1,9 +1,22 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it } from "vitest";
-import { defineCms } from "../index.ts";
-import { base, localized, origin, relational, seed, setup, withAdmin } from "./setup.ts";
+import { defineCms, type MediaOptions } from "../index.ts";
+import { png } from "./fixtures.ts";
+import {
+  admin,
+  base,
+  localized,
+  origin,
+  post as postJson,
+  relational,
+  seed,
+  setup,
+  withAdmin,
+  withMedia,
+} from "./setup.ts";
 
 const MCP = `${origin}/_tenon/mcp`;
+const editor = { name: "Ed", email: "ed@example.com", password: "password123", role: "editor" };
 type Fetch = ReturnType<typeof setup>["fetch"];
 
 /** An MCP client whose requests go through the test's cookie jar. */
@@ -50,6 +63,13 @@ describe("the mcp endpoint", () => {
   it("answers 404 to a signed-in user with mcp: false", async () => {
     const { fetch } = await withAdmin(defineCms({ ...base, mcp: false }));
     expect((await listTools(fetch)).status).toBe(404);
+  });
+
+  it("tells the admin in /schema whether the endpoint is on", async () => {
+    const on = await withAdmin(defineCms(base));
+    expect(await on.client.getSchema()).toMatchObject({ mcp: true });
+    const off = await withAdmin(defineCms({ ...base, mcp: false }));
+    expect(await off.client.getSchema()).not.toHaveProperty("mcp");
   });
 
   it("sends the instructions to a signed-in user", async () => {
@@ -100,7 +120,8 @@ describe("get_schema", () => {
     expect(data.collections.posts.fields.title).toMatchObject({ type: "text", required: true });
     expect(data.collections.posts.access).toMatchObject({ create: true });
     expect(data.globals.site).toBeDefined();
-    for (const key of ["admin", "roles", "email", "jobs"]) expect(data).not.toHaveProperty(key);
+    for (const key of ["admin", "roles", "email", "jobs", "mcp"])
+      expect(data).not.toHaveProperty(key);
     expect(data.collections.posts).not.toHaveProperty("columns");
     expect(data.collections.posts).not.toHaveProperty("view");
   });
@@ -435,11 +456,13 @@ describe("the global write tools", () => {
     expect(isError).toBe(true);
   });
 
-  it("lists the twelve tools", async () => {
+  it("lists the twelve content tools and the two upload tools", async () => {
     const { fetch } = await withAdmin(defineCms(base));
     const { tools } = await (await connect(fetch)).listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
+      "complete_upload",
       "create_document",
+      "create_upload",
       "delete_document",
       "find_documents",
       "get_document",
@@ -699,5 +722,85 @@ describe("the instructions", () => {
       "orderedList",
       "blockquote",
     ]);
+  });
+});
+
+describe("uploads", () => {
+  /** A site with a media library, a signed-in admin and an MCP client. */
+  async function mediaSite(media: Partial<MediaOptions> = {}) {
+    const env = withMedia(media);
+    await env.client.signUp(admin);
+    return { ...env, mcp: await connect(env.fetch) };
+  }
+
+  const dot = { filename: "dot.png", mimeType: "image/png", size: png.length };
+
+  it("lists no upload tools with media: false", async () => {
+    const { fetch } = await withAdmin(defineCms({ ...base, media: false }));
+    const { tools } = await (await connect(fetch)).listTools();
+    const names = tools.map((tool) => tool.name);
+    expect(names).toContain("create_document");
+    expect(names).not.toContain("create_upload");
+    expect(names).not.toContain("complete_upload");
+  });
+
+  it("uploads a file the way the instructions say", async () => {
+    const { cms, mcp } = await mediaSite();
+    expect(mcp.getInstructions()).toContain("create_upload");
+
+    const plan = await call(mcp, "create_upload", dot);
+    expect(plan.isError).toBe(false);
+    for (const { n, url } of plan.data.parts as { n: number; url: string }[]) {
+      expect(new URL(url).origin).toBe(origin);
+      const body = png.slice((n - 1) * plan.data.partSize, n * plan.data.partSize);
+      // No cookie, no content type and no Origin, like `curl -T`.
+      const res = await cms.fetch(new Request(url, { method: "PUT", body }));
+      expect(res.status).toBe(200);
+    }
+
+    const done = await call(mcp, "complete_upload", { id: plan.data.id, alt: "A dot" });
+    expect(done.data).toMatchObject({ filename: "dot.png", alt: "A dot" });
+    expect(await cms.find("media")).toMatchObject([{ id: done.data.id, alt: "A dot" }]);
+  });
+
+  it("refuses create_upload for a user without the right to upload", async () => {
+    const env = withMedia({ access: { create: ["admin"] } });
+    await env.client.signUp(admin);
+    await postJson(env.fetch, "/auth/admin/create-user", editor);
+    const ed = setup(env.cms);
+    await ed.client.signIn(editor);
+
+    const { isError } = await call(await connect(ed.fetch), "create_upload", dot);
+    expect(isError).toBe(true);
+    const own = await call(await connect(env.fetch), "create_upload", dot);
+    expect(own.isError).toBe(false);
+  });
+
+  it("refuses a type the library does not take, and stores nothing", async () => {
+    const { cms, mcp } = await mediaSite({ accept: ["image/*"] });
+    const { isError, data } = await call(mcp, "create_upload", {
+      filename: "a.pdf",
+      mimeType: "application/pdf",
+      size: 10,
+    });
+    expect(isError).toBe(true);
+    expect(data.errors).toBeTruthy();
+    expect(await cms.find("media")).toHaveLength(0);
+  });
+
+  it("refuses complete_upload for an unknown id and for another user's upload", async () => {
+    const env = await mediaSite();
+    const unknown = await call(env.mcp, "complete_upload", { id: "missing" });
+    expect(unknown.isError).toBe(true);
+    expect(unknown.data.message).toContain("create_upload");
+
+    const plan = await call(env.mcp, "create_upload", dot);
+    await env.cms.fetch(new Request(plan.data.parts[0].url, { method: "PUT", body: png }));
+    await postJson(env.fetch, "/auth/admin/create-user", editor);
+    const ed = setup(env.cms);
+    await ed.client.signIn(editor);
+    const foreign = await call(await connect(ed.fetch), "complete_upload", { id: plan.data.id });
+    expect(foreign.isError).toBe(true);
+    expect(await env.cms.find("media")).toHaveLength(0);
   });
 });

@@ -6,6 +6,7 @@ import { foldersReadEndpoints, foldersWriteEndpoints } from "./folders.endpoint.
 import { filesEndpoints } from "./files.endpoint.ts";
 import { imagesEndpoints } from "./images.endpoint.ts";
 import { uploadsEndpoints } from "./uploads.endpoint.ts";
+import { signedPartEndpoint } from "./signed-part.endpoint.ts";
 import { updateEndpoints } from "./update.endpoint.ts";
 import { regenerateEndpoints } from "./regenerate.endpoint.ts";
 import { deleteEndpoints } from "./delete.endpoint.ts";
@@ -13,8 +14,9 @@ import { downloadEndpoint } from "./download.endpoint.ts";
 import { thumbnailFileEndpoints, thumbnailWriteEndpoints } from "./thumbnail.endpoint.ts";
 
 /**
- * The media routes in three groups. `files` (`/files`, `/img`, `/thumbnail`) mount before the caller lookup and check
- * `media.access.read` per file. `reads` and `writes` mount behind it, like the other content routes.
+ * The media routes in four groups. `files` (`/files`, `/img`, `/thumbnail`) mount before the caller lookup and check
+ * `media.access.read` per file. `signed` mounts there too: the part route of an agent's upload, which checks the
+ * signature of its URL. `reads` and `writes` mount behind the lookup, like the other content routes.
  * @returns The groups, and `thumbnails` for `/schema`: whether the admin makes its own previews because `media.images`
  * is off.
  */
@@ -24,6 +26,7 @@ export function mediaRoutes(core: Core) {
   files.route("/", imagesEndpoints(core));
   files.route("/", thumbnailFileEndpoints(core));
 
+  const signed = signedPartEndpoint(core);
   const reads = foldersReadEndpoints(core);
 
   const writes = new Hono<Env>();
@@ -35,5 +38,5 @@ export function mediaRoutes(core: Core) {
   writes.route("/", thumbnailWriteEndpoints(core));
   writes.route("/", deleteEndpoints(core));
 
-  return { files, reads, writes, thumbnails: !mediaOf(core).images };
+  return { files, signed, reads, writes, thumbnails: !mediaOf(core).images };
 }

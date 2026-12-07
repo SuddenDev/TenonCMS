@@ -248,7 +248,7 @@ export type CmsOptions<
   sitemap?: SitemapOptions | false;
   /** `/robots.txt`: allows the site and points to the sitemap. `rules` changes the groups. `false` turns it off. */
   robots?: RobotsOptions | false;
-  /** `/_tenon/mcp`: tools for AI agents that act as a signed-in user. `false` turns it off. */
+  /** `/_tenon/mcp`: tools for AI agents that act as a signed-in user. `false` turns it off, with the agent tokens. */
   mcp?: false;
   /**
    * Background work: tasks that `cms.jobs.queue()` and cron entries queue, and the `secret` of the `/jobs/run` clock

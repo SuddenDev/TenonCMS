@@ -60,6 +60,18 @@ export const manageUsers = (db: Db) =>
         return ctx.json({ success: true });
       }),
 
+      // The user of an agent token. A deactivated user reads as missing.
+      activeUser: createAuthEndpoint(
+        "/tenon/active-user",
+        { method: "POST", body: z.object({ userId: z.string() }), metadata: { SERVER_ONLY: true } },
+        async (ctx) => {
+          const user = (await ctx.context.internalAdapter.findUserById(
+            ctx.body.userId,
+          )) as UserWithRole | null;
+          return ctx.json({ user: user && !user.banned ? user : null });
+        },
+      ),
+
       // Like `removeUser`. References in content stay.
       removeUserByEmail: createAuthEndpoint("/tenon/remove-user", byEmail, async (ctx) => {
         const user = await requireUser(ctx, ctx.body.email);

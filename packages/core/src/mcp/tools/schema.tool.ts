@@ -2,7 +2,7 @@ import { z } from "zod";
 import { defineTool } from "./types.ts";
 
 // What only the admin UI reads.
-const ADMIN_KEYS = ["admin", "roles", "email", "jobs"];
+const ADMIN_KEYS = ["admin", "roles", "email", "jobs", "mcp"];
 const ADMIN_COLLECTION_KEYS = ["view", "columns"];
 
 const without = (value: Record<string, unknown>, keys: string[]) =>

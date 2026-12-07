@@ -18,6 +18,7 @@ import type {
 } from "../../schema/index.ts";
 import type { Invite, InviteResult } from "../../users/types.ts";
 import type { Role } from "../../users/roles.ts";
+import type { AgentToken, NewAgentToken } from "../../agent-tokens/types.ts";
 import type { ApiKey, ApiKeyPermissions, NewApiKey } from "../../api-keys/types.ts";
 import type { Lock } from "../../locks/types.ts";
 import type { CronEntry, Job, JobFilter } from "../../jobs/types.ts";
@@ -735,6 +736,25 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
     revoke(id: string): Promise<void>;
     /** Deletes a key for good. `DELETE /_tenon/api-keys/:id` */
     delete(id: string): Promise<void>;
+  };
+
+  /**
+   * Agent tokens: a token lets an AI agent act as its user on `/_tenon/mcp`, and nowhere else. With a session: a
+   * token cannot manage tokens. The routes exist unless `mcp: false`.
+   */
+  agentTokens: {
+    /** The caller's tokens. `all` lists every user's tokens, for admins only. `GET /_tenon/agent-tokens` */
+    list(options?: { all?: boolean }): Promise<AgentToken[]>;
+    /**
+     * Creates a token that acts as the caller. `expiresIn` is in seconds and MUST be 30, 90 or 365 days. The result
+     * holds the token itself, which is never shown again. `POST /_tenon/agent-tokens`
+     */
+    create(data: { name: string; expiresIn: number }): Promise<NewAgentToken>;
+    /**
+     * Deletes a token, so its next request answers `401`. A user revokes their own tokens, an admin every token.
+     * `DELETE /_tenon/agent-tokens/:id`
+     */
+    revoke(id: string): Promise<void>;
   };
 
   /**

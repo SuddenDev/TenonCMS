@@ -33,6 +33,8 @@ export type Core = {
   db: () => Promise<Db>;
   /** Creates better-auth on the first call. */
   auth: () => Promise<{ handler(request: Request): Promise<Response>; options: BetterAuthOptions }>;
+  /** The `secret` option. It signs the part URLs of an agent's upload, and MUST NOT leave the server. */
+  secret: string;
   /**
    * Seeds the origin of better-auth's calls without a request. In development without a base URL, better-auth MUST
    * have one before such a call. The first origin stays.
@@ -42,6 +44,8 @@ export type Core = {
   getSession: (headers: Headers) => Promise<{ user: CmsUser } | null>;
   /** The key of an API key's secret, or `null` for a key that is not valid. */
   getApiKey: (key: string) => Promise<ApiKeyCaller | null>;
+  /** The user of an agent token, or `null` for a token that is not valid or whose user is gone or deactivated. */
+  getAgentUser: (token: string) => Promise<CmsUser | null>;
   /**
    * The local API of a scope. It sits on `Core`, so operations can create nested APIs for hooks without importing
    * every operation, which would be an import cycle.

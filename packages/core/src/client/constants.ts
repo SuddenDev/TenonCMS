@@ -1,6 +1,9 @@
 /** Path of the HTTP API. */
 export const API_BASE = "/_tenon";
 
+/** Path of the MCP endpoint for AI agents. An agent token counts on this path only. */
+export const MCP_PATH = `${API_BASE}/mcp`;
+
 /** The request header that carries an API key. */
 export const API_KEY_HEADER = "x-api-key";
 

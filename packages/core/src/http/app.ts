@@ -18,6 +18,7 @@ import { setupEndpoint } from "../users/endpoints/setup.endpoint.ts";
 import { sessionHint } from "../auth/middleware/session-hint.middleware.ts";
 import { apiKeyReach, csrfUnlessApiKey } from "../auth/middleware/api-key.middleware.ts";
 import { apiKeysEndpoint } from "../api-keys/endpoints/api-keys.endpoint.ts";
+import { agentTokensEndpoint } from "../agent-tokens/endpoints/agent-tokens.endpoint.ts";
 import { locksEndpoint } from "../locks/endpoints/locks.endpoint.ts";
 import { versionsEndpoint } from "../versions/endpoints/versions.endpoint.ts";
 import { pluginMiddleware } from "../plugins/http/collect-middleware.ts";
@@ -47,8 +48,8 @@ import { mcpEndpoint } from "../mcp/endpoints/mcp.endpoint.ts";
  * up the caller once for everything below it: content reads, then content writes (collections, globals, media) after
  * the plugins' `middleware`, both behind their access rules, and last the routes that need a session. Media routes
  * mount at `/media` when the `media` option is set. `site.url` goes out in `/schema` for the admin's preview. Without
- * an admin (`admin: false`), the admin routes are not mounted and `/schema` has no `admin`. `/mcp` mounts with the
- * routes that need a session, unless `mcp: false`.
+ * an admin (`admin: false`), the admin routes are not mounted and `/schema` has no `admin`. `/mcp` and `/agent-tokens`
+ * mount with the routes that need a session, unless `mcp: false`.
  * `/sitemap.xml` and `/robots.txt` sit at the root, outside `API_BASE`.
  * @returns The app.
  */
@@ -63,6 +64,7 @@ export function createApp(core: Core) {
     localization: core.localization,
     roles: core.roles,
     email: !!core.emailTemplates,
+    mcp: core.mcp,
     permissions: (json, visitor) => withPermissions(core, json, visitor),
   });
   const schemaEndpoint = readEndpoint(schemaFor);
@@ -79,6 +81,8 @@ export function createApp(core: Core) {
   mountRoutes(open, plugins, "publicRoutes");
   if (core.jobs.secret) open.route("/", runEndpoint(core, core.jobs.secret));
   if (media) open.route("/media", media.files);
+  // Authorized by the signature of its URL alone, so it MUST stay ahead of the CSRF check and the caller lookup.
+  if (media) open.route("/media", media.signed);
 
   const reads = new Hono<Env>();
   if (media) reads.route("/media", media.reads);
@@ -103,7 +107,10 @@ export function createApp(core: Core) {
   signedIn.route("/", locksEndpoint(core));
   signedIn.route("/", versionsEndpoint(core));
   signedIn.route("/", jobsEndpoint(core));
-  if (core.mcp) signedIn.route("/", mcpEndpoint(core, schemaFor));
+  if (core.mcp) {
+    signedIn.route("/", mcpEndpoint(core, schemaFor));
+    signedIn.route("/", agentTokensEndpoint(core));
+  }
   if (admin) {
     signedIn.route("/", loadEndpoint(core));
     signedIn.route("/", actionEndpoint(core));
@@ -127,11 +134,13 @@ export function createApp(core: Core) {
   api.use("/auth/*", sessionHint(core));
   api.use("/invites/accept", sessionHint(core));
   api.use("/setup", sessionHint(core), noStore);
-  // Invite responses hold tokens, a created or rolled API key its secret.
+  // Invite responses hold tokens, a created or rolled API key and a created agent token their secret.
   api.use("/invites", noStore);
   api.use("/invites/*", noStore);
   api.use("/api-keys", noStore);
   api.use("/api-keys/*", noStore);
+  api.use("/agent-tokens", noStore);
+  api.use("/agent-tokens/*", noStore);
   api.route("/", providerEndpoint(core));
   api.route("/", open);
 

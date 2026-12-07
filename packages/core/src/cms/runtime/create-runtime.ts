@@ -1,6 +1,7 @@
 import type { User } from "better-auth";
 import { authOptions, type CoreAuth } from "../../auth/config/build-options.ts";
 import type { AuthOptions } from "../../auth/config/options.ts";
+import { agentTokenUser } from "../../auth/agent-token-caller.ts";
 import { apiKeyCaller } from "../../auth/api-key-caller.ts";
 import { createAuth } from "../../auth/create-auth.ts";
 import { developmentRequestOrigin } from "../../auth/config/base-url.ts";
@@ -22,7 +23,8 @@ type Session = {
  * default locale, with the fields of each entry. After the migrations, the stored state is synced to them.
  * @param coreAuth Email delivery, the default app name and the roles.
  * @returns `db()` connects and migrates on its first call. `auth()` creates better-auth on its first call.
- * `getSession()` reads the session of a request's headers. `getApiKey()` verifies an API key.
+ * `getSession()` reads the session of a request's headers. `getApiKey()` verifies an API key. `getAgentUser()`
+ * verifies an agent token and loads its user.
  * `bindOrigin()` seeds better-auth's development fallback, which its calls without a request need; the first origin
  * stays. `bindRequest()` seeds it from a local request.
  */
@@ -76,6 +78,7 @@ export function createRuntime<A extends AuthOptions>(
     ((await auth()).api as unknown as Session).getSession({ headers });
 
   const getApiKey = async (key: string) => apiKeyCaller(await auth(), key);
+  const getAgentUser = async (token: string) => agentTokenUser(await auth(), token);
 
-  return { db, auth, getSession, getApiKey, bindOrigin, bindRequest };
+  return { db, auth, getSession, getApiKey, getAgentUser, bindOrigin, bindRequest };
 }

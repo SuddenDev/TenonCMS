@@ -18,6 +18,8 @@ The choices that shape the rest of the code, and why.
 - **Writes run in one transaction** with their hooks, deletion effects and nested calls. Nested calls MUST go through the hook's `cms`.
 - **Options the admin evaluates MUST be JSON.** Conditions, built-in checks and plain defaults run in both places. `validate`, function defaults and hooks run on the server only.
 - **Tiptap on the server too.** The server checks and renders rich text with the same Tiptap and ProseMirror schema as the editor, so both always agree. Its size (about 960 KiB raw) is accepted; a lighter server-only path is not an option.
+- **An agent token is bound to `/mcp` inside `caller()`, not by a guard.** `caller()` is the one place that turns a request into a user. A token counts on the MCP path and answers 403 everywhere else, so a new route cannot forget to keep tokens out. A leaked token reaches the agent tools with its user's rights, never users, API keys or backups.
+- **A signed part URL is the one write route without a session or an API key.** An agent's shell sends the bytes of an upload with `curl`, which has no cookie and should not hold the token. The URL carries an HMAC for one part of one upload, valid for a day, so it grants nothing else. Starting and completing the upload still need the user.
 - **Presets are data, not features.** Page paths are stored and filtered like any field, with no special "find by path". SEO titles and descriptions are templates filled at render time and never stored. The admin's Auto-generate copies a filled default into the field only when the editor asks.
 
 ## Jobs

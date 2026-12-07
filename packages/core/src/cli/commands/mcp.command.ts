@@ -9,7 +9,7 @@ import {
 } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
-import { API_BASE } from "../../client/constants.ts";
+import { MCP_PATH } from "../../client/constants.ts";
 import { createClient } from "../../client/index.ts";
 import { MCP_INSTRUCTIONS } from "../../mcp/instructions.ts";
 import { type Credential, readCredential } from "../credentials.ts";
@@ -112,7 +112,7 @@ export function siteFetch(
     if (url.origin !== origin) return res;
 
     if (res.status === 401) throw new BridgeError(notSignedIn(origin));
-    if (res.status === 404 && url.pathname === `${API_BASE}/mcp`)
+    if (res.status === 404 && url.pathname === MCP_PATH)
       throw new BridgeError(
         `${origin} has no MCP endpoint: it sets \`mcp: false\` or runs an older tenoncms.`,
       );
@@ -136,7 +136,7 @@ export function siteRemote(origin: string, fetchFn: typeof fetch): Remote {
   const open = async () => {
     const client = new Client({ name: "tenon-cli", version: "1.0.0" });
     await client.connect(
-      new StreamableHTTPClientTransport(new URL(`${API_BASE}/mcp`, origin), { fetch: fetchFn }),
+      new StreamableHTTPClientTransport(new URL(MCP_PATH, origin), { fetch: fetchFn }),
     );
     return client;
   };
@@ -160,7 +160,7 @@ export function siteRemote(origin: string, fetchFn: typeof fetch): Remote {
 const UPLOAD_MEDIA: Tool & { description: string; annotations: object } = {
   name: "upload_media",
   description:
-    "Uploads a file from this project's folder to the media library and returns the media document. Put its id into an image or file field.",
+    "Uploads a file from this project's folder to the media library and returns the media document. Put its id into an image or file field. For a file outside the project folder, call create_upload.",
   inputSchema: {
     type: "object",
     properties: {
@@ -234,7 +234,10 @@ const uploadInput = z.object({
 export async function resolveUpload(cwd: string, path: string): Promise<string> {
   const root = await realpath(cwd);
   const outside = (file: string) => !file.startsWith(root + sep);
-  const refused = () => new BridgeError(`Refused: ${path} is outside the project folder.`);
+  const refused = () =>
+    new BridgeError(
+      `Refused: ${path} is outside the project folder. Call create_upload and send the file with curl.`,
+    );
 
   if (outside(resolve(root, path))) throw refused();
   const file = await realpath(resolve(root, path)).catch(() => {

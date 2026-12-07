@@ -33,6 +33,7 @@ describe("resolveUpload", () => {
     symlinkSync(join(outside, "secret.png"), join(dir, "link.png"));
 
     await expect(resolveUpload(dir, "../secret.png")).rejects.toThrow(/outside/);
+    await expect(resolveUpload(dir, "../secret.png")).rejects.toThrow(/create_upload/);
     await expect(resolveUpload(dir, join(outside, "secret.png"))).rejects.toThrow(/outside/);
     await expect(resolveUpload(dir, "link.png")).rejects.toThrow(/outside/);
   });
@@ -134,7 +135,11 @@ describe("the bridge against a site", () => {
     writeFileSync(join(dir, "hero.png"), png);
     const { list, call } = bridge(siteRemote(origin, env.fetch), uploader(origin, env.fetch, dir));
 
-    expect((await list()).tools.length).toBe(13);
+    const names = (await list()).tools.map((tool) => tool.name);
+    expect(names).toHaveLength(15);
+    expect(names).toEqual(
+      expect.arrayContaining(["upload_media", "create_upload", "complete_upload"]),
+    );
 
     const upload = await call("upload_media", { path: "hero.png", alt: "A hero" });
     const media = JSON.parse(text(upload));

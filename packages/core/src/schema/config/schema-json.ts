@@ -17,6 +17,8 @@ export type SchemaExtras = {
   roles: Role[];
   /** Whether email is configured. */
   email: boolean;
+  /** Whether `/mcp` is on, so the admin offers agent tokens. */
+  mcp?: boolean;
   /** Adds what the caller MAY do to a copy of the JSON. */
   permissions?(json: Record<string, any>, visitor: Caller): Promise<Record<string, any>>;
 };
@@ -32,7 +34,7 @@ export type SchemaFor = (visitor: Caller) => Promise<Record<string, any>>;
  */
 export function schemaJson(
   schema: Schema,
-  { media, site, admin, view = "pane", localization, roles, email, permissions }: SchemaExtras,
+  { media, site, admin, view = "pane", localization, roles, email, mcp, permissions }: SchemaExtras,
 ): SchemaFor {
   const names = new Map(Object.entries(schema.blocks ?? {}).map(([name, b]) => [b, name]));
   const publicSchema = JSON.parse(JSON.stringify(schema, publicValue(names)));
@@ -55,6 +57,7 @@ export function schemaJson(
     };
   publicSchema.roles = roles;
   publicSchema.email = email;
+  if (mcp) publicSchema.mcp = true;
 
   return async (visitor) => (permissions ? permissions(publicSchema, visitor) : publicSchema);
 }
