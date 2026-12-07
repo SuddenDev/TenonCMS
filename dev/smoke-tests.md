@@ -253,3 +253,23 @@ curl -s -o /dev/null -w '%{http_code}\n' -H "x-api-key: $TENON_API_KEY" $B/_teno
 Expect `identical`, then `200 401`: the restore brings back the key of the first site and removes the temporary one. `a@b.co` signs in, `temp@b.co` does not. Then stop the server and put your data back: `rm -rf .wrangler && mv /tmp/wrangler-keep .wrangler`.
 
 This runs in local workerd, so it does not check Cloudflare's CPU limit per request. The whole import runs in the request that completes the upload.
+
+## AI agents
+
+Run after a change to `mcp/`, `tenon mcp` or the `.mcp.json` of the starters. It needs a coding agent that starts MCP servers over stdio. The commands below use Claude Code; another agent works the same way. `tenon` is the bin from the build, as in [CLI](#cli).
+
+1. Start `pnpm dev:astro` with a temp `DATABASE_URL`, open `http://localhost:4321/admin` and create the first admin. If Astro prints another port, another app holds 4321: use the printed URL below, or `tenon mcp` answers `Not signed in` for the wrong app.
+2. In `examples/astro`, run `tenon login http://localhost:4321` and approve the code in the admin.
+3. Copy a small PNG to `examples/astro/smoke-hero.png`. Register the bridge for this folder only and start the agent there:
+
+   ```sh
+   claude mcp add --scope local tenon -- node ../../packages/core/dist/cli/index.mjs mcp --url http://localhost:4321
+   claude
+   ```
+
+4. Ask: "Read the schema with the tenon tools, upload smoke-hero.png with alt text, and create a published post that uses it."
+5. Ask: "Upload ../../README.md with upload_media."
+
+Expect `get_schema`, `upload_media` and `create_document` calls and no seed script. The post and the image, with its alt text, show in the admin. The second upload fails with `Refused: ../../README.md is outside the project folder.` Stop the dev server and ask for the schema again: expect `Cannot reach http://localhost:4321. Start the dev server or fix --url.`, and the next call works once the server runs again. The dev server log shows one `405` for `GET /_tenon/mcp` per connection; that is expected.
+
+Clean up: `claude mcp remove tenon`, `tenon logout http://localhost:4321`, and remove `examples/astro/smoke-hero.png` and the temp database by absolute path.
