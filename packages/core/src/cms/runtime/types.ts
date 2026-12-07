@@ -69,6 +69,8 @@ export type Core = {
   sitemap: SitemapOptions | false;
   /** The `robots` option, `{}` by default. `false` turns `/robots.txt` off. */
   robots: RobotsOptions | false;
+  /** Whether `/mcp` is mounted. `false` with `mcp: false`. */
+  mcp: boolean;
   /**
    * The merged tasks and cron entries. `wake(at)` tells the host's clock that a job is due at `at` (epoch
    * milliseconds). The default does nothing.

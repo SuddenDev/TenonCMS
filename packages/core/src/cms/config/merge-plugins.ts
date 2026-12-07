@@ -13,6 +13,7 @@ const reserved = [
   "globals",
   "invites",
   "jobs",
+  "mcp",
   "schema",
   "setup",
   "media",

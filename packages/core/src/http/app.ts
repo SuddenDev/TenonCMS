@@ -25,6 +25,7 @@ import { mountRoutes } from "../plugins/http/mount-routes.ts";
 import { collectionsRoutes } from "../collections/endpoints/routes.ts";
 import { globalsRoutes } from "../globals/endpoints/routes.ts";
 import { readEndpoint } from "../schema/endpoints/read.endpoint.ts";
+import { schemaJson } from "../schema/config/schema-json.ts";
 import { localizationEndpoint } from "../schema/endpoints/localization.endpoint.ts";
 import { enterEndpoint } from "../preview/endpoints/enter.endpoint.ts";
 import { exitEndpoint } from "../preview/endpoints/exit.endpoint.ts";
@@ -39,20 +40,22 @@ import { seoRoutes } from "../seo/endpoints/routes.ts";
 import { jobsEndpoint } from "../jobs/endpoints/jobs.endpoint.ts";
 import { runEndpoint } from "../jobs/endpoints/run.endpoint.ts";
 import { scheduleEndpoint } from "../schedule/endpoints/schedule.endpoint.ts";
+import { mcpEndpoint } from "../mcp/endpoints/mcp.endpoint.ts";
 
 /**
  * Builds the Hono app behind `cms.fetch`. Open routes mount first and look up no caller. Then `optionalSession` looks
  * up the caller once for everything below it: content reads, then content writes (collections, globals, media) after
  * the plugins' `middleware`, both behind their access rules, and last the routes that need a session. Media routes
  * mount at `/media` when the `media` option is set. `site.url` goes out in `/schema` for the admin's preview. Without
- * an admin (`admin: false`), the admin routes are not mounted and `/schema` has no `admin`.
+ * an admin (`admin: false`), the admin routes are not mounted and `/schema` has no `admin`. `/mcp` mounts with the
+ * routes that need a session, unless `mcp: false`.
  * `/sitemap.xml` and `/robots.txt` sit at the root, outside `API_BASE`.
  * @returns The app.
  */
 export function createApp(core: Core) {
   const { plugins, admin } = core;
   const media = core.media && mediaRoutes(core);
-  const schemaEndpoint = readEndpoint(core.schema, {
+  const schemaFor = schemaJson(core.schema, {
     media,
     site: core.site.url,
     admin: admin?.descriptor,
@@ -62,6 +65,7 @@ export function createApp(core: Core) {
     email: !!core.emailTemplates,
     permissions: (json, visitor) => withPermissions(core, json, visitor),
   });
+  const schemaEndpoint = readEndpoint(schemaFor);
   const collections = collectionsRoutes(core);
   const globals = globalsRoutes(core);
 
@@ -99,6 +103,7 @@ export function createApp(core: Core) {
   signedIn.route("/", locksEndpoint(core));
   signedIn.route("/", versionsEndpoint(core));
   signedIn.route("/", jobsEndpoint(core));
+  if (core.mcp) signedIn.route("/", mcpEndpoint(core, schemaFor));
   if (admin) {
     signedIn.route("/", loadEndpoint(core));
     signedIn.route("/", actionEndpoint(core));
@@ -134,6 +139,8 @@ export function createApp(core: Core) {
   api.use("/admin-bar", noStore);
   api.use("/jobs", noStore);
   api.use("/jobs/*", noStore);
+  // Tool results hold drafts and private fields.
+  api.use("/mcp", noStore);
   // CSRF lets reads through.
   api.use(csrfUnlessApiKey(), optionalSession(core));
   api.route("/", reads);

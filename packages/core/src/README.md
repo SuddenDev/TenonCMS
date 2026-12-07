@@ -20,6 +20,7 @@ A feature-first modular monolith. Each module owns a capability; collections and
 | `schedule/`     | Scheduled publish and unpublish, the `tenon:` tasks.              | [README](schedule/README.md)                |
 | `webhooks/`     | Outgoing webhooks: matching, the `tenon:webhook` task, signing.   | [README](webhooks/README.md)                |
 | `http/`         | Hono application assembly, parsing and errors.                    | [app.ts](http/app.ts)                       |
+| `mcp/`          | `/mcp`: tools for AI agents on the caller's local API.            | [README](mcp/README.md)                     |
 | `access/`       | Access rules: decisions, field stripping, `/schema` permissions.  | [README](access/README.md)                  |
 | `schema/`       | Field/hook contracts, inference, validation and traversal.        | [README](schema/README.md)                  |
 | `db/`           | Connection, fixed migrations and named content queries.           | [README](db/README.md)                      |
@@ -51,7 +52,7 @@ Nested hook ---------------------> transaction-bound API --^
                               named database queries
 ```
 
-The local API validates writes and runs hooks for every entry point. HTTP adds session/CSRF checks, request parsing and public field filtering. Local server calls retain their trusted access. Nested hook calls share user, context, transaction and perspective.
+The local API validates writes and runs hooks for every entry point. HTTP adds session/CSRF checks, request parsing and public field filtering. Local server calls retain their trusted access. Nested hook calls share user, context, transaction and perspective. An agent's MCP tool call enters through `/mcp` and the same scoped local API; [mcp/README.md](mcp/README.md) follows it.
 
 ## Create a collection document
 
