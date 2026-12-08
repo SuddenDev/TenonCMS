@@ -19,6 +19,7 @@ import { lastAdmin } from "./last-admin.ts";
 import { lastPasskey } from "./last-passkey.ts";
 import { lastSignInMethod } from "./last-sign-in-method.ts";
 import { manageUsers } from "./manage-users.ts";
+import { oauthOrigin, oauthPlugins } from "./oauth.ts";
 import { passwordLength } from "./password-length.ts";
 import { signInUser } from "./sign-in-user.ts";
 import { userFields } from "./user-fields.ts";
@@ -34,6 +35,10 @@ export type CoreAuth = {
   adminPath?: string;
   /** Defaults to the built-in roles. */
   roles?: Role[];
+  /** Whether `/mcp` is on. With the admin and a usable origin, core adds OAuth sign-in for agents. */
+  mcp?: boolean;
+  /** In development without a base URL: the origin of the first request. OAuth is bound to it. */
+  devOrigin?: string;
 };
 
 type UserCreate = NonNullable<
@@ -49,10 +54,19 @@ export function authOptions<A extends AuthOptions>(
   db: Db,
   secret: string,
   host: A,
-  { email, appName = "tenoncms", siteUrl, adminPath, roles = BUILT_IN_ROLES }: CoreAuth = {},
+  {
+    email,
+    appName = "tenoncms",
+    siteUrl,
+    adminPath,
+    roles = BUILT_IN_ROLES,
+    mcp,
+    devOrigin,
+  }: CoreAuth = {},
 ) {
   const { emailAndPassword, emailVerification, plugins = [], rateLimit, user, ...options } = host;
   const has = (id: string) => plugins.some((p) => p.id === id);
+  const oauth = oauthOrigin(host, { mcp, adminPath, siteUrl }, devOrigin);
   const create = host.databaseHooks?.user?.create;
   const remove = host.databaseHooks?.user?.delete;
   const send =
@@ -65,6 +79,8 @@ export function authOptions<A extends AuthOptions>(
     appName,
     ...options,
     baseURL: options.baseURL ?? siteUrl,
+    // `jwt()` adds `/token`, which turns a session into a JWT. Only the OAuth server issues tokens.
+    ...(oauth && { disabledPaths: [...(options.disabledPaths ?? []), "/token"] }),
     // Serverless instances do not share memory, so better-auth's default storage does not limit them.
     rateLimit: { storage: "database" as const, ...rateLimit },
     basePath: `${API_BASE}/auth`,
@@ -90,6 +106,8 @@ export function authOptions<A extends AuthOptions>(
             }),
           ]),
       ...(has("bearer") ? [] : [bearer()]),
+      // An agent signs in with OAuth: the user approves it in the admin, the agent gets a token for `/mcp`.
+      ...(oauth && adminPath ? oauthPlugins(oauth, adminPath) : []),
       ...(has("last-login-method") ? [] : [lastSignInMethod()]),
       apiKeyRoutesOff(),
       lastAdmin(db),

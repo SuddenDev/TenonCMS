@@ -214,6 +214,7 @@ export function defineCms<
     siteUrl: siteConfig.url,
     adminPath: adminRuntime?.path,
     roles,
+    mcp: mcpOption !== false,
   };
 
   // media
@@ -226,6 +227,7 @@ export function defineCms<
     const {
       db: connect,
       auth,
+      oauth,
       getSession,
       getApiKey,
       getAgentUser,
@@ -266,6 +268,7 @@ export function defineCms<
       localization,
       db,
       auth,
+      oauth,
       secret,
       getSession,
       getApiKey,

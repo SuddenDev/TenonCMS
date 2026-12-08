@@ -1,5 +1,6 @@
 import type { CmsUser } from "../../admin/index.d.ts";
 import type { ApiKeyCaller } from "../../api-keys/types.ts";
+import type { OAuthBinding } from "../../auth/oauth-binding.ts";
 import type { AdminRuntime } from "../../admin/merge/merge-options.ts";
 import type { RichtextRegistration } from "../../richtext/config/types.ts";
 import type { Localization } from "../config/options.ts";
@@ -33,6 +34,11 @@ export type Core = {
   db: () => Promise<Db>;
   /** Creates better-auth on the first call. */
   auth: () => Promise<{ handler(request: Request): Promise<Response>; options: BetterAuthOptions }>;
+  /**
+   * The issuer and the resource of core's OAuth server, or `undefined` without one: `mcp: false`, no admin, or no
+   * fixed origin.
+   */
+  oauth: () => Promise<OAuthBinding | undefined>;
   /** The `secret` option. It signs the part URLs of an agent's upload, and MUST NOT leave the server. */
   secret: string;
   /**

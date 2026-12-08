@@ -29,7 +29,10 @@ const migratedPglite = () =>
   (template ??= (async () => {
     const client = new PGlite();
     const db = createDb({ dialect: pgliteDialect(client) });
-    await migrate(db, authOptions(db, base.secret, {} as AuthOptions, { adminPath: "/admin" }));
+    await migrate(
+      db,
+      authOptions(db, base.secret, {} as AuthOptions, { adminPath: "/admin", mcp: true }),
+    );
     return client;
   })());
 

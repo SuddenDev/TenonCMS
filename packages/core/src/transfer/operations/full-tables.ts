@@ -12,8 +12,30 @@ const SKIPPED = [
   "cms_kysely_migration",
   "cms_kysely_migration_lock",
 ];
-// better-auth's tables that a `full` archive leaves out: sessions, tokens and counters.
-const SKIPPED_AUTH = ["session", "verification", "rateLimit", "deviceCode"];
+// better-auth's tables that a `full` archive leaves out: sessions, tokens and counters, and all of OAuth. Its signing
+// keys are encrypted with this site's secret, and its clients and consents belong to tokens that stay behind.
+const SKIPPED_AUTH = [
+  "session",
+  "verification",
+  "rateLimit",
+  "deviceCode",
+  "jwks",
+  "oauthClient",
+  "oauthResource",
+  "oauthClientResource",
+  "oauthRefreshToken",
+  "oauthAccessToken",
+  "oauthConsent",
+  "oauthClientAssertion",
+];
+// The skipped tables that point to a user. A token row points to its refresh token and to a session, so it goes first.
+const USER_BOUND = [
+  "oauthAccessToken",
+  "oauthRefreshToken",
+  "oauthConsent",
+  "session",
+  "deviceCode",
+];
 
 /**
  * The tables a `full` archive holds besides the content tables: Tenon's `cms_*` tables and better-auth's tables,
@@ -39,12 +61,14 @@ export async function fullTables(core: Core, db: Db) {
 }
 
 /**
- * better-auth's tables that point to a user and stay out of a `full` archive: sessions, and device codes when the
- * plugin is on. A full restore empties them, so nobody keeps a session of a user it replaced.
+ * better-auth's tables that point to a user and stay out of a `full` archive: sessions, and with their plugins on
+ * device codes and the tokens and consents of OAuth. A full restore empties them, so nobody keeps a session or a
+ * connected agent of a user it replaced.
+ * @returns The table names, in an order that deletes a row before the rows it points to.
  */
 export async function sessionTables(core: Core, db: Db) {
   const tables = getAuthTables((await core.auth()).options);
-  const names = [tables.session?.modelName, tables.deviceCode?.modelName].filter(Boolean);
+  const names = USER_BOUND.map((key) => tables[key]?.modelName).filter(Boolean);
   const existing = new Set((await db.introspection.getTables()).map((t) => t.name));
   return names.filter((n) => existing.has(n));
 }

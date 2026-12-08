@@ -1,52 +1,15 @@
-import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { AGENT_TOKEN_PREFIX } from "../agent-tokens/types.ts";
 import { defineCms } from "../index.ts";
+import { bearer, connect, ed, listTools, withEditor } from "./agents.ts";
 import { png } from "./fixtures.ts";
 import { admin, base, origin, post, setup, withAdmin, withMedia } from "./setup.ts";
 
 const DAY = 86_400;
-const MCP = `${origin}/_tenon/mcp`;
-type Cms = { fetch(request: Request): Promise<Response> };
-
-/** A `fetch` that signs with the token and holds no cookie, like an agent. */
-const bearer =
-  (cms: Cms, token: string) =>
-  (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const headers = new Headers(init?.headers);
-    headers.set("authorization", `Bearer ${token}`);
-    return cms.fetch(new Request(input, { ...init, headers }));
-  };
-
-/** An MCP client that signs with the token. */
-async function connect(cms: Cms, token: string) {
-  const client = new Client({ name: "test", version: "1.0.0" });
-  await client.connect(
-    new StreamableHTTPClientTransport(new URL(MCP), { fetch: bearer(cms, token) }),
-  );
-  return client;
-}
-
-/** `tools/list` with the token, as one plain request. */
-const listTools = (cms: Cms, token: string) =>
-  bearer(cms, token)(MCP, {
-    method: "POST",
-    headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
-  });
-const ed = { name: "Ed", email: "ed@example.com", password: "password123", role: "editor" };
 
 /** The base site with a signed-in admin. */
 const site = () => withAdmin(defineCms(base));
-
-/** An instance with a signed-in admin and a signed-in editor, each with a client. */
-async function users() {
-  const env = await site();
-  await env.create(ed);
-  const editor = setup(env.cms);
-  await editor.client.signIn(ed);
-  return { ...env, editor };
-}
+const users = () => withEditor();
 
 describe("the two key configurations", () => {
   it("gives a token the prefix and keeps it out of the API keys", async () => {
