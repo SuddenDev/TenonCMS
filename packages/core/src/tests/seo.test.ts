@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { defineCms } from "../index.ts";
+import { defineCms, type LlmsContent } from "../index.ts";
 import { origin, seeded, setup, testDatabase } from "./setup.ts";
 
 const site = (extra: object = {}) =>
@@ -244,5 +244,95 @@ describe("robots.txt", () => {
     expect(text).toContain("\n\nUser-agent: GPTBot\nDisallow: /\n");
     expect(text).not.toContain("Sitemap:");
     expect((await get(site({ robots: false }), "/robots.txt")).status).toBe(404);
+  });
+});
+
+describe("llms.txt", () => {
+  it("lists the site and the published pages of each collection", async () => {
+    const cms = site({
+      collections: {
+        posts: {
+          label: "Blog posts",
+          permalink: "/posts/{slug}",
+          fields: {
+            title: { type: "text", required: true },
+            slug: { type: "text" },
+            excerpt: { type: "text" },
+            seo: {
+              type: "group",
+              templates: { description: "{excerpt}" },
+              fields: { description: { type: "textarea" }, noindex: { type: "boolean" } },
+            },
+          },
+        },
+        notes: { fields: { text: { type: "text" } } },
+      },
+    });
+    await cms.setGlobal("general", { title: "Acme", tagline: "Tools for\nbuilders" });
+    await cms.create("posts", { title: "A [beta]", slug: "a", seo: { description: "About A" } });
+    await cms.create("posts", { title: "B", slug: "b(1)", excerpt: "From the excerpt" });
+    await cms.create("posts", { title: "Draft", slug: "draft" }, { draft: true });
+    await cms.create("posts", { title: "Hidden", slug: "hidden", seo: { noindex: true } });
+    await cms.create("notes", { text: "No permalink" });
+
+    const res = await get(cms, "/llms.txt");
+    expect(res.status).toBe(200);
+    expect(res.type).toContain("text/plain");
+    expect(res.text).toBe(
+      [
+        "# Acme",
+        "",
+        "> Tools for builders",
+        "",
+        "## Blog posts",
+        "",
+        `- [B](${origin}/posts/b%281%29): From the excerpt`,
+        `- [A \\[beta\\]](${origin}/posts/a): About A`,
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("names the site by its host without a title, and lists no pages while the site is noindex", async () => {
+    const cms = site({ site: { url: "https://site.example" } });
+    await cms.create("posts", { title: "A", slug: "a" });
+    expect((await get(cms, "/llms.txt")).text).toContain("- [A](https://site.example/posts/a)");
+
+    await cms.setGlobal("seo", { noindex: true });
+    expect((await get(cms, "/llms.txt")).text).toBe("# site.example\n");
+  });
+
+  it("takes the host's content, drops sections without links, and is off with `llms: false`", async () => {
+    const page = {
+      fields: { title: { type: "text" }, slug: { type: "text" } },
+    } as const;
+    const cms = site({
+      collections: {
+        posts: { ...page, permalink: "/posts/{slug}" },
+        pages: { ...page, permalink: "/{slug}" },
+      },
+      llms: {
+        content: ({ content }: { content: LlmsContent }) => ({
+          ...content,
+          summary: "Docs for agents",
+          sections: [
+            ...content.sections
+              .filter((section) => section.collection !== "posts")
+              .map((section) => ({
+                ...section,
+                links: section.links.filter((link) => link.url !== "/legal"),
+              })),
+            { title: "Help", links: [{ title: "Contact", url: "/contact" }] },
+          ],
+        }),
+      },
+    });
+    await cms.create("posts", { title: "A", slug: "a" });
+    await cms.create("pages" as never, { title: "Legal", slug: "legal" } as never);
+
+    expect((await get(cms, "/llms.txt")).text).toBe(
+      `# localhost\n\n> Docs for agents\n\n## Help\n\n- [Contact](${origin}/contact)\n`,
+    );
+    expect((await get(site({ llms: false }), "/llms.txt")).status).toBe(404);
   });
 });

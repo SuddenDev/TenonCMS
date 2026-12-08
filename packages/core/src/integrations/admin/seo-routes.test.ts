@@ -16,11 +16,12 @@ const project = () => {
   return { root, pub: join(root, "public"), pages: join(root, "pages") };
 };
 
-it("mounts both routes by default", () => {
+it("mounts the three routes by default", () => {
   const { pub, pages } = project();
   expect(siteRoutes({}, pub, [pages, "/missing"])).toEqual([
     "/sitemap.xml",
     "/robots.txt",
+    "/llms.txt",
     ...OAUTH,
   ]);
 });
@@ -28,10 +29,11 @@ it("mounts both routes by default", () => {
 it("skips a route the host serves or turns off", () => {
   const { pub, pages } = project();
   writeFileSync(join(pub, "robots.txt"), "");
+  writeFileSync(join(pub, "llms.txt"), "");
   writeFileSync(join(pages, "sitemap.xml.get.ts"), "");
   expect(siteRoutes({}, pub, [pages])).toEqual(OAUTH);
 
   const other = project();
   mkdirSync(join(other.pages, "sitemap.xml"));
-  expect(siteRoutes({ robots: false }, other.pub, [other.pages])).toEqual(OAUTH);
+  expect(siteRoutes({ robots: false, llms: false }, other.pub, [other.pages])).toEqual(OAUTH);
 });

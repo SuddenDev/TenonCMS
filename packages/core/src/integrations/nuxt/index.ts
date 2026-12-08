@@ -29,7 +29,7 @@ import { JOBS_TASK, withJobsTask } from "../nitro-jobs.ts";
 export type { AdapterOptions as Options };
 
 /**
- * Nuxt module for tenoncms. Mounts `/_tenon`, `/sitemap.xml` and `/robots.txt`, serves the admin page, adds
+ * Nuxt module for tenoncms. Mounts `/_tenon`, `/sitemap.xml`, `/robots.txt` and `/llms.txt`, serves the admin page, adds
  * `useTenon()`, `useTenonSeo()`, the components `TenonLink`, `TenonBlocks`, `TenonImage`, `TenonPicture` and `TenonRichtext`, and the preview
  * runtime. It also schedules the Nitro task `tenon:jobs` every minute, unless `jobs` is `false`. Options go under
  * `tenonCms` in `nuxt.config.ts`. The admin page's path is `admin.path` of the config, read from its source at
@@ -73,6 +73,7 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
       {
         sitemap: options.sitemap !== false && !hasNuxtModule("@nuxtjs/sitemap", nuxt),
         robots: options.robots !== false && !hasNuxtModule("@nuxtjs/robots", nuxt),
+        llms: options.llms !== false && !hasNuxtModule("nuxt-llms", nuxt),
       },
       resolve(nuxt.options.rootDir, nuxt.options.dir.public),
       [resolve(nuxt.options.serverDir, "routes")],

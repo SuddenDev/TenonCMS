@@ -9,7 +9,7 @@ Tenon runs inside your app, so your framework serves the CMS next to your pages.
 
 Every setup does three things:
 
-1. It sends every request under `/_tenon/*` to the CMS: the HTTP API, media files and sign-in. `/sitemap.xml` and `/robots.txt` go there too.
+1. It sends every request under `/_tenon/*` to the CMS: the HTTP API, media files and sign-in. `/sitemap.xml`, `/robots.txt` and `/llms.txt` go there too.
 2. It serves the admin page at `/admin`, or at the path you set in `admin.path`.
 3. It gives your pages the CMS instance from `tenon.config.ts`.
 

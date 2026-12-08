@@ -12,7 +12,7 @@ import type { settings } from "../../presets/settings.ts";
 import type { RoleOptions } from "../../users/roles.ts";
 import type { McpOptions } from "../../mcp/tool-access.ts";
 import type { DatabaseOptions } from "../../db/create-db.ts";
-import type { RobotsOptions, SitemapOptions } from "../../seo/config/types.ts";
+import type { LlmsOptions, RobotsOptions, SitemapOptions } from "../../seo/config/types.ts";
 import type { RichtextOptions } from "../../richtext/config/types.ts";
 import type {
   Block,
@@ -249,6 +249,11 @@ export type CmsOptions<
   sitemap?: SitemapOptions | false;
   /** `/robots.txt`: allows the site and points to the sitemap. `rules` changes the groups. `false` turns it off. */
   robots?: RobotsOptions | false;
+  /**
+   * `/llms.txt`: the site's title and tagline and its pages, for AI tools. `content` changes the file. `false` turns it
+   * off.
+   */
+  llms?: LlmsOptions | false;
   /**
    * `/_tenon/mcp`: tools for AI agents that act as a signed-in user. `false` turns it off, with the agent tokens.
    * `roles` limits which roles MAY use which tools.

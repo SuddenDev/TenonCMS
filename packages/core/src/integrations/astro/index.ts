@@ -38,6 +38,7 @@ export default function tenonCms({
   preview = true,
   sitemap,
   robots,
+  llms,
   jobs = true,
 }: Options = {}): AstroIntegration {
   let entryPath: string;
@@ -72,9 +73,11 @@ export default function tenonCms({
         // The host's own `src/pages/sitemap.xml.ts` or `public/robots.txt` wins: Astro gives routes of the same
         // pattern equal priority.
         const pages = fileURLToPath(new URL("./pages/", config.srcDir));
-        for (const pattern of siteRoutes({ sitemap, robots }, fileURLToPath(config.publicDir), [
-          pages,
-        ]))
+        for (const pattern of siteRoutes(
+          { sitemap, robots, llms },
+          fileURLToPath(config.publicDir),
+          [pages],
+        ))
           injectRoute({
             pattern,
             entrypoint: new URL(`${runtime}route.ts`, import.meta.url),

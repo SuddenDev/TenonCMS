@@ -15,7 +15,7 @@ import type { BetterAuthOptions } from "better-auth";
 import type { Db } from "../../db/types.ts";
 import type { Perspective } from "../../db/queries/document-sql.ts";
 import type { TransactionLifetime } from "./transaction.ts";
-import type { RobotsOptions, SitemapOptions } from "../../seo/config/types.ts";
+import type { LlmsOptions, RobotsOptions, SitemapOptions } from "../../seo/config/types.ts";
 import type { ResolvedJobs } from "../../jobs/config/resolve-jobs.ts";
 import type { ResolvedWebhooks } from "../../webhooks/config/resolve-webhooks.ts";
 import type { LifecycleHooks } from "../../lifecycle/types.ts";
@@ -85,6 +85,8 @@ export type Core = {
   sitemap: SitemapOptions | false;
   /** The `robots` option, `{}` by default. `false` turns `/robots.txt` off. */
   robots: RobotsOptions | false;
+  /** The `llms` option, `{}` by default. `false` turns `/llms.txt` off. */
+  llms: LlmsOptions | false;
   /** The `mcp` option, `{}` by default. With `false`, `/mcp` is not mounted. */
   mcp: McpOptions | false;
   /**

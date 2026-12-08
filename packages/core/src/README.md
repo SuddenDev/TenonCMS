@@ -34,7 +34,7 @@ A feature-first modular monolith. Each module owns a capability; collections and
 | `plugins/`          | Extension contracts, schema merging and named route mounting.     | [README](plugins/README.md)                 |
 | `presets/`          | Ready-made fields, hooks and settings.                            | [README](presets/README.md)                 |
 | `helpers/`          | Import-free render helpers.                                       | [README](helpers/README.md)                 |
-| `seo/`              | `/sitemap.xml`, `/robots.txt` and `cms.sitemap()`.                | [README](seo/README.md)                     |
+| `seo/`              | `/sitemap.xml`, `/robots.txt`, `/llms.txt` and `cms.sitemap()`.   | [README](seo/README.md)                     |
 | `admin/`            | Page/build glue and public UI extension contracts.                | [README](admin/README.md)                   |
 | `integrations/`     | Framework adapters, Vue components and preview helpers.           | [README](integrations/README.md)            |
 | `cli/`              | The `tenon` bin: backup, restore, upgrade, login, users.          | [README](cli/README.md)                     |

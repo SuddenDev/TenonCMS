@@ -99,6 +99,7 @@ export function defineCms<
   roles: roleOptions,
   sitemap = {},
   robots = {},
+  llms = {},
   mcp: mcpOption,
   jobs: jobsOption,
   webhooks: webhooksOption,
@@ -284,6 +285,7 @@ export function defineCms<
       translations,
       sitemap,
       robots,
+      llms,
       mcp: mcpOption === false ? false : (mcpOption ?? {}),
       jobs: { ...jobs, wake },
       webhooks,
@@ -366,7 +368,7 @@ export function defineCms<
        */
       sitemap: () => sitemapEntries(core),
 
-      /** Handles `/_tenon`, `/sitemap.xml` and `/robots.txt`. Mount it in any framework that speaks Request/Response. */
+      /** Handles `/_tenon`, `/sitemap.xml`, `/robots.txt` and `/llms.txt`. Mount it in any framework that speaks Request/Response. */
       fetch(request: Request): Promise<Response> {
         bound.bindRequest(request);
         return app.fetch(request) as Promise<Response>;
