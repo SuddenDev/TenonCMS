@@ -25,6 +25,7 @@ export default defineCms({
   plugins: [ExamplePlugin()],
   database: libsql(process.env.DATABASE_URL ?? "file:./cms.db"),
   secret: process.env.TENON_SECRET!,
+  mcp: true,
   site: { url: process.env.TENON_SITE_URL },
   // The CMS origin. A site on another origin MUST set it next to `site.url`, or sign-in uses the site's origin.
   auth: { baseURL: process.env.TENON_CMS_URL },

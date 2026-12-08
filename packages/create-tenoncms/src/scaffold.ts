@@ -4,13 +4,14 @@ import { appendFile, cp, mkdtemp, readFile, readdir, writeFile } from "node:fs/p
 import { tmpdir } from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
 import { join, resolve } from "node:path";
-import { readmeSetup } from "./next-steps.ts";
+import { devUrl, readmeSetup } from "./next-steps.ts";
 import {
   type AuthMethod,
   authPart,
   envExample,
   type EnvSource,
   fillMarkers,
+  MCP_PART,
   SECRET_PART,
   sitePart,
   type Part,
@@ -22,8 +23,19 @@ export type TemplateIndex = {
   /**
    * `envModule` or `runtimeConfig`: where the config reads its environment variables. Default: `process.env`.
    * `headless`: the CMS can serve a site on another origin, so `auth.baseURL` reads `TENON_CMS_URL`.
+   * `devUrl`: where the dev server listens, for `.mcp.json`. `devUrlByTarget` replaces it for a target whose dev server
+   * listens elsewhere.
    */
-  frameworks: Record<string, Option & EnvSource & { targets: string[]; headless?: boolean }>;
+  frameworks: Record<
+    string,
+    Option &
+      EnvSource & {
+        targets: string[];
+        headless?: boolean;
+        devUrl: string;
+        devUrlByTarget?: Record<string, string>;
+      }
+  >;
   templates: Record<string, Option & { frameworks: string[] }>;
   /** `envFile`: the file for local secrets. Default: `.env`. */
   targets: Record<
@@ -59,6 +71,8 @@ export type Choices = {
   email?: string;
   /** The sign-in methods. Default: password only. */
   auth?: AuthMethod[];
+  /** The agent tools: `mcp: true` in the config and an `.mcp.json`. Default: on. */
+  mcp?: boolean;
   /** The layers' `builds` are approved in `pnpm-workspace.yaml` for `pnpm`, and in `allowScripts` of `package.json` for `npm`. */
   pm?: string;
   /** The version `latest` of `tenoncms` becomes, without a range. `undefined` keeps `latest`. */
@@ -105,8 +119,8 @@ export async function readIndex(root: string): Promise<TemplateIndex> {
  * Copies the layers into `dir`: the template, the shared target, the framework's target, then the database, the
  * storage, the image provider and the email adapter, then `_auth/<method>/` for each sign-in method that has one. A target MAY have its own version of a database, storage, image provider or email adapter in `_databases/`, `_storages/`, `_images/` or `_emails/`. Later files
  * overwrite earlier ones; `package.json` files are merged instead. Then fills the markers of the copied files with each
- * layer's `part.json`, names the package (and on Cloudflare the Worker and its bucket), pins `tenoncms`, fills the README's `<!-- @tenon-setup -->`, and writes
- * the env file with a new `TENON_SECRET`.
+ * layer's `part.json`, names the package (and on Cloudflare the Worker and its bucket), pins `tenoncms`, fills the README's `<!-- @tenon-setup -->`, writes
+ * `.mcp.json` with the dev URL of the framework and target unless `mcp` is `false`, and writes the env file with a new `TENON_SECRET`.
  */
 export async function scaffold(root: string, dir: string, choices: Choices) {
   const index = await readIndex(root);
@@ -117,6 +131,7 @@ export async function scaffold(root: string, dir: string, choices: Choices) {
   if (!existsSync(template))
     throw new Error(`No template ${choices.framework}/${choices.template}`);
   const auth = choices.auth ?? ["password"];
+  const mcp = choices.mcp ?? true;
   const layers = [
     template,
     target,
@@ -143,6 +158,7 @@ export async function scaffold(root: string, dir: string, choices: Choices) {
   }
   const source = index.frameworks[choices.framework] ?? {};
   parts.push(authPart(auth, { headless: source.headless }), sitePart(siteName));
+  if (mcp) parts.push(MCP_PART);
 
   for (const file of new Set(parts.flatMap((p) => Object.keys(p.files ?? {})))) {
     const path = join(dir, file);
@@ -185,6 +201,7 @@ export async function scaffold(root: string, dir: string, choices: Choices) {
         readmeSetup(choices, index, siteName),
       ),
     );
+  if (mcp) await writeMcpConfig(dir, devUrl(choices, index));
   await writeEnvFiles(dir);
 }
 
@@ -222,6 +239,19 @@ export function toWorkerName(name: string) {
       .replace(/[^a-z0-9]+/g, "-")
       .slice(0, 57)
       .replace(/^-+|-+$/g, "") || "tenon-site"
+  );
+}
+
+/** Lets a coding agent write content through `tenon mcp` instead of a seed script. */
+async function writeMcpConfig(dir: string, devUrl: string | undefined) {
+  if (!devUrl) return;
+  await writeFile(
+    join(dir, ".mcp.json"),
+    `${JSON.stringify(
+      { mcpServers: { tenon: { command: "npx", args: ["tenon", "mcp", "--url", devUrl] } } },
+      null,
+      2,
+    )}\n`,
   );
 }
 

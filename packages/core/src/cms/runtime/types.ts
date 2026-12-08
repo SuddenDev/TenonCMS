@@ -1,5 +1,6 @@
 import type { CmsUser } from "../../admin/index.d.ts";
 import type { ApiKeyCaller } from "../../api-keys/types.ts";
+import type { OAuthBinding } from "../../auth/oauth-binding.ts";
 import type { AdminRuntime } from "../../admin/merge/merge-options.ts";
 import type { RichtextRegistration } from "../../richtext/config/types.ts";
 import type { Localization } from "../config/options.ts";
@@ -7,13 +8,14 @@ import type { MediaCore } from "../../media/runtime/create-media-core.ts";
 import type { EmailApi, EmailTemplates } from "../../email/types.ts";
 import type { CorsOptions } from "../../http/middleware/site-cors.middleware.ts";
 import type { Role } from "../../users/roles.ts";
+import type { McpOptions } from "../../mcp/tool-access.ts";
 import { type Plugin } from "../../plugins/index.ts";
 import { type Fields, type LocalApi, type RootHooks, type Schema } from "../../schema/index.ts";
 import type { BetterAuthOptions } from "better-auth";
 import type { Db } from "../../db/types.ts";
 import type { Perspective } from "../../db/queries/document-sql.ts";
 import type { TransactionLifetime } from "./transaction.ts";
-import type { RobotsOptions, SitemapOptions } from "../../seo/config/types.ts";
+import type { LlmsOptions, RobotsOptions, SitemapOptions } from "../../seo/config/types.ts";
 import type { ResolvedJobs } from "../../jobs/config/resolve-jobs.ts";
 import type { ResolvedWebhooks } from "../../webhooks/config/resolve-webhooks.ts";
 import type { LifecycleHooks } from "../../lifecycle/types.ts";
@@ -34,6 +36,13 @@ export type Core = {
   /** Creates better-auth on the first call. */
   auth: () => Promise<{ handler(request: Request): Promise<Response>; options: BetterAuthOptions }>;
   /**
+   * The issuer and the resource of core's OAuth server, or `undefined` without one: `mcp` off, no admin, or no
+   * fixed origin.
+   */
+  oauth: () => Promise<OAuthBinding | undefined>;
+  /** The `secret` option. It signs the part URLs of an agent's upload, and MUST NOT leave the server. */
+  secret: string;
+  /**
    * Seeds the origin of better-auth's calls without a request. In development without a base URL, better-auth MUST
    * have one before such a call. The first origin stays.
    */
@@ -42,6 +51,13 @@ export type Core = {
   getSession: (headers: Headers) => Promise<{ user: CmsUser } | null>;
   /** The key of an API key's secret, or `null` for a key that is not valid. */
   getApiKey: (key: string) => Promise<ApiKeyCaller | null>;
+  /** The user of an agent token, or `null` for a token that is not valid or whose user is gone or deactivated. */
+  getAgentUser: (token: string) => Promise<CmsUser | null>;
+  /**
+   * The user of an OAuth access token, or `null` for a token that is not valid, whose user is gone or deactivated,
+   * and without OAuth.
+   */
+  getOAuthUser: (token: string) => Promise<CmsUser | null>;
   /**
    * The local API of a scope. It sits on `Core`, so operations can create nested APIs for hooks without importing
    * every operation, which would be an import cycle.
@@ -69,6 +85,10 @@ export type Core = {
   sitemap: SitemapOptions | false;
   /** The `robots` option, `{}` by default. `false` turns `/robots.txt` off. */
   robots: RobotsOptions | false;
+  /** The `llms` option, `{}` by default. `false` turns `/llms.txt` off. */
+  llms: LlmsOptions | false;
+  /** The `mcp` option: `{}` for `true`, `false` by default. With `false`, `/mcp` is not mounted. */
+  mcp: McpOptions | false;
   /**
    * The merged tasks and cron entries. `wake(at)` tells the host's clock that a job is due at `at` (epoch
    * milliseconds). The default does nothing.

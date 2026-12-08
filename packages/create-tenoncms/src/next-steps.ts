@@ -63,10 +63,27 @@ export function firstUserNote(auth: AuthMethod[]) {
     : "Open /admin to create the first admin user. It needs no password. `npx tenon users create` works too.";
 }
 
+/** Where the dev server of the framework and target listens. */
+export function devUrl(choices: Choices, index: TemplateIndex) {
+  const framework = index.frameworks[choices.framework];
+  return framework?.devUrlByTarget?.[choices.target] ?? framework?.devUrl;
+}
+
+/**
+ * How a coding agent gets its session for the server in `.mcp.json`.
+ * @returns `undefined` without the agent tools or without a dev URL, because no `.mcp.json` exists then.
+ */
+export function agentNote(choices: Choices, index: TemplateIndex) {
+  const url = devUrl(choices, index);
+  if (choices.mcp === false || !url) return;
+  return `To let a coding agent write content, sign it in: \`npx tenon login ${url}\`. The \`.mcp.json\` connects it.`;
+}
+
 /** The top of a project's README, in place of its `<!-- @tenon-setup -->`: the title, the stack and how to start. */
 export function readmeSetup(choices: Choices, index: TemplateIndex, siteName: string) {
   const pm = choices.pm ?? "npm";
   const notes = setupNotes(choices, index);
+  const agent = agentNote(choices, index);
   const label = (options: Record<string, { label: string }>, id: string) =>
     options[id]?.label ?? id;
 
@@ -87,5 +104,6 @@ export function readmeSetup(choices: Choices, index: TemplateIndex, siteName: st
       .map((command) => `\`${command}\``)
       .join(", then ")}`,
     `3. ${firstUserNote(choices.auth ?? ["password"])}`,
+    ...(agent ? [`4. ${agent}`] : []),
   ].join("\n");
 }

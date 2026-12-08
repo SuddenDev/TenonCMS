@@ -18,6 +18,8 @@ import type {
 } from "../../schema/index.ts";
 import type { Invite, InviteResult } from "../../users/types.ts";
 import type { Role } from "../../users/roles.ts";
+import type { AgentToken, NewAgentToken } from "../../agent-tokens/types.ts";
+import type { ConnectedAgent } from "../../connected-agents/types.ts";
 import type { ApiKey, ApiKeyPermissions, NewApiKey } from "../../api-keys/types.ts";
 import type { Lock } from "../../locks/types.ts";
 import type { CronEntry, Job, JobFilter } from "../../jobs/types.ts";
@@ -558,6 +560,8 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
     admin?: AdminDescriptor;
     /** The roles a user MAY get: the built-in ones, then the host's. */
     roles?: Role[];
+    /** `true` when the caller's role MAY use the agent tools. Missing with `mcp` off. */
+    mcp?: boolean;
   }>;
 
   /**
@@ -735,6 +739,54 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
     revoke(id: string): Promise<void>;
     /** Deletes a key for good. `DELETE /_tenon/api-keys/:id` */
     delete(id: string): Promise<void>;
+  };
+
+  /**
+   * Agent tokens: a token lets an AI agent act as its user on `/_tenon/mcp`, and nowhere else. With a session: a
+   * token cannot manage tokens. The routes exist with `mcp` only.
+   */
+  agentTokens: {
+    /** The caller's tokens. `all` lists every user's tokens, for admins only. `GET /_tenon/agent-tokens` */
+    list(options?: { all?: boolean }): Promise<AgentToken[]>;
+    /**
+     * Creates a token that acts as the caller. `expiresIn` is in seconds and MUST be 30, 90 or 365 days. The result
+     * holds the token itself, which is never shown again. `POST /_tenon/agent-tokens`
+     */
+    create(data: { name: string; expiresIn: number }): Promise<NewAgentToken>;
+    /**
+     * Deletes a token, so its next request answers `401`. A user revokes their own tokens, an admin every token.
+     * `DELETE /_tenon/agent-tokens/:id`
+     */
+    revoke(id: string): Promise<void>;
+  };
+
+  /**
+   * Connected agents: the AI agents a user approved in the browser with OAuth. Each acts as its user on
+   * `/_tenon/mcp`. With a session: an agent cannot manage agents. The routes exist with `mcp` only.
+   */
+  connectedAgents: {
+    /** The caller's agents. `all` lists every user's agents, for admins only. `GET /_tenon/connected-agents` */
+    list(options?: { all?: boolean }): Promise<ConnectedAgent[]>;
+    /**
+     * Disconnects an agent: it gets no new token and has to ask again. A token it already holds works for up to an
+     * hour. A user disconnects their own agents, an admin every agent. `DELETE /_tenon/connected-agents/:id`
+     */
+    revoke(id: string): Promise<void>;
+  };
+
+  /**
+   * better-auth's OAuth consent, which the admin's consent page uses: an agent sends the browser there, and the
+   * signed-in user approves or denies it.
+   */
+  oauth: {
+    /** The name of the agent that asks. Needs a session. `GET /_tenon/auth/oauth2/public-client` */
+    client(clientId: string): Promise<{ client_id: string; client_name?: string }>;
+    /**
+     * Approves or denies the agent. `query` is the query string of the consent page, which better-auth signed. A
+     * changed one answers 400. `POST /_tenon/auth/oauth2/consent`
+     * @returns The URL to send the browser to: back to the agent, with a code or with `error=access_denied`.
+     */
+    answer(accept: boolean, query: string): Promise<{ url: string }>;
   };
 
   /**

@@ -62,3 +62,22 @@ export function freeName(taken: Iterable<string>, name: string): string {
 export const accepts = (accept: string[] | undefined, mimeType: string) =>
   !accept ||
   accept.some((a) => (a.endsWith("/*") ? mimeType.startsWith(a.slice(0, -1)) : a === mimeType));
+
+// ponytail: the common web types. A caller names the type of any other file.
+const TYPES: Record<string, string> = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".gif": "image/gif",
+  ".svg": "image/svg+xml",
+  ".pdf": "application/pdf",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".mp3": "audio/mpeg",
+};
+
+/** The type of a common web file by its extension, like `image/png` for `a.PNG`. `undefined` for any other name. */
+export const typeOfFilename = (name: string): string | undefined =>
+  TYPES[split(name)[1].toLowerCase()];

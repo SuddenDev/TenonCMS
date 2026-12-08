@@ -92,6 +92,7 @@ export default defineCms({
   plugins: [RedirectsPlugin({ locales: ["en", "de"] }), ExamplePlugin({ renderer: "html" })],
   database: libsql(DATABASE_URL),
   secret: TENON_SECRET,
+  mcp: true,
   auth: { plugins: [passkey(), magicLink(), emailOTP()] },
   email: SMTP_URL
     ? {

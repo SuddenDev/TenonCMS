@@ -29,6 +29,7 @@ const PasswordReset = () => import("@/modules/auth/components/PasswordReset.vue"
 const SignUp = () => import("@/modules/auth/components/SignUp.vue");
 const Invite = () => import("@/modules/auth/components/Invite.vue");
 const Device = () => import("@/modules/auth/components/Device.vue");
+const Consent = () => import("@/modules/auth/components/Consent.vue");
 const Users = () => import("@/modules/users/views/Users.vue");
 const UserEdit = () => import("@/modules/users/views/UserEdit.vue");
 const InviteEdit = () => import("@/modules/users/views/InviteEdit.vue");
@@ -118,6 +119,8 @@ export function createAdminRouter(base: string) {
     { path: "/invite", component: Invite, meta: { auth: true } },
     // `tenon login` opens it. It signs in first by itself, so it keeps the code across the sign-in.
     { path: "/device", component: Device, meta: { auth: true } },
+    // An agent that signs in with OAuth opens it. It signs in first by itself, like the device page.
+    { path: "/consent", component: Consent, meta: { auth: true } },
     {
       path: "/users",
       component: Users,

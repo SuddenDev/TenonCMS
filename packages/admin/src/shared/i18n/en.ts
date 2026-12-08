@@ -224,6 +224,20 @@ export default {
       denied: "Denied. The CLI stays signed out.",
       invalid: "This code is no longer valid. Run tenon login again.",
     },
+    consent: {
+      title: "Connect an agent",
+      description: "{name} asks to act as {email}.",
+      access: "It can read and change everything you can, with your role ({role}).",
+      client: "Agent",
+      redirect: "Returns to",
+      local: "This agent runs on this computer. Approve only if you started it.",
+      approve: "Approve",
+      deny: "Deny",
+      approved: "Approved. Go back to the agent.",
+      denied: "Denied. The agent stays disconnected.",
+      invalid: "This request is no longer valid. Start the connection in the agent again.",
+      forbidden: "Your role ({role}) cannot use AI agents on this site. Ask an admin.",
+    },
     invite: {
       title: "Accept invitation",
       description: "You were invited as {role}. Choose your name and a password.",
@@ -408,6 +422,39 @@ export default {
       passkey: "You signed in with a recovery link. Add a passkey, so you can sign in next time.",
       password:
         "You signed in with a recovery link. Set a new password, so you can sign in next time.",
+    },
+    agents: {
+      tab: "Agents",
+      title: "Agent tokens",
+      description:
+        "A token lets an AI agent act as you. It reaches the agent tools and nothing else.",
+      empty: "No tokens yet.",
+      name: "Token name",
+      expiry: "Lifetime",
+      days: "{n} days",
+      create: "Create token",
+      revoke: "Revoke {name}",
+      revokeConfirm:
+        "Are you sure that you want to revoke the token `{name}`? The agent that uses it stops working at once.",
+      expiresOn: "Expires {date}",
+      expired: "Expired {date}",
+      lastUsed: "Last used {date}",
+      neverUsed: "Never used",
+      allUsers: "Tokens of all users",
+      noUser: "User removed",
+      secretTitle: "Token {name}",
+      secretText: "Copy the token now. It is not shown again.",
+    },
+    connectedAgents: {
+      title: "Connected agents",
+      description:
+        "AI agents you approved in the browser. Each acts as you and reaches the agent tools and nothing else.",
+      empty: "No agents connected.",
+      revoke: "Disconnect {name}",
+      revokeConfirm:
+        "Are you sure that you want to disconnect `{name}`? It has to ask again. It can still act for up to an hour.",
+      connectedOn: "Connected {date}",
+      allUsers: "Agents of all users",
     },
   },
   timezone: {

@@ -26,5 +26,17 @@ export async function findUpload(core: Core, scope: Scope, id: string) {
 /** The `row` if the scope's user or API key started it within a day, otherwise `undefined`. */
 export function ownUnexpiredUpload(scope: Scope, row: UploadRow | undefined) {
   const mine = row && row.user_id === actorId(scope);
-  return mine && row.created_at > Date.now() - DAY ? row : undefined;
+  return mine && isUnexpired(row) ? row : undefined;
 }
+
+/**
+ * The upload `id`, whoever started it. Only a request that a part signature authorizes MAY load an upload here: the
+ * signature stands in for the owner check.
+ * @returns The upload row, or `undefined` for an unknown, finished or expired upload.
+ */
+export async function findSignedUpload(core: Core, id: string) {
+  const row = await mediaUploadById(await core.db(), id);
+  return row && isUnexpired(row) ? row : undefined;
+}
+
+const isUnexpired = (row: UploadRow) => row.created_at > Date.now() - DAY;

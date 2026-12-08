@@ -89,8 +89,8 @@ export async function completeImportUpload(
   input: unknown,
   options: { mode?: ImportMode },
 ) {
-  const parts = requireUploadParts(row, input);
   const { storage } = mediaOf(core);
+  const parts = requireUploadParts(row, input, !storage.keepsParts);
   try {
     await storage.complete(row.key, row.adapter_upload_id, parts);
     return await importContent(core, scope, await storedArchive(storage, row.key), options);

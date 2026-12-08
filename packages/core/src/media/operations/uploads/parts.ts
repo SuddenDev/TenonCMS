@@ -27,17 +27,29 @@ export function partLength(row: UploadRow, n: number) {
 const ETAG =
   "MUST be the part's ETag. Direct uploads need a bucket CORS setting that exposes the ETag header.";
 
+const EVERY =
+  "MUST list every part once with its ETag: { n, etag }. A part URL on this site answers { etag }. A bucket sends the ETag header.";
+
 /**
  * The finished parts of an upload, from untrusted input: each with `n` in the upload's range and a non-empty `etag`.
- * An empty list is valid, because proxied storage knows its parts.
- * @throws {ValidationError} Keyed by the path of each wrong value, e.g. `parts.0.n`.
+ * @param every Whether the list MUST hold every part once: `true` unless the storage keeps its parts
+ *   (`Storage.keepsParts`). An empty list is valid only without it.
+ * @throws {ValidationError} Keyed by the path of each wrong value, e.g. `parts.0.n`, or by `parts` for a missing part.
  */
-export function requireUploadParts(row: Pick<UploadRow, "size" | "part_size">, parts: unknown) {
+export function requireUploadParts(
+  row: Pick<UploadRow, "size" | "part_size">,
+  parts: unknown,
+  every: boolean,
+) {
   const part = z.object({
     n: z.int().min(1).max(partsOf(row)),
     etag: z.string({ error: ETAG }).min(1, ETAG),
   });
-  return validateInput(z.object({ parts: z.array(part) }), { parts }).parts;
+  const list = validateInput(z.object({ parts: z.array(part) }), { parts }).parts;
+  const complete =
+    list.length === partsOf(row) && new Set(list.map(({ n }) => n)).size === list.length;
+  if (every && !complete) throw new ValidationError({ parts: EVERY });
+  return list;
 }
 
 /**

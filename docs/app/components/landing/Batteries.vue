@@ -51,8 +51,26 @@ const batteries = [
   {
     icon: "i-lucide-search",
     title: "Easy to use presets",
-    description: "Pages, SEO fields, sitemap, robots and menus.",
+    description: "Pages, SEO fields and menus, ready to use.",
     to: "/docs/core/building-your-site/pages-and-seo",
+  },
+  {
+    icon: "i-lucide-bot",
+    title: "MCP agent tools",
+    description: "Coding agents, ChatGPT and Claude.ai read and write your content.",
+    to: "/docs/core/working-with-content/ai-agents",
+  },
+  {
+    icon: "i-lucide-globe",
+    title: "Ready for SEO and GEO",
+    description: "Sitemap, robots.txt and llms.txt, served without any config.",
+    to: "/docs/core/building-your-site/pages-and-seo#sitemap-and-robotstxt",
+  },
+  {
+    icon: "i-lucide-server",
+    title: "Headless mode",
+    description: "Use the CMS from a site on another origin, like Next.js.",
+    to: "/docs/core/working-with-content/headless",
   },
 ];
 </script>

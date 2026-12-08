@@ -50,6 +50,21 @@ Docus registers the Nuxt UI prose components. A page uses them where they help, 
 
 `sync` keeps the reader's framework and package manager across pages. It stores the position of the tab, not its label. So every `sync="framework"` group MUST have exactly three tabs, Astro, Nuxt and TanStack Start, in that order. Every `sync="pm"` group MUST have npm, pnpm, yarn and bun.
 
+## Sidebar badges
+
+A page shows a badge in the sidebar with `badge` and `since` under `navigation` in its frontmatter:
+
+```yaml
+navigation:
+  badge: New
+  since: 2026-12-08
+```
+
+- `badge` is the text, like `New` or `Updated`.
+- `since` is the day of the change. The badge goes 30 days later, in the reader's browser, so it needs no new build and nobody has to remove it.
+- A badge without `since` stays, like `Beta`.
+- A closed folder shows the badge of its first page that has one.
+
 ## Outline bullets
 
 A page that is not written yet holds its headlines and a few bullets on what belongs there. A bullet that starts with `UI:` names the component for that section. Both go when the page is written.

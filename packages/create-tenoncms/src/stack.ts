@@ -50,6 +50,18 @@ export const SECRET_PART: Part = {
   ],
 };
 
+/** Turns the agent tools on. Core leaves them off. */
+export const MCP_PART: Part = {
+  files: {
+    "tenon.config.ts": {
+      options: [
+        "// Lets AI agents read and write content as a signed-in user. Remove it to turn them off.",
+        "mcp: true,",
+      ],
+    },
+  },
+};
+
 /** The `site` block: the name, and the public origin from `TENON_SITE_URL`, which development leaves unset. */
 export function sitePart(name: string): Part {
   return {

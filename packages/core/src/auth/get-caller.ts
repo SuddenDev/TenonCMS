@@ -1,4 +1,5 @@
-import { API_KEY_HEADER } from "../client/constants.ts";
+import { AGENT_TOKEN_PREFIX } from "../agent-tokens/types.ts";
+import { API_KEY_HEADER, MCP_PATH } from "../client/constants.ts";
 import type { Caller, Core } from "../cms/runtime/types.ts";
 import { ForbiddenError } from "../errors.ts";
 
@@ -8,16 +9,25 @@ export const PREVIEW_COOKIE = "tenon-preview";
 /**
  * The caller of a request, and the perspective of its reads.
  * - With an API key: `apiKey` and no user, reading `published`. The key wins over a cookie.
+ * - With an agent's credential in `Authorization: Bearer`, on `/mcp` only: its user, reading `published`. It is an
+ *   agent token (`tnat_…`) or an OAuth access token for `/mcp`. It wins over a cookie. A tool reads drafts with
+ *   `withDrafts()`.
  * - With a session, from the cookie or `Authorization: Bearer` (`tenon login`): its user. `drafts` only with the
  *   preview cookie set to `drafts`.
  *
- * A request without a key, cookie or bearer token costs no lookup. A failed session lookup, e.g. with a bad `secret`, counts as none,
- * so public pages keep working.
+ * A request without a key, cookie or bearer token costs no lookup. A failed session lookup, e.g. with a bad `secret`,
+ * counts as none, so public pages keep working.
  * @returns The user, or `null`, the key, and the perspective.
- * @throws {ForbiddenError} 401 for a key that is not valid, so a broken key never reads as a visitor.
+ * @throws {ForbiddenError} 401 for a key or an agent's credential that is not valid, so a broken one never reads as
+ *   a visitor or as a session. 403 for an agent's credential on any path but `/mcp`, without a lookup.
  */
 export async function caller(
-  { getSession, getApiKey }: Pick<Core, "getSession" | "getApiKey">,
+  {
+    getSession,
+    getApiKey,
+    getAgentUser,
+    getOAuthUser,
+  }: Pick<Core, "getSession" | "getApiKey" | "getAgentUser" | "getOAuthUser">,
   request: Request,
 ): Promise<Caller> {
   const key = request.headers.get(API_KEY_HEADER);
@@ -27,11 +37,44 @@ export async function caller(
     return { user: null, apiKey, perspective: "published" };
   }
 
+  const authorization = request.headers.get("authorization") ?? "";
+  const token = bearerToken(authorization);
+  const agentToken = token?.startsWith(AGENT_TOKEN_PREFIX);
+  if (token && (agentToken || isMcpAccessToken(token))) {
+    if (new URL(request.url).pathname !== MCP_PATH) throw new ForbiddenError(403);
+    const user = await (agentToken ? getAgentUser(token) : getOAuthUser(token));
+    if (!user) throw new ForbiddenError(401);
+    return { user, perspective: "published" };
+  }
+
   const cookie = request.headers.get("cookie") ?? "";
-  const bearer = /^bearer /i.test(request.headers.get("authorization") ?? "");
+  const bearer = /^bearer /i.test(authorization);
   if (!cookie && !bearer) return { user: null, perspective: "published" };
   const session = await getSession(request.headers).catch(() => null);
   if (!session) return { user: null, perspective: "published" };
   const drafts = cookie.split(";").some((c) => c.trim() === `${PREVIEW_COOKIE}=drafts`);
   return { user: session.user, perspective: drafts ? "drafts" : "published" };
+}
+
+/** The value of `Authorization: Bearer <value>`, or `undefined` for every other scheme. */
+function bearerToken(authorization: string) {
+  const [scheme, value] = authorization.split(" ");
+  return scheme?.toLowerCase() === "bearer" ? value : undefined;
+}
+
+/**
+ * Whether a bearer value is an OAuth access token for a `/mcp` endpoint: a JWT whose audience names that path. It
+ * reads the claims without a check of the signature, so it only tells the kind. A JWT of the host's own sign-in
+ * names another audience and stays a session lookup, as does an opaque token.
+ */
+function isMcpAccessToken(token: string): boolean {
+  const [header, payload, signature, ...rest] = token.split(".");
+  if (!header || !payload || !signature || rest.length) return false;
+  try {
+    const claims: unknown = JSON.parse(atob(payload.replaceAll("-", "+").replaceAll("_", "/")));
+    const audience = [(claims as { aud?: unknown } | null)?.aud].flat();
+    return audience.some((value) => typeof value === "string" && value.endsWith(MCP_PATH));
+  } catch {
+    return false;
+  }
 }

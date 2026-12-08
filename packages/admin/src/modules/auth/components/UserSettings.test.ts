@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { createApp, h, nextTick, ref, type App } from "vue";
-import { client, CmsError, type Session } from "@/shared/api";
+import { client, CmsError, schema, type Session } from "@/shared/api";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { i18n, useAdminLocale } from "@/shared/i18n";
 import { sessionKey } from "@/shared/options";
@@ -17,6 +17,7 @@ const user = ref<Session["user"] | null>(null);
 const request = vi.fn();
 
 beforeEach(() => {
+  schema.value = {};
   useAdminLocale().locale.value = "en";
   useTimeZone().preferred.value = null;
   accounts = [{ providerId: "credential" }];
@@ -160,4 +161,20 @@ it("drops a recovery link's query without opening when there is nothing to add",
   await vi.waitFor(() => expect(router.currentRoute.value.query.settings).toBeUndefined());
   await nextTick();
   expect(document.querySelector("[data-testid=account-settings]")).toBeNull();
+});
+
+it("offers agent tokens while the MCP endpoint is on, also without a way to sign in to manage", async () => {
+  status = { password: false, passkeys: false };
+  schema.value = { mcp: true };
+  vi.spyOn(client.agentTokens, "list").mockResolvedValue([]);
+  vi.spyOn(client.connectedAgents, "list").mockResolvedValue([]);
+  await open();
+  expect(document.querySelector("[data-testid=account-agents-tab]")).not.toBeNull();
+  expect(document.querySelector("[data-testid=account-security-tab]")).toBeNull();
+});
+
+it("has no agents tab with mcp: false", async () => {
+  await open();
+  expect(document.querySelector("[data-testid=account-agents-tab]")).toBeNull();
+  expect(document.querySelector("[data-testid=account-security-tab]")).not.toBeNull();
 });

@@ -1,6 +1,6 @@
 # cli
 
-The `tenon` bin of `tenoncms` (also `tenoncms`): `backup`, `restore`, `upgrade`, `login`, `logout`, `users` and `media`. The guide is [The CLI](../../../../docs/content/docs/3.cli/1.overview.md). Scaffolding is the separate `create-tenoncms` package.
+The `tenon` bin of `tenoncms` (also `tenoncms`): `backup`, `restore`, `upgrade`, `login`, `logout`, `mcp`, `users` and `media`. The guide is [The CLI](../../../../docs/content/docs/3.cli/1.overview.md). Scaffolding is the separate `create-tenoncms` package.
 
 It is its own build entry (`dist/cli/index.mjs`), so no host bundle includes it. It runs the host's `vite`, an optional peer dependency, and imports mostly what the package exports: the client, `readArchiveManifest()` and the archive types from `client/`, and `clientModules()` from `integrations/vite/`. `commands/users.command.ts` also imports two internal files with no server code: `translate()` from [admin/browser/text.ts](../admin/browser/text.ts) and `BUILT_IN_ROLES` from [users/roles.ts](../users/roles.ts).
 
@@ -35,19 +35,37 @@ A backup is a `full` archive unless `--content-only`. It writes `<file>.part` an
 
 `media regenerate` refuses `--url`, like the local `users` commands: it renders with the project's provider and storage. `--force` passes `force: true`. `regenerateReport()` turns the counts into the spinner's message, plus a hint when images without a provider lack admin previews.
 
+## Follow an agent's tool call
+
+`index.ts` → `commands/mcp.command.ts` `serveBridge()` → `mcp/bridge.ts` `bridge()` → `mcp/site-remote.ts` `siteRemote()` → `POST /_tenon/mcp`
+
+`tenon mcp --url <site>` is an MCP server on stdio for a coding agent. `index.ts` dispatches it before `p.intro()`, and `--verbose` stays off, because stdout carries the protocol. Its own messages and a failed `tools/list` go to stderr. It needs `--url` (or `TENON_URL`) and has no local mode and no `--api-key`.
+
+- `serveBridge()` runs `serveStdio()` of the SDK with a low-level `Server` that answers the handshake itself, with `MCP_INSTRUCTIONS` of [mcp/instructions.ts](../mcp/instructions.ts). An agent therefore connects while the site is down or the user is not signed in.
+- `siteRemote()` is an SDK `Client` on `<origin>/_tenon/mcp`. It connects on the first call and connects again after a failed one.
+- `siteFetch()` signs each request with `originFetch()` of `target.ts`, the rule `remoteClient()` uses too: the credential goes to the site's origin only. It reads the session of `tenon login` on every request, so a login during a session counts. It turns a missing session, a `401`, a `403`, a `404` of the endpoint and an unreachable site into a `BridgeError` whose message says what to do. The SDK client passes that error through unchanged.
+- `bridge()` lists the site's tools plus `upload_media`, and returns every failure of a call as a tool result with `isError`, so the model reads the message.
+- `upload_media` is handled here. It runs only once the site's MCP endpoint has answered, through the connection `siteRemote()` keeps, so without `mcp` it fails like every other tool. `resolveUpload()` refuses a path outside the working directory, symlinks followed, before it reads the disk, and names `create_upload` of the site as the way for such a file. `uploader()` takes the type from `mimeType` or `typeOfFilename()` of [media](../media/README.md), a short list of extensions, then calls `client.media.upload()` and, with `alt`, `client.media.update()`.
+
+The command ends when the agent closes stdin. Requests still running then get no answer.
+
 ## Files
 
-| File                          | Role                                                                           |
-| ----------------------------- | ------------------------------------------------------------------------------ |
-| `index.ts`                    | Node check, flags, help, dispatch, exit codes                                  |
-| `target.ts`                   | `openTarget()`, `loadConfig()`, `remoteClient()`, the archive download         |
-| `credentials.ts`              | Sessions per origin in `$XDG_CONFIG_HOME/tenon/credentials.json` (mode 600)    |
-| `nuxt-runtime-config.ts`      | `useRuntimeConfig()` for a Nuxt config: `@nuxt/kit`, then `applyEnv()`         |
-| `ui.ts`                       | Counts, bytes, file names, `answer()`, `spinning()`, `canAsk()`, `logDetail()` |
-| `verbose.ts`                  | `traceFetch()`: the request log of `--verbose`, without headers or query       |
-| `commands/backup.command.ts`  | `tenon backup`                                                                 |
-| `commands/restore.command.ts` | `tenon restore`                                                                |
-| `commands/login.command.ts`   | `tenon login` (device flow, RFC 8628 polling) and `tenon logout`               |
-| `commands/upgrade.command.ts` | `tenon upgrade`: npm registry, lockfile, `<pm> add`                            |
-| `commands/users.command.ts`   | `tenon users create`, `list`, `recover`, `deactivate`, `reactivate`, `remove`  |
-| `commands/media.command.ts`   | `tenon media regenerate`, `regenerateReport()`                                 |
+| File                          | Role                                                                                    |
+| ----------------------------- | --------------------------------------------------------------------------------------- |
+| `index.ts`                    | Node check, flags, help, dispatch, exit codes                                           |
+| `target.ts`                   | `openTarget()`, `loadConfig()`, `remoteClient()`, `originFetch()`, the archive download |
+| `credentials.ts`              | Sessions per origin in `$XDG_CONFIG_HOME/tenon/credentials.json` (mode 600)             |
+| `nuxt-runtime-config.ts`      | `useRuntimeConfig()` for a Nuxt config: `@nuxt/kit`, then `applyEnv()`                  |
+| `ui.ts`                       | Counts, bytes, file names, `answer()`, `spinning()`, `canAsk()`, `logDetail()`          |
+| `verbose.ts`                  | `traceFetch()`: the request log of `--verbose`, without headers or query                |
+| `commands/backup.command.ts`  | `tenon backup`                                                                          |
+| `commands/restore.command.ts` | `tenon restore`                                                                         |
+| `commands/login.command.ts`   | `tenon login` (device flow, RFC 8628 polling) and `tenon logout`                        |
+| `commands/mcp.command.ts`     | `tenon mcp`: `serveBridge()`, the MCP server on stdio                                   |
+| `mcp/bridge.ts`               | `bridge()`: the tool list and calls, `BridgeError`, `failureMessage()`                  |
+| `mcp/site-remote.ts`          | `siteRemote()` and `siteFetch()`: the MCP client of the site and its signed `fetch`     |
+| `mcp/upload-media.ts`         | `upload_media`: `uploader()` and `resolveUpload()`                                      |
+| `commands/upgrade.command.ts` | `tenon upgrade`: npm registry, lockfile, `<pm> add`                                     |
+| `commands/users.command.ts`   | `tenon users create`, `list`, `recover`, `deactivate`, `reactivate`, `remove`           |
+| `commands/media.command.ts`   | `tenon media regenerate`, `regenerateReport()`                                          |

@@ -3,14 +3,27 @@
     "astro": {
       "label": "Astro",
       "envModule": "astro:env/server",
+      "devUrl": "http://localhost:4321",
       "targets": ["node", "vercel", "cloudflare"]
     },
-    "nuxt": { "label": "Nuxt", "runtimeConfig": true, "targets": ["node", "vercel", "cloudflare"] },
-    "tanstack": { "label": "TanStack Start", "targets": ["node", "vercel", "cloudflare"] },
+    "nuxt": {
+      "label": "Nuxt",
+      "runtimeConfig": true,
+      "devUrl": "http://localhost:3000",
+      "targets": ["node", "vercel", "cloudflare"]
+    },
+    "tanstack": {
+      "label": "TanStack Start",
+      "devUrl": "http://localhost:3000",
+      "devUrlByTarget": { "cloudflare": "http://localhost:5173" },
+      "targets": ["node", "vercel", "cloudflare"]
+    },
     "standalone": {
       "label": "Standalone",
       "hint": "headless: API and admin only",
       "headless": true,
+      "devUrl": "http://localhost:3000",
+      "devUrlByTarget": { "cloudflare": "http://localhost:5173" },
       "targets": ["node", "vercel", "cloudflare"]
     }
   },

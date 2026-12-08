@@ -2,6 +2,7 @@
 import { computed, inject, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
+import { schema } from "@/shared/api";
 import { sessionKey } from "@/shared/options";
 import { localeLabel } from "@/shared/locale";
 import { useAdminLocale } from "@/shared/i18n";
@@ -30,6 +31,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui
 import { updateUser } from "../account";
 import { useAuthStatus } from "../composables/useAuthStatus";
 import { passkeysSupported } from "../passkey";
+import AgentTokenList from "./AgentTokenList.vue";
+import ConnectedAgentList from "./ConnectedAgentList.vue";
 import PasskeyList from "./PasskeyList.vue";
 import PasswordForm from "./PasswordForm.vue";
 
@@ -45,6 +48,9 @@ const { preferred } = useTimeZone();
 const status = useAuthStatus();
 const passkeys = computed(() => !!status.value?.passkeys && passkeysSupported());
 const password = computed(() => !!status.value?.password);
+const security = computed(() => password.value || passkeys.value);
+// Agent tokens exist only while the MCP endpoint is on.
+const agents = computed(() => !!schema.value.mcp);
 const recoveryHint = computed(() => {
   if (!props.recovery) return undefined;
   if (passkeys.value && password.value) return t("account.recovery.passkeyOrPassword");
@@ -99,11 +105,22 @@ async function save() {
         class="gap-4"
         data-testid="account-tabs"
       >
-        <TabsList v-if="password || passkeys" class="w-full">
+        <TabsList v-if="security || agents" class="w-full">
           <TabsTrigger value="profile" class="flex-1">{{ t("account.profile") }}</TabsTrigger>
-          <TabsTrigger value="security" class="flex-1" data-testid="account-security-tab">{{
-            t("account.security")
-          }}</TabsTrigger>
+          <TabsTrigger
+            v-if="security"
+            value="security"
+            class="flex-1"
+            data-testid="account-security-tab"
+            >{{ t("account.security") }}</TabsTrigger
+          >
+          <TabsTrigger
+            v-if="agents"
+            value="agents"
+            class="flex-1"
+            data-testid="account-agents-tab"
+            >{{ t("account.agents.tab") }}</TabsTrigger
+          >
         </TabsList>
         <TabsContent value="profile">
           <form :aria-busy="busy" @submit.prevent="save">
@@ -149,6 +166,20 @@ async function save() {
                 <PasskeyList />
               </FieldSet>
             </template>
+          </FieldGroup>
+        </TabsContent>
+        <TabsContent v-if="agents" value="agents">
+          <FieldGroup>
+            <FieldSet>
+              <FieldLegend>{{ t("account.connectedAgents.title") }}</FieldLegend>
+              <FieldDescription>{{ t("account.connectedAgents.description") }}</FieldDescription>
+              <ConnectedAgentList />
+            </FieldSet>
+            <FieldSet>
+              <FieldLegend>{{ t("account.agents.title") }}</FieldLegend>
+              <FieldDescription>{{ t("account.agents.description") }}</FieldDescription>
+              <AgentTokenList />
+            </FieldSet>
           </FieldGroup>
         </TabsContent>
       </Tabs>

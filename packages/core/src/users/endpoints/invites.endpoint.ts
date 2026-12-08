@@ -1,5 +1,6 @@
 import { Hono, type MiddlewareHandler } from "hono";
 import { z } from "zod";
+import { linkOrigin } from "../../auth/link-origin.ts";
 import type { Core } from "../../cms/runtime/types.ts";
 import type { Env } from "../../http/middleware/types.ts";
 import { parseBody } from "../../http/parse-body.ts";
@@ -22,14 +23,11 @@ const requireAdmin: MiddlewareHandler<Env> = async (c, next) => {
 /**
  * Protected invite routes, for admins only: `GET /invites`, `POST /invites`, `POST /invites/:id/resend` and
  * `DELETE /invites/:id`. Create and resend answer 502 with the result when sending failed. The invite page MUST be in
- * the admin: on the origin of a fixed better-auth `baseURL` (`auth.baseURL`, else `site.url`), else on the request's.
+ * the admin, on the origin of `linkOrigin()`.
  * Create without `url` links to `/invite` under `admin.path` on that origin.
  */
 export function invitesEndpoint(core: Core) {
-  const origin = async (url: string) => {
-    const { baseURL } = (await core.auth()).options;
-    return new URL(typeof baseURL === "string" ? baseURL : url).origin;
-  };
+  const origin = (url: string) => linkOrigin(core, url);
   return new Hono<Env>()
     .use("/invites", requireAdmin)
     .use("/invites/*", requireAdmin)

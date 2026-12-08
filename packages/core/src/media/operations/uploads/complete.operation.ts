@@ -26,8 +26,8 @@ import { deleteUpload } from "../../../db/queries/uploads/delete-upload.query.ts
  * @throws {ValidationError} For `parts` that {@link requireUploadParts} refuses.
  */
 export async function complete(core: Core, scope: Scope, row: UploadRow, input: unknown) {
-  const parts = requireUploadParts(row, input);
   const media = mediaOf(core);
+  const parts = requireUploadParts(row, input, !media.storage.keepsParts);
   const images = media.images;
   const doc = await transaction(core, scope, async (scope) => {
     onRollback(scope, (outside) => discard(core, outside, row));

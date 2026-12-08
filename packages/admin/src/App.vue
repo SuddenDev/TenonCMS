@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useHead } from "@unhead/vue";
-import { computed, inject, provide, watchEffect } from "vue";
+import { computed, inject, provide, ref, watchEffect } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useSession } from "@/modules/auth/composables/useSession";
 import { layouts } from "@/shared/layouts";
@@ -16,9 +16,13 @@ const router = useRouter();
 
 provide(sessionKey, { user, load, signOut, expire });
 
+// A view loads on demand, so the session MAY arrive first. Until the opened path resolves, `route` names no page.
+const opened = ref(false);
+void router.isReady().finally(() => (opened.value = true));
+
 // Without a session, an admin view sends the visitor to the sign-in, which sends them back after it.
 watchEffect(() => {
-  if (loading.value || error.value) return;
+  if (!opened.value || loading.value || error.value) return;
   if (!user.value && !route.meta.auth)
     void router.replace({
       path: "/login",

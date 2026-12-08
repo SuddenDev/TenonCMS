@@ -22,35 +22,37 @@ A joined query reads two tables with the same column names, so conditions and `O
 
 ## Files
 
-| Path                           | Responsibility                                                                                        |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `index.ts`                     | Entry barrel for connection, types, mapping, dialect and migration helpers.                           |
-| `types.ts`                     | `Database` (the 11 `cms_*` tables), `Db`, `InviteRow`, `UploadRow`, `JobRow`, `LocaleColumns`, `Row`. |
-| `create-db.ts`                 | Open Kysely on the configured dialect. `isPostgres()` tells the dialects apart.                       |
-| `adapters/libsql.ts`           | Kysely driver over libsql: one client per driver, interactive transactions.                           |
-| `adapters/durable-object.ts`   | Kysely driver over Durable Object storage: transactions through `storage.transaction()`.              |
-| `adapters/node-sqlite.ts`      | Kysely's `SqliteDialect` over `node:sqlite`: one database per driver, opened on the first query.      |
-| `adapters/pglite.ts`           | Kysely driver over PGlite: one caller at a time, transactions with `BEGIN` / `COMMIT`.                |
-| `map-document.ts`              | Decode JSON, merge locale rows and attach document/global metadata.                                   |
-| `migrations/cms.ts`            | SQLite migrations, `migrationNames` per dialect, the Kysely migrator. Shipped ones MUST NOT change.   |
-| `migrations/postgres.ts`       | The Postgres migrations. A new migration gets a key here and in `cms.ts`.                             |
-| `migrations/migrate.ts`        | Run CMS migrations, then better-auth migrations. On Postgres in one locked transaction.               |
-| `migrations/sync-localized.ts` | `syncLocalized()`: moves values between shared data and locale rows when the localized keys change.   |
-| `queries/document-sql.ts`      | Shared perspective, JSON, row-column and ID expressions, and `holdsAt()` for reference scans.         |
-| `queries/filter-sql.ts`        | `Filter`, `filterCondition()` and `valueAt()`: the SQL of the keys a find filters and sorts by.       |
-| `queries/documents/`           | Find and count, load, batched ID reads, insert, update, delete and the custom order (`sort-order`).   |
-| `queries/globals/`             | Load and publish globals.                                                                             |
-| `queries/drafts/`              | Insert, save, discard and unpublish pending document and global versions.                             |
-| `queries/locales/`             | Upsert, discard, unpublish, delete and load the locale rows of a document or global.                  |
-| `queries/references/`          | Existing IDs, uniqueness, reverse references (also in locale rows) and populated joins.               |
-| `queries/media/`               | Indexed media-key lookup and distinct library values.                                                 |
-| `queries/versions/`            | Record (draft saves merge), list, read and delete versions.                                           |
-| `queries/jobs/`                | The job queue: insert, claim, finish, requeue, list, delete, next due time.                           |
-| `queries/uploads/`             | Upload rows: insert, delete, lookup by id (media or one folder), filenames, rows before a time.       |
-| `queries/locks/`               | Claim and release an edit lock, one statement each.                                                   |
-| `queries/invites/`             | The `cms_invites` rows; see below.                                                                    |
-| `queries/users/`               | better-auth's `user` table by name; see below.                                                        |
-| `queries/api-keys/`            | better-auth's `apikey` table: list with creator, disable, replace the secret, delete.                 |
+| Path                           | Responsibility                                                                                                             |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`                     | Entry barrel for connection, types, mapping, dialect and migration helpers.                                                |
+| `types.ts`                     | `Database` (the 11 `cms_*` tables), `Db`, `InviteRow`, `UploadRow`, `JobRow`, `LocaleColumns`, `Row`.                      |
+| `create-db.ts`                 | Open Kysely on the configured dialect. `isPostgres()` tells the dialects apart.                                            |
+| `adapters/libsql.ts`           | Kysely driver over libsql: one client per driver, interactive transactions.                                                |
+| `adapters/durable-object.ts`   | Kysely driver over Durable Object storage: transactions through `storage.transaction()`.                                   |
+| `adapters/node-sqlite.ts`      | Kysely's `SqliteDialect` over `node:sqlite`: one database per driver, opened on the first query.                           |
+| `adapters/pglite.ts`           | Kysely driver over PGlite: one caller at a time, transactions with `BEGIN` / `COMMIT`.                                     |
+| `map-document.ts`              | Decode JSON, merge locale rows and attach document/global metadata.                                                        |
+| `migrations/cms.ts`            | SQLite migrations, `migrationNames` per dialect, the Kysely migrator. Shipped ones MUST NOT change.                        |
+| `migrations/postgres.ts`       | The Postgres migrations. A new migration gets a key here and in `cms.ts`.                                                  |
+| `migrations/migrate.ts`        | Run CMS migrations, then better-auth migrations. On Postgres in one locked transaction.                                    |
+| `migrations/sync-localized.ts` | `syncLocalized()`: moves values between shared data and locale rows when the localized keys change.                        |
+| `queries/document-sql.ts`      | Shared perspective, JSON, row-column and ID expressions, and `holdsAt()` for reference scans.                              |
+| `queries/filter-sql.ts`        | `Filter`, `filterCondition()` and `valueAt()`: the SQL of the keys a find filters and sorts by.                            |
+| `queries/documents/`           | Find and count, load, batched ID reads, insert, update, delete and the custom order (`sort-order`).                        |
+| `queries/globals/`             | Load and publish globals.                                                                                                  |
+| `queries/drafts/`              | Insert, save, discard and unpublish pending document and global versions.                                                  |
+| `queries/locales/`             | Upsert, discard, unpublish, delete and load the locale rows of a document or global.                                       |
+| `queries/references/`          | Existing IDs, uniqueness, reverse references (also in locale rows) and populated joins.                                    |
+| `queries/media/`               | Indexed media-key lookup and distinct library values.                                                                      |
+| `queries/versions/`            | Record (draft saves merge), list, read and delete versions.                                                                |
+| `queries/jobs/`                | The job queue: insert, claim, finish, requeue, list, delete, next due time.                                                |
+| `queries/uploads/`             | Upload rows: insert, delete, lookup by id (media or one folder), filenames, rows before a time.                            |
+| `queries/locks/`               | Claim and release an edit lock, one statement each.                                                                        |
+| `queries/invites/`             | The `cms_invites` rows; see below.                                                                                         |
+| `queries/users/`               | better-auth's `user` table by name; see below.                                                                             |
+| `queries/api-keys/`            | better-auth's `apikey` table: list with creator, disable, replace the secret, delete. `isApiKey()` keeps agent tokens out. |
+| `queries/agent-tokens/`        | The `agent` rows of the same table: list with user, delete one, delete a user's.                                           |
+| `queries/connected-agents/`    | better-auth's OAuth consents with client and user; delete an agent's or a user's tokens and consents.                      |
 
 `cms_jobs` is the job queue. `claimJob()` takes a job with one `UPDATE … RETURNING`: SQLite serializes writers, Postgres adds `FOR UPDATE SKIP LOCKED` (`isPostgres(db)`). Times are milliseconds, `payload` and `result` are JSON text. `target`, `doc_id` and `locale` name the document of a scheduled publish. `dedupe_key` is the `key` of `queue()` (`queries/jobs/keyed-job.query.ts`); its index is not unique, because a retry MAY wait under the same key as a newer job. The unique index on `(cron, task, run_at)` lets two instances seed one cron slot once (`insertCronSlots()`). See [jobs](../jobs/README.md).
 
@@ -86,6 +88,7 @@ A localized collection or global keeps shared fields in `cms_documents` / `cms_g
 - `cms_documents` and `cms_versions` have a `rowid` identity column, so `ORDER BY … rowid` works in both.
 - better-auth's columns are camelCase. Raw SQL MUST quote them (`k."createdAt"`), or Postgres folds them to lowercase. Its booleans are `boolean`: compare with `true` / `false`, and read them as a number or a boolean.
 - `migrate()` runs both migration sets in one transaction that holds `pg_advisory_xact_lock`. A transaction lock, not a session lock: behind PgBouncer in transaction mode (Neon's pooled URL), a session lock can stay on another server connection. `migrate.live.test.ts` checks four instances on one fresh database; it needs `POSTGRES_TEST_URL`.
+- better-auth 1.7 creates an array field (`string[]`, as the OAuth tables have) as `text` on SQLite and then warns on every start that the column is not JSON. `migrate()` drops that one warning and passes every other message to the configured logger.
 - On libSQL, `migrate()` runs in a `write` transaction, which takes the database's write lock at `BEGIN`. `migrate()` first checks, read-only, whether anything is pending, so an instance on a migrated database blocks no writer. A file answers `SQLITE_BUSY` to the other instances. `@libsql/client` 0.18 then keeps the failed `BEGIN` open on that connection, and its next commit fails too, so each retry checks again first. `migrate.test.ts` checks four instances on one fresh file.
 - PGlite has one connection. Like `:memory:` libsql, a query outside `trx` during a transaction waits forever.
 

@@ -12,9 +12,9 @@ The rows of the five content tables in `format.ts` (`TABLES`) are read in one tr
 
 ## Full archives
 
-`scope: "full"` adds the tables of `fullTables()` under `tables/<table>.ndjson`: Tenon's `cms_*` tables and better-auth's tables (`getAuthTables()`, plugin tables included), the user table first. Left out: sessions, verification tokens, rate limits, device codes, uploads in progress, locks, the schema state and the migrations. Tables of the host are never included. The manifest records the dialect, the migrations and the columns of each extra table.
+`scope: "full"` adds the tables of `fullTables()` under `tables/<table>.ndjson`: Tenon's `cms_*` tables and better-auth's tables (`getAuthTables()`, plugin tables included), the user table first. Left out: sessions, verification tokens, rate limits, device codes, every OAuth table (signing keys, clients, tokens and consents), uploads in progress, locks, the schema state and the migrations. The signing keys are encrypted with the site's secret, and the clients and consents belong to tokens that stay behind. Tables of the host are never included. The manifest records the dialect, the migrations and the columns of each extra table.
 
-A full import empties the session tables (`sessionTables()`) and the extra tables, inserts the extra rows, then runs the `replace` import of the content. So everyone is signed out, and `created_by` keeps the restored users.
+A full import empties the tables bound to a user (`userBoundTables()`: sessions, device codes and the OAuth tokens and consents) and the extra tables, inserts the extra rows, then runs the `replace` import of the content. So everyone is signed out, every connected agent is disconnected, and `created_by` keeps the restored users.
 
 The rows are written as the driver returns them. Every supported driver accepts the other dialect's values: SQLite's `0` and `1` for a Postgres `boolean` and the reverse, and ISO dates for both. JSON is the exception. Postgres returns better-auth's `json`, `string[]` and `number[]` columns (`jsonColumns()`) parsed, so the import of a Postgres archive writes them as JSON text, which both dialects take. SQLite cannot bind an object, and `pg` would send an array as a Postgres array. So a full archive moves between SQLite and Postgres, like a content archive. Columns that better-auth does not describe move as they are. `operations/import.live.test.ts` checks the moves against a real Postgres server; it needs `POSTGRES_TEST_URL`.
 
@@ -61,7 +61,7 @@ With a public bucket (`publicUrl`), a staged archive is readable by anyone who k
 | --------------------------------------- | -------------------------------------------------------------- |
 | `format.ts`                             | Manifest, entry names, tables and columns, modes, staging keys |
 | `access.ts`                             | `requireBackup()`                                              |
-| `operations/full-tables.ts`             | `fullTables()`, `sessionTables()`, `jsonColumns()` of `full`   |
+| `operations/full-tables.ts`             | `fullTables()`, `userBoundTables()`, `jsonColumns()` of `full` |
 | `operations/count-archive.ts`           | `countArchive()`, `databaseState()`                            |
 | `operations/check-archive.ts`           | `checkArchive()`, `archiveTargets()`                           |
 | `read-zip.ts`                           | ZIP reader over a `Blob` or `ZipSource`                        |

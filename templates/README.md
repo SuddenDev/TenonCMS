@@ -43,6 +43,10 @@ Astro and Nuxt read `admin.path` from `tenon.config.ts`, and standalone's `serve
 
 Each starter has a `README.md`. The scaffolder replaces its `<!-- @tenon-setup -->` with the site name, the stack, the variables to set and how to start (`readmeSetup()` in `packages/create-tenoncms/src/next-steps.ts`). The CLI prints the same notes from `setupNotes()`. The rest of the README belongs to the starter: the files to change first and the next steps. A starter's README MUST name its own files, so each framework has its own.
 
+## .mcp.json
+
+Core leaves the agent tools off. Unless the user answers no (`--no-mcp`), the scaffolder writes `mcp: true` to `tenon.config.ts` (`MCP_PART` in `packages/create-tenoncms/src/stack.ts`) and a `.mcp.json` that registers `npx tenon mcp --url <dev URL>`, so a coding agent can write content through the running dev server. The CLI and the project's README print the one step left, `npx tenon login <dev URL>` (`agentNote()` in `next-steps.ts`). The TanStack route `[.]well-known.$.ts` stays either way: it hands the request to the CMS, which answers `404` without `mcp`. The dev URL depends on the framework and the target. A framework's `devUrl` in `index.json` is the default, and `devUrlByTarget` replaces it for a target. TanStack Start and standalone listen on 3000 with Nitro (Node and Vercel) and on Vite's 5173 with `@cloudflare/vite-plugin`. Every framework MUST have a `devUrl`, and a URL MUST change when a starter sets another port.
+
 ## minimal, blog and website
 
 `minimal`, `blog` and `website` (Astro, Nuxt and TanStack Start) share one look: a `site.css` with `light-dark()` colors. `blog` and `website` add a `ThemeSwitch` in the header. Each starter's `site.css` and `ThemeSwitch` are the same file in all three frameworks, so change them together. Standalone has no site: its `minimal` is the admin alone, and its `blog` adds the collection.

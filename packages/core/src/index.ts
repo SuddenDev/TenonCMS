@@ -65,6 +65,8 @@ export type {
   ApiKeyPermissions,
   NewApiKey,
 } from "./api-keys/types.ts";
+export type { AgentToken, NewAgentToken } from "./agent-tokens/types.ts";
+export type { ConnectedAgent } from "./connected-agents/types.ts";
 export type { Lock } from "./locks/types.ts";
 export type { Version, VersionWithData } from "./versions/types.ts";
 export type {
@@ -120,7 +122,15 @@ export {
   switchTarget,
 } from "./helpers/index.ts";
 
-export type { RobotsOptions, SitemapOptions } from "./seo/config/types.ts";
+export type {
+  LlmsContent,
+  LlmsLink,
+  LlmsOptions,
+  LlmsSection,
+  RobotsOptions,
+  SitemapOptions,
+} from "./seo/config/types.ts";
+export type { McpOptions, McpToolName } from "./mcp/tool-access.ts";
 export type { RichtextDocument, RichtextNode, RichtextReference } from "./richtext/config/types.ts";
 export type {
   LinkRead,

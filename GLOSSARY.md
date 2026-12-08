@@ -22,6 +22,10 @@ An instance manages documents, globals and media. The same content can have publ
 
 **Media**: Managed files and the content records describing them. A media move changes a file's location and its describing record together.
 
+**Agent token**: A secret a user creates in the admin, so an AI agent acts as that user on the MCP endpoint and nowhere else.
+
+**Connected agent**: An AI agent a user approved in the browser with OAuth. It acts as that user on the MCP endpoint until the user disconnects it.
+
 **Job**: One queued run of a task, with a payload, a due time and a status. A job is a row in the database.
 
 **Task**: Code that a job runs, defined with `defineTask()`. A task has a name, and its `access` rule decides who manages its jobs.

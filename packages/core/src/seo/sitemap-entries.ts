@@ -1,7 +1,7 @@
 import type { Core } from "../cms/runtime/types.ts";
 import { outerScope } from "../cms/runtime/operation-context.ts";
-import { ForbiddenError } from "../errors.ts";
 import type { SitemapEntry } from "../helpers/sitemap-xml.ts";
+import { pageDocuments } from "./page-documents.ts";
 import { isSiteNoindex } from "./site.ts";
 
 type Row = Record<string, any>;
@@ -17,31 +17,14 @@ export async function sitemapEntries(core: Core, origin?: string) {
   if (!core.sitemap || (await isSiteNoindex(core))) return [];
   const cms = core.localApi(outerScope({ user: null, perspective: "published" }));
 
-  const generated: SitemapEntry[] = [];
-  for (const [name, entry] of Object.entries(core.schema.collections)) {
-    if (!entry.permalink || entry.sitemap === false) continue;
-    // ponytail: one read of every document, split into sitemap index files past 50,000 URLs.
-    const docs = await readable(
-      cms.find(name, { populate: false, permalink: true, alternates: true }),
-    );
-    generated.push(...docs.filter((doc) => doc.seo?.noindex !== true).flatMap(documentEntries));
-  }
+  const pages = await pageDocuments(cms, core.schema.collections, { alternates: true });
+  const generated = pages.flatMap(({ docs }) => docs.flatMap(documentEntries));
 
   const entries = core.sitemap.entries
     ? await core.sitemap.entries({ cms, entries: generated })
     : generated;
   const base = core.site.url ?? origin;
   return base ? entries.map((e) => absolute(e, base)) : entries;
-}
-
-// A collection whose read rule denies visitors adds nothing.
-async function readable(read: Promise<Row[]>) {
-  try {
-    return await read;
-  } catch (error) {
-    if (error instanceof ForbiddenError) return [];
-    throw error;
-  }
 }
 
 function documentEntries(doc: Row): SitemapEntry[] {

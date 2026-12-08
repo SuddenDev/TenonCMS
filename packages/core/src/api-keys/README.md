@@ -1,6 +1,6 @@
 # api-keys
 
-API key management. A key is its own caller: a grid of operations per target (`collection:<name>`, `global:<name>`, `schema`, `backup`) decides what it MAY do. Verifying a key on a request is [auth](../auth/README.md)'s job (`caller()`, `apiKeyCaller()`); enforcing the grid is [access](../access/README.md)'s (`decide()`, `requireKeyGrant()`). This module creates, lists, rolls, revokes and deletes keys. Keys live in better-auth's `apikey` table; the grid is its `permissions`.
+API key management. A key is its own caller: a grid of operations per target (`collection:<name>`, `global:<name>`, `schema`, `backup`) decides what it MAY do. Verifying a key on a request is [auth](../auth/README.md)'s job (`caller()`, `apiKeyCaller()`); enforcing the grid is [access](../access/README.md)'s (`decide()`, `requireKeyGrant()`). This module creates, lists, rolls, revokes and deletes keys. Keys live in better-auth's `apikey` table, in the `default` configuration (`API_KEY_CONFIG`); the grid is its `permissions`. The table also holds [agent tokens](../agent-tokens/README.md), in the `agent` configuration.
 
 ## Follow a create
 
@@ -23,4 +23,4 @@ The endpoint runs behind `session` and `apiKeyReach()`, so a key cannot manage k
 | `operations/delete-api-key.operation.ts` | Deletes a key for good.                                                                                                                            |
 | `endpoints/api-keys.endpoint.ts`         | Protected, admins only: `GET`/`POST /api-keys`, `POST /api-keys/:id/roll`, `POST /api-keys/:id/revoke`, `DELETE /api-keys/:id`.                    |
 
-Queries are in `db/queries/api-keys/`. They read better-auth's table with SQL, like `db/queries/users/`, and never select the key hash.
+Queries are in `db/queries/api-keys/`. They read better-auth's table with SQL, like `db/queries/users/`, and never select the key hash. Every query filters with `isApiKey()` (`api-key-sql.ts`), so it never lists, rolls, revokes or deletes an agent token. A row without a `configId` counts as an API key.

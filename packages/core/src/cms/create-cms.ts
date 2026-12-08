@@ -43,6 +43,7 @@ import { createEmail } from "../email/create-email.ts";
 import { emailTemplates } from "../email/templates.ts";
 import { normalizeRoles } from "../users/roles.ts";
 import { checkAccess, checkRoles } from "../access/check-access.ts";
+import { checkMcpOptions } from "../mcp/tool-access.ts";
 import { resolveJobs } from "../jobs/config/resolve-jobs.ts";
 import { scheduleTasks } from "../schedule/tasks.ts";
 import { runJobs } from "../jobs/operations/run-jobs.operation.ts";
@@ -98,6 +99,8 @@ export function defineCms<
   roles: roleOptions,
   sitemap = {},
   robots = {},
+  llms = {},
+  mcp: mcpOption,
   jobs: jobsOption,
   webhooks: webhooksOption,
   seed,
@@ -176,6 +179,8 @@ export function defineCms<
   const knownRoles = new Set(roles.map((r) => r.name));
   for (const [key, { access }] of adminRuntime?.actions ?? [])
     checkRoles(knownRoles, `admin action "${key}"`, { run: access });
+  const mcp = mcpOption === true ? {} : mcpOption || false;
+  if (mcp) checkMcpOptions(mcp, knownRoles);
 
   const count = (o: object) => Object.keys(o).length;
   consola
@@ -213,6 +218,7 @@ export function defineCms<
     siteUrl: siteConfig.url,
     adminPath: adminRuntime?.path,
     roles,
+    mcp: !!mcp,
   };
 
   // media
@@ -225,8 +231,11 @@ export function defineCms<
     const {
       db: connect,
       auth,
+      oauth,
       getSession,
       getApiKey,
+      getAgentUser,
+      getOAuthUser,
       bindOrigin,
       bindRequest,
     } = createRuntime<A>(database, secret, host, localized, coreAuth);
@@ -264,8 +273,12 @@ export function defineCms<
       localization,
       db,
       auth,
+      oauth,
+      secret,
       getSession,
       getApiKey,
+      getAgentUser,
+      getOAuthUser,
       bindOrigin,
       email,
       emailTemplates: emailOptions && { ...emailTemplates, ...emailOptions.templates },
@@ -273,6 +286,8 @@ export function defineCms<
       translations,
       sitemap,
       robots,
+      llms,
+      mcp,
       jobs: { ...jobs, wake },
       webhooks,
       localApi: (scope) => createLocalApi(core, scope),
@@ -354,7 +369,7 @@ export function defineCms<
        */
       sitemap: () => sitemapEntries(core),
 
-      /** Handles `/_tenon`, `/sitemap.xml` and `/robots.txt`. Mount it in any framework that speaks Request/Response. */
+      /** Handles `/_tenon`, `/sitemap.xml`, `/robots.txt` and `/llms.txt`. Mount it in any framework that speaks Request/Response. */
       fetch(request: Request): Promise<Response> {
         bound.bindRequest(request);
         return app.fetch(request) as Promise<Response>;

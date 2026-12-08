@@ -10,8 +10,9 @@ import type { LifecycleHooks } from "../../lifecycle/types.ts";
 import type { Plugin } from "../../plugins/index.ts";
 import type { settings } from "../../presets/settings.ts";
 import type { RoleOptions } from "../../users/roles.ts";
+import type { McpOptions } from "../../mcp/tool-access.ts";
 import type { DatabaseOptions } from "../../db/create-db.ts";
-import type { RobotsOptions, SitemapOptions } from "../../seo/config/types.ts";
+import type { LlmsOptions, RobotsOptions, SitemapOptions } from "../../seo/config/types.ts";
 import type { RichtextOptions } from "../../richtext/config/types.ts";
 import type {
   Block,
@@ -248,6 +249,16 @@ export type CmsOptions<
   sitemap?: SitemapOptions | false;
   /** `/robots.txt`: allows the site and points to the sitemap. `rules` changes the groups. `false` turns it off. */
   robots?: RobotsOptions | false;
+  /**
+   * `/llms.txt`: the site's title and tagline and its pages, for AI tools. `content` changes the file. `false` turns it
+   * off.
+   */
+  llms?: LlmsOptions | false;
+  /**
+   * `/_tenon/mcp`: tools for AI agents that act as a signed-in user, with the agent tokens and the sign-in by URL.
+   * Off by default. `true` turns it on for every role, `roles` limits which roles MAY use which tools.
+   */
+  mcp?: McpOptions | boolean;
   /**
    * Background work: tasks that `cms.jobs.queue()` and cron entries queue, and the `secret` of the `/jobs/run` clock
    * route. Plugins add their own tasks.

@@ -170,6 +170,7 @@ For more, read [Configuration][configuration] and [How Tenon works][how-it-works
 - **[Operations][operations]:** SMTP email, background jobs, cron schedules, webhooks, backup and restore
 - **[Customization][customization]:** your own fields, admin pages, styles and plugins
 - **[HTTP API][http-api]:** a REST API with a typed browser client, for a frontend on another origin
+- **[AI agents][ai-agents]:** MCP tools that let a coding agent read and write content as a signed-in user
 
 ## Built with
 
@@ -185,16 +186,16 @@ For more, read [Configuration][configuration] and [How Tenon works][how-it-works
 
 ## Documentation
 
-| Section                              | What it covers                                           |
-| ------------------------------------ | -------------------------------------------------------- |
-| [Getting started][getting-started]   | Quick start, existing sites, configuration, how it works |
-| [Content modeling][content-modeling] | Collections, globals, fields, relations, media           |
-| [Working with content][reading]      | Reading, writing, the HTTP API, localization, hooks      |
-| [Building your site][pages-and-seo]  | Pages and SEO, components, menus, live preview           |
-| [Frameworks][frameworks]             | Astro, Nuxt, TanStack Start, standalone, others          |
-| [Deployment][deployment]             | Node, Vercel, Cloudflare                                 |
-| [Databases and storage][databases]   | Databases, media storage, image providers                |
-| [CLI][cli]                           | `create-tenoncms` and the `tenon` command                |
+| Section                              | What it covers                                                 |
+| ------------------------------------ | -------------------------------------------------------------- |
+| [Getting started][getting-started]   | Quick start, existing sites, configuration, how it works       |
+| [Content modeling][content-modeling] | Collections, globals, fields, relations, media                 |
+| [Working with content][reading]      | Reading, writing, the HTTP API, localization, hooks, AI agents |
+| [Building your site][pages-and-seo]  | Pages and SEO, components, menus, live preview                 |
+| [Frameworks][frameworks]             | Astro, Nuxt, TanStack Start, standalone, others                |
+| [Deployment][deployment]             | Node, Vercel, Cloudflare                                       |
+| [Databases and storage][databases]   | Databases, media storage, image providers                      |
+| [CLI][cli]                           | `create-tenoncms` and the `tenon` command                      |
 
 ## Roadmap
 
@@ -211,13 +212,14 @@ For more, read [Configuration][configuration] and [How Tenon works][how-it-works
 - [x] Postgres and PGlite, Vercel, Cloudflare (Durable Objects) for Astro, Nuxt, TanStack Start and standalone
 - [x] Backup and restore, seeding, `create-tenoncms`, the `tenon` CLI
 - [x] The docs site
+- [x] MCP tools for coding agents
+- [x] The admin on phones
+- [x] MCP and AI Skills for editors, with ChatGPT and Claude.ai in the browser
+- [x] AI integration for docs (/llms.txt and context7 mcp integration)
 
 **Next**
 
 - [ ] SvelteKit, Solidjs 2
-- [ ] The admin on phones
-- [ ] MCP and AI integration for docs
-- [ ] MCP and AI Skills for editors / coding agents
 
 **Planned**
 
@@ -305,6 +307,7 @@ Created by [Dominik Tampe](https://dtampe.com?ref=Tenon)
 [media]: https://tenoncms.com/docs/core/content-modeling/media
 [reading]: https://tenoncms.com/docs/core/working-with-content/reading
 [http-api]: https://tenoncms.com/docs/core/working-with-content/http-api-and-client
+[ai-agents]: https://tenoncms.com/docs/core/working-with-content/ai-agents
 [localization]: https://tenoncms.com/docs/core/working-with-content/localization
 [pages-and-seo]: https://tenoncms.com/docs/core/building-your-site/pages-and-seo
 [live-preview]: https://tenoncms.com/docs/core/building-your-site/live-preview

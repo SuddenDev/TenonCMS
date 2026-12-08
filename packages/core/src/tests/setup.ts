@@ -29,7 +29,10 @@ const migratedPglite = () =>
   (template ??= (async () => {
     const client = new PGlite();
     const db = createDb({ dialect: pgliteDialect(client) });
-    await migrate(db, authOptions(db, base.secret, {} as AuthOptions, { adminPath: "/admin" }));
+    await migrate(
+      db,
+      authOptions(db, base.secret, {} as AuthOptions, { adminPath: "/admin", mcp: true }),
+    );
     return client;
   })());
 
@@ -245,6 +248,7 @@ export async function status(promise: Promise<unknown>) {
 export const relational = (
   database: DatabaseOptions = testDatabase(),
   populate: PopulateOptions = {},
+  extra: object = {},
 ) =>
   defineCms({
     collections: {
@@ -301,6 +305,7 @@ export const relational = (
     database,
     secret: "x".repeat(32),
     auth: base.auth,
+    ...extra,
   });
 
 // Seeds one graph through the local API and returns the ids.

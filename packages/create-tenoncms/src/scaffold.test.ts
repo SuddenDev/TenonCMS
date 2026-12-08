@@ -59,6 +59,67 @@ describe("scaffold", () => {
     expect(readme).not.toContain("@tenon-");
   });
 
+  it("writes an .mcp.json with the framework's dev URL", async () => {
+    const dir = project();
+    await scaffold(templates, dir, {
+      name: "a",
+      framework: "astro",
+      template: "minimal",
+      target: "node",
+      database: "libsql",
+      storage: "local",
+    });
+    expect(JSON.parse(read(dir, ".mcp.json"))).toEqual({
+      mcpServers: {
+        tenon: { command: "npx", args: ["tenon", "mcp", "--url", "http://localhost:4321"] },
+      },
+    });
+  });
+
+  it("turns the agent tools on, and leaves them out with mcp: false", async () => {
+    const choices = {
+      name: "a",
+      framework: "astro",
+      template: "minimal",
+      target: "node",
+      database: "libsql",
+      storage: "local",
+    };
+    const on = project();
+    await scaffold(templates, on, choices);
+    expect(read(on, "tenon.config.ts")).toContain("mcp: true,");
+    expect(read(on, "README.md")).toContain("`npx tenon login http://localhost:4321`");
+
+    const off = project();
+    await scaffold(templates, off, { ...choices, mcp: false });
+    expect(read(off, "tenon.config.ts")).not.toContain("mcp:");
+    expect(existsSync(join(off, ".mcp.json"))).toBe(false);
+    expect(read(off, "README.md")).not.toContain("tenon login");
+  });
+
+  it("points .mcp.json at the dev server of each framework and target", async () => {
+    const index = await readIndex(templates);
+    const urls: Record<string, string> = {};
+    for (const [framework, { targets }] of Object.entries(index.frameworks))
+      for (const target of targets) {
+        const dir = project();
+        await scaffold(templates, dir, {
+          name: "a",
+          framework,
+          template: "minimal",
+          target,
+          database: index.targets[target]!.databases[0]!,
+          storage: index.targets[target]!.storages[0]!,
+        });
+        const url = JSON.parse(read(dir, ".mcp.json")).mcpServers.tenon.args[3];
+        expect(url, `${framework}/${target}`).toMatch(/^http:\/\/localhost:\d+$/);
+        urls[`${framework}/${target}`] = url;
+      }
+    expect(urls["astro/node"]).toBe("http://localhost:4321");
+    expect(urls["tanstack/node"]).toBe("http://localhost:3000");
+    expect(urls["tanstack/cloudflare"]).toBe("http://localhost:5173");
+  });
+
   it("gives every starter a README with the setup marker", async () => {
     const index = await readIndex(templates);
     for (const [template, { frameworks }] of Object.entries(index.templates))

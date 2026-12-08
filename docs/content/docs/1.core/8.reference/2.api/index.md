@@ -29,6 +29,8 @@ const same = await client.find("posts", { limit: 3 });
 curl "https://example.com/_tenon/collections/posts?limit=3"
 ```
 
+An AI agent reaches the same operations through the [MCP tools](/docs/core/reference/api/mcp-tools), as a signed-in user.
+
 ## How they differ
 
 - The imported `cms` skips the access rules. The client and the routes always apply them, for the user of the session or the API key.

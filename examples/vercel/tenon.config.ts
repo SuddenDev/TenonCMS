@@ -23,6 +23,7 @@ attachDatabasePool(database.pool);
 export default defineCms({
   database,
   secret: TENON_SECRET,
+  mcp: true,
   site: { url: TENON_SITE_URL },
   // The post pages are prerendered. Without a deploy hook there is no Deploy button.
   plugins: DEPLOY_HOOK_URL ? [deploy(DEPLOY_HOOK_URL)] : [],

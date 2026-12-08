@@ -331,6 +331,30 @@ export function createClient<C extends { schema: Schema } = RegisteredCms>({
       },
     },
 
+    agentTokens: {
+      list: (options: { all?: boolean } = {}) =>
+        request("GET", "/agent-tokens", undefined, options.all ? { all: "true" } : undefined),
+      create: (data: unknown) => request("POST", "/agent-tokens", data),
+      revoke: async (id: string) => {
+        await request("DELETE", `/agent-tokens/${enc(id)}`);
+      },
+    },
+
+    connectedAgents: {
+      list: (options: { all?: boolean } = {}) =>
+        request("GET", "/connected-agents", undefined, options.all ? { all: "true" } : undefined),
+      revoke: async (id: string) => {
+        await request("DELETE", `/connected-agents/${enc(id)}`);
+      },
+    },
+
+    oauth: {
+      client: (clientId: string) =>
+        request("GET", "/auth/oauth2/public-client", undefined, { client_id: clientId }),
+      answer: (accept: boolean, query: string) =>
+        request("POST", "/auth/oauth2/consent", { accept, oauth_query: query }),
+    },
+
     jobs: {
       list: (filter: JobFilter = {}) => request("GET", "/jobs", undefined, filter),
       cron: () => request("GET", "/jobs/cron"),

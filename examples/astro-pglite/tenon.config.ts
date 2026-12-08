@@ -6,6 +6,7 @@ import { pglite } from "tenoncms/pglite";
 export default defineCms({
   database: pglite(new PGlite(DATABASE_DIR)),
   secret: TENON_SECRET,
+  mcp: true,
   site: { url: TENON_SITE_URL },
   collections: {
     authors: { fields: { name: { type: "text", required: true } } },

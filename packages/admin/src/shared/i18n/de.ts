@@ -232,6 +232,21 @@ export default {
       denied: "Abgelehnt. Die CLI bleibt abgemeldet.",
       invalid: "Dieser Code ist nicht mehr gültig. Führe tenon login erneut aus.",
     },
+    consent: {
+      title: "Agenten verbinden",
+      description: "{name} möchte als {email} handeln.",
+      access: "Er kann alles lesen und ändern, was du kannst, mit deiner Rolle ({role}).",
+      client: "Agent",
+      redirect: "Kehrt zurück zu",
+      local: "Dieser Agent läuft auf diesem Computer. Erlaube ihn nur, wenn du ihn gestartet hast.",
+      approve: "Erlauben",
+      deny: "Ablehnen",
+      approved: "Erlaubt. Zurück zum Agenten.",
+      denied: "Abgelehnt. Der Agent bleibt getrennt.",
+      invalid: "Diese Anfrage ist nicht mehr gültig. Starte die Verbindung im Agenten erneut.",
+      forbidden:
+        "Deine Rolle ({role}) kann auf dieser Website keine KI-Agenten nutzen. Frag einen Admin.",
+    },
     invite: {
       title: "Einladung annehmen",
       description: "Du wurdest als {role} eingeladen. Wähle deinen Namen und ein Passwort.",
@@ -426,6 +441,39 @@ export default {
         "Du hast dich mit einem Wiederherstellungslink angemeldet. Füge einen Passkey hinzu, damit du dich beim nächsten Mal anmelden kannst.",
       password:
         "Du hast dich mit einem Wiederherstellungslink angemeldet. Lege ein neues Passwort fest, damit du dich beim nächsten Mal anmelden kannst.",
+    },
+    agents: {
+      tab: "Agenten",
+      title: "Agenten-Tokens",
+      description:
+        "Mit einem Token handelt ein KI-Agent in deinem Namen. Es erreicht die Agenten-Werkzeuge und sonst nichts.",
+      empty: "Noch keine Tokens.",
+      name: "Name des Tokens",
+      expiry: "Laufzeit",
+      days: "{n} Tage",
+      create: "Token erstellen",
+      revoke: "{name} widerrufen",
+      revokeConfirm:
+        "Möchtest du das Token `{name}` wirklich widerrufen? Der Agent, der es nutzt, funktioniert sofort nicht mehr.",
+      expiresOn: "Läuft ab am {date}",
+      expired: "Abgelaufen am {date}",
+      lastUsed: "Zuletzt genutzt am {date}",
+      neverUsed: "Nie genutzt",
+      allUsers: "Tokens aller Benutzer",
+      noUser: "Benutzer entfernt",
+      secretTitle: "Token {name}",
+      secretText: "Kopiere das Token jetzt. Es wird nicht noch einmal angezeigt.",
+    },
+    connectedAgents: {
+      title: "Verbundene Agenten",
+      description:
+        "KI-Agenten, die du im Browser erlaubt hast. Jeder handelt in deinem Namen und erreicht die Agenten-Werkzeuge und sonst nichts.",
+      empty: "Keine Agenten verbunden.",
+      revoke: "{name} trennen",
+      revokeConfirm:
+        "Möchtest du `{name}` wirklich trennen? Der Agent muss erneut fragen. Er kann noch bis zu eine Stunde handeln.",
+      connectedOn: "Verbunden am {date}",
+      allUsers: "Agenten aller Benutzer",
     },
   },
   timezone: {

@@ -1,5 +1,8 @@
 // No runtime imports: the client and the admin import this file.
 
+/** The configuration of API keys in better-auth's `apiKey()`. Rows from before `configId` count as it. */
+export const API_KEY_CONFIG = "default";
+
 /**
  * An operation a key MAY be granted. A global takes `read` and `update`, `schema` only `read`. `backup` takes `read`
  * (export) and `update` (import, which replaces content, users included).
