@@ -136,9 +136,14 @@ describe("the bridge against a site", () => {
     const { list, call } = bridge(siteRemote(origin, env.fetch), uploader(origin, env.fetch, dir));
 
     const names = (await list()).tools.map((tool) => tool.name);
-    expect(names).toHaveLength(15);
+    expect(names).toHaveLength(16);
     expect(names).toEqual(
-      expect.arrayContaining(["upload_media", "create_upload", "complete_upload"]),
+      expect.arrayContaining([
+        "upload_media",
+        "create_upload",
+        "complete_upload",
+        "upload_from_url",
+      ]),
     );
 
     const upload = await call("upload_media", { path: "hero.png", alt: "A hero" });

@@ -22,8 +22,13 @@ export type McpTool<I extends z.ZodObject = z.ZodObject> = {
   name: string;
   description: string;
   input: I;
-  /** `readOnlyHint: true` for a read. A write is destructive unless `destructiveHint` is `false`. */
-  annotations: { readOnlyHint?: boolean; destructiveHint?: boolean };
+  /**
+   * `readOnlyHint: true` for a read. A write is destructive unless `destructiveHint` is `false`. `openWorldHint: true`
+   * for a tool that reaches other sites.
+   */
+  annotations: { readOnlyHint?: boolean; destructiveHint?: boolean; openWorldHint?: boolean };
+  /** The tool's `_meta`, for a field one client reads. */
+  meta?: Record<string, unknown>;
   /** @throws The errors of the local API, which the endpoint turns into a tool error. */
   run: (context: ToolContext, input: z.infer<I>) => Promise<unknown>;
 };

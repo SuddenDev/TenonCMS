@@ -23,7 +23,12 @@ export function contentServer(
   for (const tool of tools)
     server.registerTool(
       tool.name,
-      { description: tool.description, inputSchema: tool.input, annotations: tool.annotations },
+      {
+        description: tool.description,
+        inputSchema: tool.input,
+        annotations: tool.annotations,
+        _meta: tool.meta,
+      },
       async (input) => {
         try {
           return text(await tool.run(context, input));

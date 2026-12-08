@@ -28,8 +28,8 @@ export async function putPart(
   return result;
 }
 
-// Passes chunks through and counts their bytes. Fails the stream once more than `max` bytes pass.
-function countBytes(max: number) {
+/** Passes chunks through and counts their bytes. Fails the stream once more than `max` bytes pass. */
+export function countBytes(max: number) {
   let count = 0;
   const stream = new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, controller) {

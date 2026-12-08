@@ -1,5 +1,5 @@
 import { readFile, realpath, stat } from "node:fs/promises";
-import { basename, extname, resolve, sep } from "node:path";
+import { basename, resolve, sep } from "node:path";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import {
   ProtocolError,
@@ -12,6 +12,7 @@ import { z } from "zod";
 import { MCP_PATH } from "../../client/constants.ts";
 import { createClient } from "../../client/index.ts";
 import { MCP_INSTRUCTIONS } from "../../mcp/instructions.ts";
+import { typeOfFilename } from "../../media/library/names.ts";
 import { type Credential, readCredential } from "../credentials.ts";
 import { originFetch, type TargetFlags } from "../target.ts";
 
@@ -203,21 +204,6 @@ export function failureMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-// ponytail: the common web types. An agent passes mimeType for any other file.
-const TYPES: Record<string, string> = {
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".png": "image/png",
-  ".webp": "image/webp",
-  ".avif": "image/avif",
-  ".gif": "image/gif",
-  ".svg": "image/svg+xml",
-  ".pdf": "application/pdf",
-  ".mp4": "video/mp4",
-  ".webm": "video/webm",
-  ".mp3": "audio/mpeg",
-};
-
 const uploadInput = z.object({
   path: z.string(),
   alt: z.string().optional(),
@@ -258,7 +244,7 @@ export function uploader(origin: string, fetchFn: typeof fetch, cwd = process.cw
   return async (input: unknown) => {
     const { path, alt, folder, mimeType } = uploadInput.parse(input);
     const file = await resolveUpload(cwd, path);
-    const type = mimeType ?? TYPES[extname(file).toLowerCase()];
+    const type = mimeType ?? typeOfFilename(file);
     if (!type) throw new BridgeError(`Unknown file type of ${path}. Pass mimeType.`);
 
     const blob = new File([await readFile(file)], basename(file), { type });

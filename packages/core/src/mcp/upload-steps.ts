@@ -2,10 +2,14 @@ import { HTTPException } from "hono/http-exception";
 import type { Core, Scope } from "../cms/runtime/types.ts";
 import { complete } from "../media/operations/uploads/complete.operation.ts";
 import { createSigned } from "../media/operations/uploads/create-signed.operation.ts";
+import { upload } from "../media/operations/uploads/upload.operation.ts";
 import { findUpload } from "../media/operations/uploads/upload-row.ts";
+import { typeOfFilename } from "../media/library/names.ts";
+import { mediaOf } from "../media/runtime/create-media-core.ts";
 import type { UploadInfo } from "../schema/index.ts";
+import { withRemoteFile } from "./remote-file.ts";
 
-/** The two upload steps a tool calls. The agent's shell sends the bytes between them. */
+/** The upload steps a tool calls. The agent's shell sends the bytes between `create` and `complete`. */
 export type UploadSteps = {
   /** Starts an upload and returns one URL per part. An agent sends the bytes there without a credential. */
   create(input: Partial<UploadInfo>): ReturnType<typeof createSigned>;
@@ -14,6 +18,17 @@ export type UploadSteps = {
    * @throws {HTTPException} 404 for an unknown, finished, expired or foreign upload.
    */
   complete(id: string, parts: unknown): ReturnType<typeof complete>;
+  /**
+   * Fetches a file under the rules of `withRemoteFile()` and stores it, for an agent that cannot send bytes.
+   * The type is `mimeType`, else the one the URL answers with, else the one of the filename.
+   * @throws {HTTPException} 400 when the fetch is refused or fails, or no type is known.
+   */
+  fromUrl(input: {
+    url: string;
+    filename?: string;
+    mimeType?: string;
+    folder?: string;
+  }): ReturnType<typeof upload>;
 };
 
 /**
@@ -32,5 +47,20 @@ export function uploadSteps(core: Core, scope: Scope, origin: string): UploadSte
         });
       return complete(core, scope, row, parts);
     },
+    fromUrl: ({ url, filename, mimeType, folder }) =>
+      withRemoteFile(url, mediaOf(core).maxSize, (file) => {
+        const name = filename || file.filename || "file";
+        const type = mimeType ?? file.mimeType ?? typeOfFilename(name);
+        if (!type)
+          throw new HTTPException(400, {
+            message: `The type of "${name}" is unknown. Pass mimeType.`,
+          });
+        return upload(core, scope, file.data, {
+          filename: name,
+          mimeType: type,
+          folder,
+          size: file.size,
+        });
+      }),
   };
 }

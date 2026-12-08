@@ -1,3 +1,4 @@
+import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { defineTool, type McpTool } from "./types.ts";
 
@@ -38,5 +39,46 @@ export const completeUploadTool = defineTool({
   },
 });
 
+// The object ChatGPT passes for a field in `openai/fileParams`. It checks that the schema names these four
+// properties and requires the first two.
+const chatFile = z.object({
+  download_url: z.string(),
+  file_id: z.string(),
+  mime_type: z.string().optional(),
+  file_name: z.string().optional(),
+});
+
+export const uploadFromUrlTool = defineTool({
+  name: "upload_from_url",
+  description:
+    "Stores a file that this site fetches itself and returns the media document. Put its id into an image or file field. Pass file for a file the user attached in the chat, or url for a file on the web. Use it first for a file of the chat, and whenever your shell cannot reach this site.",
+  input: z.object({
+    url: z.string().optional().describe("A public https URL of the file."),
+    file: chatFile.optional().describe("A file of the chat, where the client passes one."),
+    filename: z.string().optional().describe("The name to store, like hero.jpg."),
+    mimeType: z.string().optional().describe("The file's type, when the URL does not tell."),
+    alt: z.string().optional().describe("The alt text of an image."),
+    folder: z.string().optional().describe("The folder in the media library."),
+  }),
+  annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+  meta: { "openai/fileParams": ["file"] },
+  run: async ({ cms, uploads }, { url, file, filename, mimeType, alt, folder }) => {
+    if (!url === !file)
+      throw new HTTPException(400, { message: "Pass exactly one of url or file." });
+
+    const media = await uploads!.fromUrl({
+      url: url ?? file!.download_url,
+      filename: filename ?? file?.file_name,
+      mimeType: mimeType ?? file?.mime_type,
+      folder,
+    });
+    return alt ? cms.media!.update(media.id, { alt }) : media;
+  },
+});
+
 /** The upload tools. `/mcp` lists them only with a media library, which sets `ToolContext.uploads`. */
-export const uploadTools: readonly McpTool[] = [createUploadTool, completeUploadTool];
+export const uploadTools: readonly McpTool[] = [
+  createUploadTool,
+  completeUploadTool,
+  uploadFromUrlTool,
+];

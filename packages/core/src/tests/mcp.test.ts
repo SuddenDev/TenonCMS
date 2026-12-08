@@ -1,8 +1,8 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineCms, type MediaOptions } from "../index.ts";
 import { local } from "../media/storage/local/index.ts";
-import { png } from "./fixtures.ts";
+import { png, png300 } from "./fixtures.ts";
 import {
   admin,
   base,
@@ -16,6 +16,25 @@ import {
   withAdmin,
   withMedia,
 } from "./setup.ts";
+
+// The host `files.example` answers from the test. Every other URL goes to the real `publicFetch()`, which refuses it
+// before the network.
+const remote = vi.hoisted(() => ({
+  answer: (_url: URL): Response | Promise<Response> => new Response(null, { status: 404 }),
+  asked: [] as string[],
+}));
+vi.mock("../auth/public-fetch.ts", async (original) => {
+  const { publicFetch } = await original<typeof import("../auth/public-fetch.ts")>();
+  return {
+    publicFetch(input: string | URL, init?: RequestInit) {
+      const url = new URL(input);
+      if (url.protocol !== "https:" || url.hostname !== "files.example" || url.username)
+        return publicFetch(input, init);
+      remote.asked.push(url.href);
+      return remote.answer(url);
+    },
+  };
+});
 
 const MCP = `${origin}/_tenon/mcp`;
 const editor = { name: "Ed", email: "ed@example.com", password: "password123", role: "editor" };
@@ -514,7 +533,7 @@ describe("the global write tools", () => {
     expect(isError).toBe(true);
   });
 
-  it("lists the twelve content tools and the two upload tools", async () => {
+  it("lists the twelve content tools and the three upload tools", async () => {
     const { fetch } = await withAdmin(defineCms(base));
     const { tools } = await (await connect(fetch)).listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
@@ -532,6 +551,7 @@ describe("the global write tools", () => {
       "unpublish_document",
       "unpublish_global",
       "update_document",
+      "upload_from_url",
     ]);
   });
 });
@@ -881,5 +901,231 @@ describe("uploads", () => {
     const foreign = await call(await connect(ed.fetch), "complete_upload", { id: plan.data.id });
     expect(foreign.isError).toBe(true);
     expect(await env.cms.find("media")).toHaveLength(0);
+  });
+});
+
+describe("upload_from_url", () => {
+  afterEach(() => {
+    remote.answer = () => new Response(null, { status: 404 });
+    remote.asked = [];
+  });
+
+  async function mediaSite(media: Partial<MediaOptions> = {}) {
+    const env = withMedia(media);
+    await env.client.signUp(admin);
+    return { ...env, mcp: await connect(env.fetch) };
+  }
+
+  const file = (body: Uint8Array, headers: Record<string, string> = {}) =>
+    new Response(body as BodyInit, {
+      headers: { "content-type": "image/png", "content-length": String(body.length), ...headers },
+    });
+  const redirect = (location: string) => new Response(null, { status: 302, headers: { location } });
+
+  it("stores the file of a URL and returns the media document", async () => {
+    const { cms, mcp } = await mediaSite();
+    remote.answer = () => file(png300);
+
+    const { isError, data } = await call(mcp, "upload_from_url", {
+      url: "https://files.example/img/hero.png?size=large",
+      alt: "A hero",
+      folder: "heroes",
+    });
+    expect(isError).toBe(false);
+    expect(data).toMatchObject({
+      filename: "hero.png",
+      mimeType: "image/png",
+      size: png300.length,
+      alt: "A hero",
+      folder: "heroes",
+    });
+    expect(await cms.find("media")).toMatchObject([{ id: data.id, alt: "A hero" }]);
+  });
+
+  it("stores a file that comes without a length", async () => {
+    const { mcp } = await mediaSite();
+    remote.answer = () =>
+      new Response(new Blob([png300 as BlobPart]).stream(), {
+        headers: { "content-type": "image/png" },
+      });
+
+    const { data } = await call(mcp, "upload_from_url", { url: "https://files.example/a.png" });
+    expect(data).toMatchObject({ filename: "a.png", size: png300.length });
+  });
+
+  it("stores the file of a chat, with the name and type ChatGPT sends", async () => {
+    const { mcp } = await mediaSite();
+    remote.answer = () => file(png, { "content-type": "application/octet-stream" });
+
+    const { isError, data } = await call(mcp, "upload_from_url", {
+      file: {
+        download_url: "https://files.example/download?id=file_1",
+        file_id: "file_1",
+        mime_type: "image/png",
+        file_name: "pizza.png",
+      },
+    });
+    expect(isError).toBe(false);
+    expect(data).toMatchObject({ filename: "pizza.png", mimeType: "image/png" });
+  });
+
+  it("takes the type from mimeType, else from the answer, else from the filename", async () => {
+    const { mcp } = await mediaSite();
+    const upload = async (headers: Record<string, string>, input: Record<string, unknown>) => {
+      remote.answer = () => file(png, headers);
+      const { data } = await call(mcp, "upload_from_url", {
+        url: "https://files.example/a.png",
+        ...input,
+      });
+      return data.mimeType;
+    };
+
+    expect(await upload({ "content-type": "image/gif" }, { mimeType: "image/png" })).toBe(
+      "image/png",
+    );
+    expect(await upload({ "content-type": "image/png; charset=binary" }, {})).toBe("image/png");
+    expect(await upload({ "content-type": "application/octet-stream" }, {})).toBe("image/png");
+
+    remote.answer = () => file(png, { "content-type": "application/octet-stream" });
+    const unknown = await call(mcp, "upload_from_url", { url: "https://files.example/download" });
+    expect(unknown.isError).toBe(true);
+    expect(unknown.data.message).toContain("mimeType");
+  });
+
+  it("refuses a URL the server must not fetch, both inputs at once and neither", async () => {
+    const { cms, mcp } = await mediaSite();
+    const refused = async (input: Record<string, unknown>) => {
+      const { isError, data } = await call(mcp, "upload_from_url", input);
+      expect(isError).toBe(true);
+      return data.message as string;
+    };
+
+    expect(await refused({ url: "http://files.example/a.png" })).toContain("https");
+    expect(await refused({ url: "https://user:pass@files.example/a.png" })).toContain(
+      "credentials",
+    );
+    expect(await refused({ url: "https://127.0.0.1/a.png" })).toContain("public");
+    expect(await refused({ url: "https://10.0.0.8/a.png" })).toContain("public");
+    expect(await refused({ url: "not a url" })).toBeTruthy();
+    expect(await refused({})).toContain("url or file");
+    const both = {
+      url: "https://files.example/a.png",
+      file: { download_url: "https://files.example/b.png", file_id: "f" },
+    };
+    expect(await refused(both)).toContain("url or file");
+    expect(remote.asked).toEqual([]);
+    expect(await cms.find("media")).toHaveLength(0);
+  });
+
+  it("follows three redirects, and refuses a fourth and one to http", async () => {
+    const { cms, mcp } = await mediaSite();
+    const hops = (count: number) => (url: URL) => {
+      const n = Number(url.searchParams.get("n") ?? 0);
+      return n < count ? redirect(`/a.png?n=${n + 1}`) : file(png);
+    };
+
+    remote.answer = hops(3);
+    const three = await call(mcp, "upload_from_url", { url: "https://files.example/a.png" });
+    expect(three.isError).toBe(false);
+
+    remote.answer = hops(4);
+    const four = await call(mcp, "upload_from_url", { url: "https://files.example/a.png" });
+    expect(four.isError).toBe(true);
+    expect(four.data.message).toContain("redirect");
+
+    remote.answer = () => redirect("http://files.example/a.png");
+    const plain = await call(mcp, "upload_from_url", { url: "https://files.example/a.png" });
+    expect(plain.isError).toBe(true);
+    expect(plain.data.message).toContain("https");
+
+    remote.answer = () => redirect("https://169.254.169.254/latest/meta-data");
+    const inner = await call(mcp, "upload_from_url", { url: "https://files.example/a.png" });
+    expect(inner.isError).toBe(true);
+    expect(inner.data.message).toContain("public");
+    expect(await cms.find("media")).toHaveLength(1);
+  });
+
+  it("stops at the size limit and stores nothing, also when the length lies", async () => {
+    const { cms, mcp } = await mediaSite({ maxSize: 200 });
+    const url = "https://files.example/a.png";
+
+    remote.answer = () => file(png300);
+    expect((await call(mcp, "upload_from_url", { url })).isError).toBe(true);
+
+    remote.answer = () => file(png300, { "content-length": "100" });
+    expect((await call(mcp, "upload_from_url", { url })).isError).toBe(true);
+
+    remote.answer = () =>
+      new Response(new Blob([png300 as BlobPart]).stream(), {
+        headers: { "content-type": "image/png" },
+      });
+    expect((await call(mcp, "upload_from_url", { url })).isError).toBe(true);
+
+    expect(await cms.find("media")).toHaveLength(0);
+    expect(
+      await call(mcp, "create_upload", { filename: "a.png", mimeType: "image/png", size: 100 }),
+    ).toMatchObject({ isError: false });
+  });
+
+  it("answers a failed fetch with the status and never with the body", async () => {
+    const { mcp } = await mediaSite();
+    remote.answer = () => new Response("an internal page", { status: 404 });
+
+    const { isError, data } = await call(mcp, "upload_from_url", {
+      url: "https://files.example/a.png",
+    });
+    expect(isError).toBe(true);
+    expect(data.message).toContain("404");
+    expect(JSON.stringify(data)).not.toContain("internal");
+  });
+
+  it("refuses a type the library does not take and a user without the right to upload", async () => {
+    const env = withMedia({ accept: ["image/*"], access: { create: ["admin"] } });
+    await env.client.signUp(admin);
+    await postJson(env.fetch, "/auth/admin/create-user", editor);
+    const ed = setup(env.cms);
+    await ed.client.signIn(editor);
+    remote.answer = () => file(png);
+
+    const foreign = await call(await connect(ed.fetch), "upload_from_url", {
+      url: "https://files.example/a.png",
+    });
+    expect(foreign.isError).toBe(true);
+
+    remote.answer = () => file(png, { "content-type": "application/pdf" });
+    const pdf = await call(await connect(env.fetch), "upload_from_url", {
+      url: "https://files.example/a.pdf",
+    });
+    expect(pdf.isError).toBe(true);
+    expect(pdf.data.errors).toBeTruthy();
+    expect(await env.cms.find("media")).toHaveLength(0);
+  });
+
+  it("is listed with a media library only, as an additive write that reaches the web", async () => {
+    const off = await withAdmin(defineCms({ ...base, media: false }));
+    const without = await (await connect(off.fetch)).listTools();
+    expect(without.tools.map((tool) => tool.name)).not.toContain("upload_from_url");
+
+    const { mcp } = await mediaSite();
+    expect(mcp.getInstructions()).toContain("upload_from_url");
+    const tool = (await mcp.listTools()).tools.find(({ name }) => name === "upload_from_url")!;
+    expect(tool.annotations).toMatchObject({
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: true,
+    });
+    // ChatGPT fills a field listed here with a file of the chat, and checks the four properties.
+    expect(tool._meta).toMatchObject({ "openai/fileParams": ["file"] });
+    const schema = tool.inputSchema.properties!.file as {
+      properties: object;
+      required: string[];
+    };
+    expect(Object.keys(schema.properties).sort()).toEqual([
+      "download_url",
+      "file_id",
+      "file_name",
+      "mime_type",
+    ]);
+    expect([...schema.required].sort()).toEqual(["download_url", "file_id"]);
   });
 });
