@@ -11,6 +11,7 @@ const reserved = [
   "auth",
   "auth-status",
   "collections",
+  "connected-agents",
   "globals",
   "invites",
   "jobs",

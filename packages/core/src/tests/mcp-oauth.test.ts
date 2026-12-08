@@ -412,3 +412,108 @@ describe("a full backup", () => {
     expect((await listTools(b.cms, (await grant(b)).access_token)).status).toBe(200);
   });
 });
+
+describe("connected agents", () => {
+  it("lists the agents a user approved, with the client's name and host", async () => {
+    const env = await withAdmin(defineCms(base));
+    expect(await env.client.connectedAgents.list()).toEqual([]);
+    await grant(env);
+
+    const [agent] = await env.client.connectedAgents.list();
+    expect(agent).toMatchObject({
+      name: CLIENT_NAME,
+      host: "agent.example",
+      user: { id: env.me.id, email: admin.email },
+    });
+    expect(new Date(agent!.connectedAt).getTime()).toBeGreaterThan(Date.now() - 60_000);
+    expect(JSON.stringify(agent)).not.toMatch(/token|secret/i);
+  });
+
+  it("lists a user's own agents, and every agent for an admin", async () => {
+    const { client, editor } = await withEditor();
+    await grant(editor);
+
+    expect(await client.connectedAgents.list()).toEqual([]);
+    expect(await editor.client.connectedAgents.list()).toHaveLength(1);
+    const all = await client.connectedAgents.list({ all: true });
+    expect(all.map((agent) => agent.user?.email)).toEqual([ed.email]);
+    await expect(editor.client.connectedAgents.list({ all: true })).rejects.toMatchObject({
+      status: 403,
+    });
+  });
+
+  it("lets a user disconnect their own agent and an admin every agent", async () => {
+    const env = await withEditor();
+    await grant(env);
+    await grant(env.editor);
+    const [mine] = await env.client.connectedAgents.list();
+    const [eds] = await env.editor.client.connectedAgents.list();
+
+    await expect(env.editor.client.connectedAgents.revoke(mine!.id)).rejects.toMatchObject({
+      status: 404,
+    });
+    await expect(env.client.connectedAgents.revoke("missing")).rejects.toMatchObject({
+      status: 404,
+    });
+    await env.client.connectedAgents.revoke(eds!.id);
+    expect(await env.editor.client.connectedAgents.list()).toEqual([]);
+    expect(await env.client.connectedAgents.list()).toHaveLength(1);
+  });
+
+  it("ends the refresh of a disconnected agent, which has to ask again", async () => {
+    const env = await withEditor();
+    const tokens = await grant(env);
+    const others = await grant(env.editor);
+    const [agent] = await env.client.connectedAgents.list();
+    await env.client.connectedAgents.revoke(agent!.id);
+
+    expect((await refresh(env.cms, tokens.refresh_token!)).status).toBe(400);
+    const { page } = await authorize(env.fetch);
+    expect(page.pathname).toBe("/admin/consent");
+    expect((await refresh(env.cms, others.refresh_token!)).status).toBe(200);
+  });
+
+  it("disconnects the agents of a deleted user", async () => {
+    const { cms, client, editor } = await withEditor();
+    const tokens = await grant(editor);
+    await cms.users.remove(ed.email);
+
+    expect(await client.connectedAgents.list({ all: true })).toEqual([]);
+    expect((await refresh(cms, tokens.refresh_token!)).status).toBe(400);
+  });
+
+  it("refuses an API key, an agent token and an OAuth token", async () => {
+    const env = await withAdmin(defineCms(base));
+    const { access_token } = await grant(env);
+    const { key } = await env.client.apiKeys.create({ name: "CI", permissions: {} });
+    const { token } = await env.client.agentTokens.create({ name: "A", expiresIn: 30 * 86_400 });
+    const [agent] = await env.client.connectedAgents.list();
+    const url = `${origin}/_tenon/connected-agents`;
+
+    const credentials: Record<string, string>[] = [
+      { "x-api-key": key },
+      { authorization: `Bearer ${token}` },
+      { authorization: `Bearer ${access_token}` },
+    ];
+    for (const headers of credentials) {
+      expect((await env.cms.fetch(new Request(url, { headers }))).status).toBe(403);
+      const remove = new Request(`${url}/${agent!.id}`, { method: "DELETE", headers });
+      expect((await env.cms.fetch(remove)).status).toBe(403);
+    }
+    expect((await env.cms.fetch(new Request(url))).status).toBe(401);
+    expect(await env.client.connectedAgents.list()).toHaveLength(1);
+  });
+
+  it("has no agent routes with mcp: false", async () => {
+    const { client } = await withAdmin(defineCms({ ...base, mcp: false }));
+    await expect(client.connectedAgents.list()).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("lists nothing on a site without OAuth", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("BETTER_AUTH_URL", undefined);
+    const { client } = await withAdmin(defineCms(base));
+    expect(await client.connectedAgents.list()).toEqual([]);
+    await expect(client.connectedAgents.revoke("x")).rejects.toMatchObject({ status: 404 });
+  });
+});

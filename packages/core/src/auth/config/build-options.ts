@@ -4,6 +4,7 @@ import { bearer } from "better-auth/plugins/bearer";
 import { deviceAuthorization } from "better-auth/plugins/device-authorization";
 import { isPostgres } from "../../db/create-db.ts";
 import { deleteAgentTokensOf } from "../../db/queries/agent-tokens/delete-agent-tokens-of.query.ts";
+import { deleteConnectedAgents } from "../../db/queries/connected-agents/delete-connected-agents.query.ts";
 import type { Db } from "../../db/types.ts";
 import { API_BASE } from "../../client/index.ts";
 import { DEVICE_CLIENT_ID } from "../../client/constants.ts";
@@ -150,9 +151,11 @@ export function authOptions<A extends AuthOptions>(
         },
         delete: {
           ...remove,
-          // An agent token acts as its user, so it MUST go with them. The host's hook runs after core's.
+          // An agent acts as its user, so its token or its OAuth consent MUST go with them. Without OAuth the
+          // consent tables MAY be missing. The host's hook runs after core's.
           async after(user: AfterDelete[0], ctx: AfterDelete[1]) {
             await deleteAgentTokensOf(db, user.id);
+            if (oauth) await deleteConnectedAgents(db, user.id);
             await remove?.after?.(user, ctx);
           },
         },

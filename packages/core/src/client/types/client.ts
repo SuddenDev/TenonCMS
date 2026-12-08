@@ -19,6 +19,7 @@ import type {
 import type { Invite, InviteResult } from "../../users/types.ts";
 import type { Role } from "../../users/roles.ts";
 import type { AgentToken, NewAgentToken } from "../../agent-tokens/types.ts";
+import type { ConnectedAgent } from "../../connected-agents/types.ts";
 import type { ApiKey, ApiKeyPermissions, NewApiKey } from "../../api-keys/types.ts";
 import type { Lock } from "../../locks/types.ts";
 import type { CronEntry, Job, JobFilter } from "../../jobs/types.ts";
@@ -753,6 +754,20 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
     /**
      * Deletes a token, so its next request answers `401`. A user revokes their own tokens, an admin every token.
      * `DELETE /_tenon/agent-tokens/:id`
+     */
+    revoke(id: string): Promise<void>;
+  };
+
+  /**
+   * Connected agents: the AI agents a user approved in the browser with OAuth. Each acts as its user on
+   * `/_tenon/mcp`. With a session: an agent cannot manage agents. The routes exist unless `mcp: false`.
+   */
+  connectedAgents: {
+    /** The caller's agents. `all` lists every user's agents, for admins only. `GET /_tenon/connected-agents` */
+    list(options?: { all?: boolean }): Promise<ConnectedAgent[]>;
+    /**
+     * Disconnects an agent: it gets no new token and has to ask again. A token it already holds works for up to an
+     * hour. A user disconnects their own agents, an admin every agent. `DELETE /_tenon/connected-agents/:id`
      */
     revoke(id: string): Promise<void>;
   };

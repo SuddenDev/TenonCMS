@@ -21,6 +21,7 @@ import { sessionHint } from "../auth/middleware/session-hint.middleware.ts";
 import { apiKeyReach, csrfUnlessApiKey } from "../auth/middleware/api-key.middleware.ts";
 import { apiKeysEndpoint } from "../api-keys/endpoints/api-keys.endpoint.ts";
 import { agentTokensEndpoint } from "../agent-tokens/endpoints/agent-tokens.endpoint.ts";
+import { connectedAgentsEndpoint } from "../connected-agents/endpoints/connected-agents.endpoint.ts";
 import { locksEndpoint } from "../locks/endpoints/locks.endpoint.ts";
 import { versionsEndpoint } from "../versions/endpoints/versions.endpoint.ts";
 import { pluginMiddleware } from "../plugins/http/collect-middleware.ts";
@@ -112,6 +113,7 @@ export function createApp(core: Core) {
   if (core.mcp) {
     signedIn.route("/", mcpEndpoint(core, schemaFor));
     signedIn.route("/", agentTokensEndpoint(core));
+    signedIn.route("/", connectedAgentsEndpoint(core));
   }
   if (admin) {
     signedIn.route("/", loadEndpoint(core));
@@ -143,6 +145,8 @@ export function createApp(core: Core) {
   api.use("/api-keys/*", noStore);
   api.use("/agent-tokens", noStore);
   api.use("/agent-tokens/*", noStore);
+  api.use("/connected-agents", noStore);
+  api.use("/connected-agents/*", noStore);
   api.route("/", providerEndpoint(core));
   api.route("/", open);
 

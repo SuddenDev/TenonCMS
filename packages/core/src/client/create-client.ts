@@ -340,6 +340,14 @@ export function createClient<C extends { schema: Schema } = RegisteredCms>({
       },
     },
 
+    connectedAgents: {
+      list: (options: { all?: boolean } = {}) =>
+        request("GET", "/connected-agents", undefined, options.all ? { all: "true" } : undefined),
+      revoke: async (id: string) => {
+        await request("DELETE", `/connected-agents/${enc(id)}`);
+      },
+    },
+
     oauth: {
       client: (clientId: string) =>
         request("GET", "/auth/oauth2/public-client", undefined, { client_id: clientId }),
