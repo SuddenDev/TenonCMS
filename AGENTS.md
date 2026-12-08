@@ -46,6 +46,7 @@ A CMS that runs inside the host app: same repo, same deploy, no second service. 
 3. Write the least code that makes it pass. Fix the root cause in the function all callers share.
 4. Update the module README and the page in `docs/content/docs/` in the same change.
    - Write and review docs pages with the Good Docs MCP (`docs-mcp-server`): read its style guide (`get_style_guide`) and the template that fits the page (`get_template`: `how-to`, `reference`, `concept` or `troubleshooting`), and follow them.
+   - add a badge if or when a document is new in the frontmatter by setting a navigation flag `since`.
    - The site's own conventions win where they differ: no Oxford comma, `Related resources` instead of `See also`, and Docus components (`::steps`, `::tabs{sync="framework"}`, `::code-group{sync="pm"}`) for steps and variants.
 5. Run `pnpm typecheck` and `pnpm test`. Also run `pnpm test:full` for SQL, migrations or database adapters, and the [smoke tests](dev/smoke-tests.md) for adapters and examples, which have no automated tests.
 6. Commit with [conventional commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`). The release notes come from them. Mark a breaking change with `feat!:` or a `BREAKING CHANGE:` footer. Never mention Claude or other AI tools in commits.

@@ -213,13 +213,13 @@ For more, read [Configuration][configuration] and [How Tenon works][how-it-works
 - [x] Backup and restore, seeding, `create-tenoncms`, the `tenon` CLI
 - [x] The docs site
 - [x] MCP tools for coding agents
+- [x] The admin on phones
+- [x] MCP and AI Skills for editors, with ChatGPT and Claude.ai in the browser
 
 **Next**
 
 - [ ] SvelteKit, Solidjs 2
-- [ ] The admin on phones
 - [ ] MCP and AI integration for docs
-- [ ] MCP and AI Skills for editors, with ChatGPT and Claude.ai in the browser
 
 **Planned**
 
