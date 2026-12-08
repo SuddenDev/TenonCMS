@@ -52,6 +52,7 @@ A joined query reads two tables with the same column names, so conditions and `O
 | `queries/users/`               | better-auth's `user` table by name; see below.                                                                             |
 | `queries/api-keys/`            | better-auth's `apikey` table: list with creator, disable, replace the secret, delete. `isApiKey()` keeps agent tokens out. |
 | `queries/agent-tokens/`        | The `agent` rows of the same table: list with user, delete one, delete a user's.                                           |
+| `queries/connected-agents/`    | better-auth's OAuth consents with client and user; delete an agent's or a user's tokens and consents.                      |
 
 `cms_jobs` is the job queue. `claimJob()` takes a job with one `UPDATE … RETURNING`: SQLite serializes writers, Postgres adds `FOR UPDATE SKIP LOCKED` (`isPostgres(db)`). Times are milliseconds, `payload` and `result` are JSON text. `target`, `doc_id` and `locale` name the document of a scheduled publish. `dedupe_key` is the `key` of `queue()` (`queries/jobs/keyed-job.query.ts`); its index is not unique, because a retry MAY wait under the same key as a newer job. The unique index on `(cron, task, run_at)` lets two instances seed one cron slot once (`insertCronSlots()`). See [jobs](../jobs/README.md).
 
@@ -87,6 +88,7 @@ A localized collection or global keeps shared fields in `cms_documents` / `cms_g
 - `cms_documents` and `cms_versions` have a `rowid` identity column, so `ORDER BY … rowid` works in both.
 - better-auth's columns are camelCase. Raw SQL MUST quote them (`k."createdAt"`), or Postgres folds them to lowercase. Its booleans are `boolean`: compare with `true` / `false`, and read them as a number or a boolean.
 - `migrate()` runs both migration sets in one transaction that holds `pg_advisory_xact_lock`. A transaction lock, not a session lock: behind PgBouncer in transaction mode (Neon's pooled URL), a session lock can stay on another server connection. `migrate.live.test.ts` checks four instances on one fresh database; it needs `POSTGRES_TEST_URL`.
+- better-auth 1.7 creates an array field (`string[]`, as the OAuth tables have) as `text` on SQLite and then warns on every start that the column is not JSON. `migrate()` drops that one warning and passes every other message to the configured logger.
 - On libSQL, `migrate()` runs in a `write` transaction, which takes the database's write lock at `BEGIN`. `migrate()` first checks, read-only, whether anything is pending, so an instance on a migrated database blocks no writer. A file answers `SQLITE_BUSY` to the other instances. `@libsql/client` 0.18 then keeps the failed `BEGIN` open on that connection, and its next commit fails too, so each retry checks again first. `migrate.test.ts` checks four instances on one fresh file.
 - PGlite has one connection. Like `:memory:` libsql, a query outside `trx` during a transaction waits forever.
 

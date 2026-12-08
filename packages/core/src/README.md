@@ -2,42 +2,43 @@
 
 A feature-first modular monolith. Each module owns a capability; collections and globals share the content engine. Hono adapts HTTP requests to the scoped local API. Public package imports remain defined by the root barrel and package export map.
 
-| Module          | Responsibility                                                    | Start here                                  |
-| --------------- | ----------------------------------------------------------------- | ------------------------------------------- |
-| `cms/`          | Instance construction, configuration and API binding.             | [create-cms.ts](cms/create-cms.ts)          |
-| `collections/`  | Collection config, document operations and endpoints.             | [README](collections/README.md)             |
-| `globals/`      | Global config, singleton operations and endpoints.                | [README](globals/README.md)                 |
-| `content/`      | Shared lifecycle, reads/writes, population and integrity.         | [README](content/README.md)                 |
-| `auth/`         | better-auth provider, sign-in methods, caller lookup, sessions.   | [README](auth/README.md)                    |
-| `email/`        | Server-side delivery, adapters and authentication templates.      | [README](email/README.md)                   |
-| `users/`        | Roles, invites, `cms.users`, their operations and endpoints.      | [README](users/README.md)                   |
-| `agent-tokens/` | Agent tokens: a user's credential for `/mcp`.                     | [README](agent-tokens/README.md)            |
-| `api-keys/`     | API key management: operations and endpoints.                     | [README](api-keys/README.md)                |
-| `locks/`        | Edit locks for the admin: claim, renew, take over, free.          | [README](locks/README.md)                   |
-| `versions/`     | Version history: list, read and restore past versions.            | [README](versions/README.md)                |
-| `jobs/`         | Tasks, the job queue, `cms.jobs.run()` and the `/jobs` routes.    | [README](jobs/README.md)                    |
-| `transfer/`     | `cms.export()` / `cms.import()`: the ZIP archive and its routes.  | [README](transfer/README.md)                |
-| `lifecycle/`    | `seed`, `onInit`, `afterImport` and `afterError`.                 | [README](lifecycle/README.md)               |
-| `schedule/`     | Scheduled publish and unpublish, the `tenon:` tasks.              | [README](schedule/README.md)                |
-| `webhooks/`     | Outgoing webhooks: matching, the `tenon:webhook` task, signing.   | [README](webhooks/README.md)                |
-| `http/`         | Hono application assembly, parsing and errors.                    | [app.ts](http/app.ts)                       |
-| `mcp/`          | `/mcp`: tools for AI agents on the caller's local API.            | [README](mcp/README.md)                     |
-| `access/`       | Access rules: decisions, field stripping, `/schema` permissions.  | [README](access/README.md)                  |
-| `schema/`       | Field/hook contracts, inference, validation and traversal.        | [README](schema/README.md)                  |
-| `db/`           | Connection, fixed migrations and named content queries.           | [README](db/README.md)                      |
-| `richtext/`     | Rich-text config, runtime, reads and writes.                      | [README](richtext/README.md)                |
-| `links/`        | Shared link rules for rich text and `link` fields, and endpoints. | [README](links/README.md)                   |
-| `media/`        | Uploads, library actions, images, variants and storage.           | [README](media/README.md)                   |
-| `preview/`      | Preview URL resolution and browser draft/DOM runtime.             | [README](preview/README.md)                 |
-| `client/`       | Browser-safe typed HTTP client.                                   | [create-client.ts](client/create-client.ts) |
-| `plugins/`      | Extension contracts, schema merging and named route mounting.     | [README](plugins/README.md)                 |
-| `presets/`      | Ready-made fields, hooks and settings.                            | [README](presets/README.md)                 |
-| `helpers/`      | Import-free render helpers.                                       | [README](helpers/README.md)                 |
-| `seo/`          | `/sitemap.xml`, `/robots.txt` and `cms.sitemap()`.                | [README](seo/README.md)                     |
-| `admin/`        | Page/build glue and public UI extension contracts.                | [README](admin/README.md)                   |
-| `integrations/` | Framework adapters, Vue components and preview helpers.           | [README](integrations/README.md)            |
-| `cli/`          | The `tenon` bin: backup, restore, upgrade, login, users.          | [README](cli/README.md)                     |
-| `tests/`        | Behavior tests against a real in-memory CMS.                      | [README](tests/README.md)                   |
+| Module              | Responsibility                                                    | Start here                                  |
+| ------------------- | ----------------------------------------------------------------- | ------------------------------------------- |
+| `cms/`              | Instance construction, configuration and API binding.             | [create-cms.ts](cms/create-cms.ts)          |
+| `collections/`      | Collection config, document operations and endpoints.             | [README](collections/README.md)             |
+| `globals/`          | Global config, singleton operations and endpoints.                | [README](globals/README.md)                 |
+| `content/`          | Shared lifecycle, reads/writes, population and integrity.         | [README](content/README.md)                 |
+| `auth/`             | better-auth provider, sign-in methods, caller lookup, sessions.   | [README](auth/README.md)                    |
+| `email/`            | Server-side delivery, adapters and authentication templates.      | [README](email/README.md)                   |
+| `users/`            | Roles, invites, `cms.users`, their operations and endpoints.      | [README](users/README.md)                   |
+| `agent-tokens/`     | Agent tokens: a user's credential for `/mcp`.                     | [README](agent-tokens/README.md)            |
+| `connected-agents/` | Agents a user approved with OAuth: list and revoke.               | [README](connected-agents/README.md)        |
+| `api-keys/`         | API key management: operations and endpoints.                     | [README](api-keys/README.md)                |
+| `locks/`            | Edit locks for the admin: claim, renew, take over, free.          | [README](locks/README.md)                   |
+| `versions/`         | Version history: list, read and restore past versions.            | [README](versions/README.md)                |
+| `jobs/`             | Tasks, the job queue, `cms.jobs.run()` and the `/jobs` routes.    | [README](jobs/README.md)                    |
+| `transfer/`         | `cms.export()` / `cms.import()`: the ZIP archive and its routes.  | [README](transfer/README.md)                |
+| `lifecycle/`        | `seed`, `onInit`, `afterImport` and `afterError`.                 | [README](lifecycle/README.md)               |
+| `schedule/`         | Scheduled publish and unpublish, the `tenon:` tasks.              | [README](schedule/README.md)                |
+| `webhooks/`         | Outgoing webhooks: matching, the `tenon:webhook` task, signing.   | [README](webhooks/README.md)                |
+| `http/`             | Hono application assembly, parsing and errors.                    | [app.ts](http/app.ts)                       |
+| `mcp/`              | `/mcp`: tools for AI agents on the caller's local API.            | [README](mcp/README.md)                     |
+| `access/`           | Access rules: decisions, field stripping, `/schema` permissions.  | [README](access/README.md)                  |
+| `schema/`           | Field/hook contracts, inference, validation and traversal.        | [README](schema/README.md)                  |
+| `db/`               | Connection, fixed migrations and named content queries.           | [README](db/README.md)                      |
+| `richtext/`         | Rich-text config, runtime, reads and writes.                      | [README](richtext/README.md)                |
+| `links/`            | Shared link rules for rich text and `link` fields, and endpoints. | [README](links/README.md)                   |
+| `media/`            | Uploads, library actions, images, variants and storage.           | [README](media/README.md)                   |
+| `preview/`          | Preview URL resolution and browser draft/DOM runtime.             | [README](preview/README.md)                 |
+| `client/`           | Browser-safe typed HTTP client.                                   | [create-client.ts](client/create-client.ts) |
+| `plugins/`          | Extension contracts, schema merging and named route mounting.     | [README](plugins/README.md)                 |
+| `presets/`          | Ready-made fields, hooks and settings.                            | [README](presets/README.md)                 |
+| `helpers/`          | Import-free render helpers.                                       | [README](helpers/README.md)                 |
+| `seo/`              | `/sitemap.xml`, `/robots.txt` and `cms.sitemap()`.                | [README](seo/README.md)                     |
+| `admin/`            | Page/build glue and public UI extension contracts.                | [README](admin/README.md)                   |
+| `integrations/`     | Framework adapters, Vue components and preview helpers.           | [README](integrations/README.md)            |
+| `cli/`              | The `tenon` bin: backup, restore, upgrade, login, users.          | [README](cli/README.md)                     |
+| `tests/`            | Behavior tests against a real in-memory CMS.                      | [README](tests/README.md)                   |
 
 `index.ts` lists the public root exports. `errors.ts` remains import-free for browser consumers. Internal implementations import their owning leaf modules. Feature definitions belong to `config/`; Hono routes to `endpoints/`; use cases to `operations/`; scoped collection/global methods to `operations/local/`.
 

@@ -289,4 +289,20 @@ Expect `create_upload`, a `curl -T` in the agent's shell, `complete_upload` and 
 
 Run the upload once more with `s3()` storage after a change to the part URLs: the URLs then point to the bucket, and `complete_upload` needs the `ETag` of each part.
 
-Clean up: `claude mcp remove tenon`, `claude mcp remove tenon-http`, `tenon logout http://localhost:4321`, and remove `examples/astro/smoke-hero.png` and the temp database by absolute path.
+Then check the sign-in by URL, after a change to `auth/config/oauth.ts`, `connected-agents/`, the consent page or the discovery routes:
+
+10. Run `claude mcp add --scope local --transport http tenon-oauth http://localhost:4321/_tenon/mcp`, then `claude mcp login tenon-oauth`.
+11. Sign in in the browser, check the agent and the role on **Connect an agent**, and select **Approve**.
+12. Ask: "Create a draft post with the tenon-oauth tools."
+13. In the admin, open **Account settings → Agents**, disconnect the agent under **Connected agents**, and after an hour ask for the schema again.
+
+Expect `Status: Connected` after step 10, the draft written by your user, and the agent listed under **Connected agents**. Within the hour after the disconnect the agent still works; after it, Claude Code asks to sign in again. `curl -i http://localhost:4321/.well-known/oauth-protected-resource/_tenon/mcp` answers `200`, and `curl -i -X POST http://localhost:4321/_tenon/mcp` answers `401` with a `WWW-Authenticate` header.
+
+On a deployed example with `site.url` set (Astro on Cloudflare and on Vercel, Nuxt, TanStack Start):
+
+- Both documents under `/.well-known/` answer `200`. A `404` means the host drops paths that start with a dot.
+- Add `https://<site>/_tenon/mcp` as a custom connector in ChatGPT and in Claude.ai, approve each and create a post from each.
+- In ChatGPT, attach an image and ask for a post that uses it: expect `upload_from_url` with the `file` input.
+- Disconnect both in the admin.
+
+Clean up: `claude mcp remove tenon`, `claude mcp remove tenon-http`, `claude mcp remove tenon-oauth`, `tenon logout http://localhost:4321`, and remove `examples/astro/smoke-hero.png` and the temp database by absolute path.
