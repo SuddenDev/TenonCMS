@@ -340,6 +340,13 @@ export function createClient<C extends { schema: Schema } = RegisteredCms>({
       },
     },
 
+    oauth: {
+      client: (clientId: string) =>
+        request("GET", "/auth/oauth2/public-client", undefined, { client_id: clientId }),
+      answer: (accept: boolean, query: string) =>
+        request("POST", "/auth/oauth2/consent", { accept, oauth_query: query }),
+    },
+
     jobs: {
       list: (filter: JobFilter = {}) => request("GET", "/jobs", undefined, filter),
       cron: () => request("GET", "/jobs/cron"),

@@ -758,6 +758,21 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
   };
 
   /**
+   * better-auth's OAuth consent, which the admin's consent page uses: an agent sends the browser there, and the
+   * signed-in user approves or denies it.
+   */
+  oauth: {
+    /** The name of the agent that asks. Needs a session. `GET /_tenon/auth/oauth2/public-client` */
+    client(clientId: string): Promise<{ client_id: string; client_name?: string }>;
+    /**
+     * Approves or denies the agent. `query` is the query string of the consent page, which better-auth signed. A
+     * changed one answers 400. `POST /_tenon/auth/oauth2/consent`
+     * @returns The URL to send the browser to: back to the agent, with a code or with `error=access_denied`.
+     */
+    answer(accept: boolean, query: string): Promise<{ url: string }>;
+  };
+
+  /**
    * The job queue. Every call needs a session; an API key cannot reach it. A scheduled job follows the `update` rule
    * of its document, any other job the `access` rule of its task, admins only by default. Jobs are queued on the
    * server only, with `cms.jobs.queue()`.
