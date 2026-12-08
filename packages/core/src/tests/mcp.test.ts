@@ -268,6 +268,62 @@ describe("the document write tools", () => {
     expect(await cms.findById("posts", data.id)).toMatchObject({ title: "Hello" });
   });
 
+  it("returns the path of a document's page with a write and a read, and null without a page", async () => {
+    const { fetch } = await withAdmin(
+      defineCms({
+        ...base,
+        collections: {
+          ...base.collections,
+          pages: {
+            permalink: "/pages/{slug}",
+            fields: { title: { type: "text" }, slug: { type: "slug" } },
+          },
+        },
+      }),
+    );
+    const client = await connect(fetch);
+
+    const created = await call(client, "create_document", {
+      collection: "pages",
+      data: { title: "About", slug: "about" },
+      draft: true,
+    });
+    expect(created.data.permalink).toBe("/pages/about");
+    const { id } = created.data;
+    const updated = await call(client, "update_document", {
+      collection: "pages",
+      id,
+      data: { slug: "us" },
+      draft: true,
+    });
+    expect(updated.data.permalink).toBe("/pages/us");
+    const published = await call(client, "publish_document", { collection: "pages", id });
+    expect(published.data.permalink).toBe("/pages/us");
+
+    const read = await call(client, "get_document", { collection: "pages", id });
+    expect(read.data.permalink).toBe("/pages/us");
+    const list = await call(client, "find_documents", { collection: "pages" });
+    expect(list.data.documents[0].permalink).toBe("/pages/us");
+
+    const post = await call(client, "create_document", {
+      collection: "posts",
+      data: { title: "No page" },
+    });
+    expect(post.data.permalink).toBeNull();
+  });
+
+  it("puts the locale of a write in front of the path", async () => {
+    const { fetch } = await withAdmin(
+      localized({ collections: { posts: { permalink: "/posts/{slug}" } } }).cms,
+    );
+    const { data } = await call(await connect(fetch), "create_document", {
+      collection: "posts",
+      data: { title: "Hallo", slug: "hallo" },
+      locale: "de",
+    });
+    expect(data.permalink).toBe("/de/posts/hallo");
+  });
+
   it("returns the field errors of invalid data and stores nothing", async () => {
     const { fetch, cms } = await withAdmin(defineCms(base));
     const { isError, data } = await call(await connect(fetch), "create_document", {

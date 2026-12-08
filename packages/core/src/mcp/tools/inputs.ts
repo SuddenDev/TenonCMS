@@ -34,7 +34,13 @@ export const writeInput = {
   locale: z.string().optional().describe("The locale to write. Default: the default locale."),
 };
 
-type ReadInput = { select?: string; populate?: string; depth?: number; locale?: string };
+type ReadInput = {
+  select?: string;
+  populate?: string;
+  depth?: number;
+  locale?: string;
+  permalink?: string;
+};
 
 /**
  * The options of a local read, through the parser of the read endpoints, so names and depth limits are checked in

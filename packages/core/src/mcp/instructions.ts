@@ -8,6 +8,7 @@ export const MCP_INSTRUCTIONS = `This is a Tenon CMS site. Its content is docume
 - A link field holds {"href":"https://example.com"} or {"reference":{"collection":"pages","id":"<id>"}}. A rich text link is a mark with either one as attrs: {"type":"link","attrs":{"href":"https://example.com"}}.
 - A relation, image or file field holds the id of its target. Upload a file first, then use its id.
 - To upload a file in the project folder, call upload_media when you have it. For any other file call create_upload, send each part with curl -T, then call complete_upload.
+- The address of a document's page is the site's address and the "permalink" a write or a read returns. Never make up an address. null means the document has no page.
 - Writes publish at once. Pass draft: true to save a draft for review, and draft: true to read it back.
 - update_document and set_global replace each top-level field you send as a whole and keep the others. A group, a list and a block array count as one field: read the document, change the value and send all of it.
 - A failed write returns one message per field path, like "sections.2.text". Fix the data and call again. A field that get_schema does not list is dropped without an error.

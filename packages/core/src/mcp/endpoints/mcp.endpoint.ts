@@ -31,6 +31,7 @@ export function mcpEndpoint(core: Core, schemaFor: SchemaFor) {
       {
         cms,
         schema: core.schema,
+        localization: core.localization,
         populate: core.populate,
         schemaJson: () => schemaFor(visitor),
         uploads,

@@ -8,6 +8,8 @@ export type ToolContext = {
   /** The local API of the caller. Its access rules apply. */
   cms: LocalApi;
   schema: Core["schema"];
+  /** The locales and their URL prefixes, for the `permalink` of a written document. */
+  localization: Core["localization"];
   /** The depth limits of reads, for `readOptions()`. */
   populate: Core["populate"];
   /** The `/schema` JSON for the caller, permissions included. */
