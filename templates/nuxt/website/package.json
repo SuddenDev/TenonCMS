@@ -9,10 +9,10 @@
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
-    "nuxt": "^4.7.0",
+    "nuxt": "^4.7.1",
     "tenoncms": "latest",
-    "vue": "^3.5.46",
-    "vue-router": "^5.5.3"
+    "vue": "^3.5.47",
+    "vue-router": "^5.6.1"
   },
   "devDependencies": {
     "typescript": "^6.0.3"

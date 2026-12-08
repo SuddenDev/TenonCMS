@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "@astrojs/vercel": "^11.0.22",
-    "@vercel/functions": "^3.11.4",
+    "@vercel/functions": "^3.12.1",
     "pg": "^8.23.1"
   }
 }
