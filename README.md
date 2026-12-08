@@ -215,11 +215,11 @@ For more, read [Configuration][configuration] and [How Tenon works][how-it-works
 - [x] MCP tools for coding agents
 - [x] The admin on phones
 - [x] MCP and AI Skills for editors, with ChatGPT and Claude.ai in the browser
+- [x] AI integration for docs (/llms.txt and context7 mcp integration)
 
 **Next**
 
 - [ ] SvelteKit, Solidjs 2
-- [ ] MCP and AI integration for docs
 
 **Planned**
 
