@@ -195,6 +195,162 @@ describe("discovery", () => {
   });
 });
 
+describe("an OAuth token", () => {
+  it("acts as its user on /mcp", async () => {
+    const env = await withAdmin(defineCms(base));
+    const { access_token } = await grant(env);
+    const mcp = await connect(env.cms, access_token);
+
+    const result = await mcp.callTool({
+      name: "create_document",
+      arguments: { collection: "posts", data: { title: "Hello" } },
+    });
+    expect(result.isError).not.toBe(true);
+    expect(await env.cms.find("posts")).toMatchObject([{ title: "Hello", createdBy: env.me.id }]);
+  });
+
+  it("refreshes without a new sign-in, also after the user signed out", async () => {
+    const env = await withAdmin(defineCms(base));
+    const first = await grant(env);
+    await env.client.signOut();
+
+    const res = await refresh(env.cms, first.refresh_token!);
+    expect(res.status).toBe(200);
+    const next = (await res.json()) as { access_token: string };
+    expect((await listTools(env.cms, next.access_token)).status).toBe(200);
+  });
+
+  it("counts a role change and a deactivation at the next request", async () => {
+    const guarded = defineCms({
+      ...base,
+      collections: {
+        pages: {
+          fields: { title: { type: "text" } },
+          access: { create: ({ user }) => user?.role === "admin" },
+        },
+      },
+    });
+    const { cms, fetch, editor } = await withEditor(guarded);
+    const { access_token } = await grant(editor);
+    const createPage = async () => {
+      const mcp = await connect(cms, access_token);
+      const result = await mcp.callTool({
+        name: "create_document",
+        arguments: { collection: "pages", data: { title: "X" } },
+      });
+      return result.isError === true;
+    };
+    expect(await createPage()).toBe(true);
+
+    await post(fetch, "/auth/admin/set-role", { userId: editor.id, role: "admin" });
+    expect(await createPage()).toBe(false);
+
+    await cms.users.deactivate(ed.email);
+    expect((await listTools(cms, access_token)).status).toBe(401);
+  });
+
+  it("answers 401 for the token of a deleted user, and ends its refresh", async () => {
+    const { cms, editor } = await withEditor();
+    const tokens = await grant(editor);
+    expect((await listTools(cms, tokens.access_token)).status).toBe(200);
+
+    await cms.users.remove(ed.email);
+    expect((await listTools(cms, tokens.access_token)).status).toBe(401);
+    expect((await refresh(cms, tokens.refresh_token!)).status).toBe(400);
+  });
+
+  it("answers 401 after an hour", async () => {
+    const env = await withAdmin(defineCms(base));
+    const { access_token } = await grant(env);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onTestFinished(() => void vi.useRealTimers());
+    vi.setSystemTime(Date.now() + 61 * 60_000);
+    expect((await listTools(env.cms, access_token)).status).toBe(401);
+  });
+
+  it("answers 401 to a token of another site", async () => {
+    const other = await withAdmin(defineCms({ ...base, secret: "y".repeat(32) }));
+    const { access_token } = await grant(other);
+    const { cms } = await withAdmin(defineCms(base));
+    const res = await listTools(cms, access_token);
+    expect(res.status).toBe(401);
+    expect(res.headers.get("www-authenticate")).toContain("resource_metadata=");
+  });
+
+  it("answers 401 to a token that was asked for without a resource", async () => {
+    const env = await withAdmin(defineCms(base));
+    const { access_token } = await grant(env, { resource: undefined });
+    expect(access_token).toBeTruthy();
+    expect((await listTools(env.cms, access_token)).status).toBe(401);
+  });
+
+  it("issues no token for another resource", async () => {
+    const env = await withAdmin(defineCms(base));
+    const { page } = await authorize(env.fetch, { resource: "https://other.example/mcp" });
+    expect(page.searchParams.get("code")).toBeNull();
+    expect(page.pathname).not.toBe("/admin/consent");
+  });
+
+  it.each([
+    ["a protected route", "GET", "/schema"],
+    ["a content read", "GET", "/posts"],
+    ["a content write", "POST", "/posts"],
+    ["the token routes", "POST", "/agent-tokens"],
+  ])("answers 403 on %s", async (_name, method, path) => {
+    const env = await withAdmin(defineCms(base));
+    const { access_token } = await grant(env);
+    const res = await bearer(env.cms, access_token)(`${origin}/_tenon${path}`, {
+      method,
+      headers: { "content-type": "application/json" },
+      body: method === "POST" ? JSON.stringify({ title: "X", name: "B", expiresIn: 86_400 }) : null,
+    });
+    expect(res.status).toBe(403);
+    expect(await env.cms.find("posts")).toHaveLength(0);
+    expect(await env.client.agentTokens.list()).toHaveLength(0);
+  });
+
+  it("answers 403 off /mcp without a lookup, also for a token that is not valid", async () => {
+    const { cms } = setup(defineCms(base));
+    const forged = jwt({ sub: "x", aud: RESOURCE });
+    expect((await bearer(cms, forged)(`${origin}/_tenon/posts`)).status).toBe(403);
+    expect((await listTools(cms, forged)).status).toBe(401);
+  });
+
+  it("reads a JWT of the host's own sign-in as no session, like every unknown bearer token", async () => {
+    const { cms } = setup(defineCms(base));
+    const foreign = jwt({ sub: "x", aud: "https://api.example" });
+    const visitor = await get(cms, `${origin}/_tenon/posts`);
+    expect((await bearer(cms, foreign)(`${origin}/_tenon/posts`)).status).toBe(visitor.status);
+    const page = new Request(`${origin}/blog`, { headers: { authorization: `Bearer ${foreign}` } });
+    await expect(cms.withSession(page)).resolves.toBeDefined();
+    expect((await listTools(cms, foreign)).status).toBe(401);
+  });
+
+  it("is refused in cms.withSession()", async () => {
+    const env = await withAdmin(defineCms(base));
+    const { access_token } = await grant(env);
+    const page = new Request(`${origin}/blog`, {
+      headers: { authorization: `Bearer ${access_token}` },
+    });
+    await expect(env.cms.withSession(page)).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("is refused on a media file with a read rule", async () => {
+    const env = withMedia({ access: { read: () => true } });
+    await env.client.signUp(admin);
+    const { access_token } = await grant(env);
+    const file = await env.cms.media.upload(png, { filename: "dot.png", mimeType: "image/png" });
+    expect((await bearer(env.cms, access_token)(`${origin}${file.url}`)).status).toBe(403);
+  });
+
+  it("makes no session on better-auth's own routes", async () => {
+    const env = await withAdmin(defineCms(base));
+    const { access_token } = await grant(env);
+    const res = await bearer(env.cms, access_token)(`${AUTH}/get-session`);
+    expect(await res.json()).toBeNull();
+  });
+});
+
 describe("the consent", () => {
   it("sends a visitor to the consent page, which is the sign-in target too", async () => {
     const { cms } = await withAdmin(defineCms(base));

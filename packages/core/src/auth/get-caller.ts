@@ -9,19 +9,25 @@ export const PREVIEW_COOKIE = "tenon-preview";
 /**
  * The caller of a request, and the perspective of its reads.
  * - With an API key: `apiKey` and no user, reading `published`. The key wins over a cookie.
- * - With an agent token in `Authorization: Bearer`, on `/mcp` only: its user, reading `published`. The token wins
- *   over a cookie. A tool reads drafts with `withDrafts()`.
+ * - With an agent's credential in `Authorization: Bearer`, on `/mcp` only: its user, reading `published`. It is an
+ *   agent token (`tnat_…`) or an OAuth access token for `/mcp`. It wins over a cookie. A tool reads drafts with
+ *   `withDrafts()`.
  * - With a session, from the cookie or `Authorization: Bearer` (`tenon login`): its user. `drafts` only with the
  *   preview cookie set to `drafts`.
  *
  * A request without a key, cookie or bearer token costs no lookup. A failed session lookup, e.g. with a bad `secret`, counts as none,
  * so public pages keep working.
  * @returns The user, or `null`, the key, and the perspective.
- * @throws {ForbiddenError} 401 for a key or an agent token that is not valid, so a broken one never reads as a visitor
- *   or as a session. 403 for an agent token on any path but `/mcp`, without a lookup.
+ * @throws {ForbiddenError} 401 for a key or an agent's credential that is not valid, so a broken one never reads as
+ *   a visitor or as a session. 403 for an agent's credential on any path but `/mcp`, without a lookup.
  */
 export async function caller(
-  { getSession, getApiKey, getAgentUser }: Pick<Core, "getSession" | "getApiKey" | "getAgentUser">,
+  {
+    getSession,
+    getApiKey,
+    getAgentUser,
+    getOAuthUser,
+  }: Pick<Core, "getSession" | "getApiKey" | "getAgentUser" | "getOAuthUser">,
   request: Request,
 ): Promise<Caller> {
   const key = request.headers.get(API_KEY_HEADER);
@@ -32,10 +38,11 @@ export async function caller(
   }
 
   const authorization = request.headers.get("authorization") ?? "";
-  const token = agentToken(authorization);
-  if (token) {
+  const token = bearerToken(authorization);
+  const agentToken = token?.startsWith(AGENT_TOKEN_PREFIX);
+  if (token && (agentToken || isMcpAccessToken(token))) {
     if (new URL(request.url).pathname !== MCP_PATH) throw new ForbiddenError(403);
-    const user = await getAgentUser(token);
+    const user = await (agentToken ? getAgentUser(token) : getOAuthUser(token));
     if (!user) throw new ForbiddenError(401);
     return { user, perspective: "published" };
   }
@@ -49,9 +56,25 @@ export async function caller(
   return { user: session.user, perspective: drafts ? "drafts" : "published" };
 }
 
-/** The token of `Authorization: Bearer tnat_…`, or `undefined` for every other value. */
-function agentToken(authorization: string) {
+/** The value of `Authorization: Bearer <value>`, or `undefined` for every other scheme. */
+function bearerToken(authorization: string) {
   const [scheme, value] = authorization.split(" ");
-  const bearer = scheme?.toLowerCase() === "bearer";
-  return bearer && value?.startsWith(AGENT_TOKEN_PREFIX) ? value : undefined;
+  return scheme?.toLowerCase() === "bearer" ? value : undefined;
+}
+
+/**
+ * Whether a bearer value is an OAuth access token for a `/mcp` endpoint: a JWT whose audience names that path. It
+ * reads the claims without a check of the signature, so it only tells the kind. A JWT of the host's own sign-in
+ * names another audience and stays a session lookup, as does an opaque token.
+ */
+function isMcpAccessToken(token: string): boolean {
+  const [header, payload, signature, ...rest] = token.split(".");
+  if (!header || !payload || !signature || rest.length) return false;
+  try {
+    const claims: unknown = JSON.parse(atob(payload.replaceAll("-", "+").replaceAll("_", "/")));
+    const audience = [(claims as { aud?: unknown } | null)?.aud].flat();
+    return audience.some((value) => typeof value === "string" && value.endsWith(MCP_PATH));
+  } catch {
+    return false;
+  }
 }

@@ -53,6 +53,11 @@ export type Core = {
   /** The user of an agent token, or `null` for a token that is not valid or whose user is gone or deactivated. */
   getAgentUser: (token: string) => Promise<CmsUser | null>;
   /**
+   * The user of an OAuth access token, or `null` for a token that is not valid, whose user is gone or deactivated,
+   * and without OAuth.
+   */
+  getOAuthUser: (token: string) => Promise<CmsUser | null>;
+  /**
    * The local API of a scope. It sits on `Core`, so operations can create nested APIs for hooks without importing
    * every operation, which would be an import cycle.
    */

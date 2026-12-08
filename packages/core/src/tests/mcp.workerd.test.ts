@@ -2,7 +2,7 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { SELF } from "cloudflare:test";
 import { createClient } from "../client/index.ts";
 import { isSignedPart, signPart } from "../media/operations/uploads/part-signature.ts";
-import { expect, it } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 
 /** A `fetch` over the Worker that keeps cookies between requests, and a client on it. */
 function session() {
@@ -76,4 +76,92 @@ it("signs and checks a part URL on workerd", async () => {
   const q = new URLSearchParams(await signPart(secret, "u1", 1, Date.now() + 60_000));
   expect(await isSignedPart(secret, "u1", 1, q.get("exp")!, q.get("sig")!)).toBe(true);
   expect(await isSignedPart(secret, "u1", 2, q.get("exp")!, q.get("sig")!)).toBe(false);
+});
+
+it("signs an agent in with OAuth on workerd: discovery, the client document, the token and a tool call", async () => {
+  const AUTH = "http://localhost/_tenon/auth";
+  const MCP = "http://localhost/_tenon/mcp";
+  // An IP literal needs no lookup, so only the stubbed fetch leaves the Worker.
+  const CLIENT_ID = "https://93.184.216.34/oauth/client.json";
+  const REDIRECT = "http://127.0.0.1:33418/callback";
+  const outbound = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+    Response.json({
+      client_id: CLIENT_ID,
+      client_name: "Test Agent",
+      redirect_uris: [REDIRECT],
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+      token_endpoint_auth_method: "none",
+    }),
+  );
+  onTestFinished(() => outbound.mockRestore());
+  const base64url = (bytes: ArrayBuffer | Uint8Array) =>
+    btoa(String.fromCharCode(...new Uint8Array(bytes as ArrayBuffer)))
+      .replaceAll("+", "-")
+      .replaceAll("/", "_")
+      .replaceAll("=", "");
+
+  const { fetch, client } = session();
+  const admin = { name: "Admin", email: "a@b.co", password: "password123" };
+  await client.signUp(admin).catch(() => client.signIn(admin));
+
+  const resource = await SELF.fetch(
+    "http://localhost/.well-known/oauth-protected-resource/_tenon/mcp",
+  );
+  expect(await resource.json()).toMatchObject({ resource: MCP, authorization_servers: [AUTH] });
+  const server = await SELF.fetch(
+    "http://localhost/.well-known/oauth-authorization-server/_tenon/auth",
+  );
+  expect(await server.json()).toMatchObject({ issuer: AUTH });
+
+  const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const challenge = base64url(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)),
+  );
+  const query = new URLSearchParams({
+    response_type: "code",
+    client_id: CLIENT_ID,
+    redirect_uri: REDIRECT,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    resource: MCP,
+    state: "s1",
+  });
+  const authorize = await fetch(`${AUTH}/oauth2/authorize?${query}`, { redirect: "manual" });
+  const page = new URL(authorize.headers.get("location") ?? "", "http://localhost");
+  expect(page.pathname).toBe("/admin/consent");
+  expect(outbound).toHaveBeenCalledWith(CLIENT_ID, expect.objectContaining({ redirect: "manual" }));
+
+  const answer = await fetch(`${AUTH}/oauth2/consent`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ accept: true, oauth_query: page.search.slice(1) }),
+  });
+  const { url } = (await answer.json()) as { url: string };
+  const tokens = await SELF.fetch(`${AUTH}/oauth2/token`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      code: new URL(url).searchParams.get("code") ?? "",
+      code_verifier: verifier,
+      client_id: CLIENT_ID,
+      redirect_uri: REDIRECT,
+      resource: MCP,
+    }),
+  });
+  const { access_token } = (await tokens.json()) as { access_token: string };
+
+  const agent = (input: RequestInfo | URL, init?: RequestInit) => {
+    const headers = new Headers(init?.headers);
+    headers.set("authorization", `Bearer ${access_token}`);
+    return SELF.fetch(new Request(input, { ...init, headers }));
+  };
+  const mcp = new Client({ name: "test", version: "1.0.0" });
+  await mcp.connect(new StreamableHTTPClientTransport(new URL(MCP), { fetch: agent }));
+  const created = await mcp.callTool({
+    name: "create_document",
+    arguments: { collection: "authors", data: { name: "From OAuth" } },
+  });
+  expect(created.isError).toBeFalsy();
 });

@@ -2,6 +2,7 @@ import type { User } from "better-auth";
 import { authOptions, type CoreAuth } from "../../auth/config/build-options.ts";
 import type { AuthOptions } from "../../auth/config/options.ts";
 import { agentTokenUser } from "../../auth/agent-token-caller.ts";
+import { oauthUser } from "../../auth/oauth-caller.ts";
 import { apiKeyCaller } from "../../auth/api-key-caller.ts";
 import { createAuth } from "../../auth/create-auth.ts";
 import { developmentRequestOrigin } from "../../auth/config/base-url.ts";
@@ -29,7 +30,7 @@ type Session = {
  * @param coreAuth Email delivery, the default app name and the roles.
  * @returns `db()` connects and migrates on its first call. `auth()` creates better-auth on its first call.
  * `getSession()` reads the session of a request's headers. `getApiKey()` verifies an API key. `getAgentUser()`
- * verifies an agent token and loads its user.
+ * verifies an agent token and loads its user. `getOAuthUser()` does the same for an OAuth access token.
  * `oauth()` gives the issuer and the resource of core's OAuth server, or `undefined` without one.
  * `bindOrigin()` seeds better-auth's development fallback, which its calls without a request need; the first origin
  * stays. `bindRequest()` seeds it from a local request. In development without a base URL, OAuth is bound to the
@@ -104,6 +105,10 @@ export function createRuntime<A extends AuthOptions>(
 
   const getApiKey = async (key: string) => apiKeyCaller(await auth(), key);
   const getAgentUser = async (token: string) => agentTokenUser(await auth(), token);
+  const getOAuthUser = async (token: string) => {
+    const bound = await oauth();
+    return bound ? oauthUser(await auth(), bound, token) : null;
+  };
 
   return {
     db,
@@ -112,6 +117,7 @@ export function createRuntime<A extends AuthOptions>(
     getSession,
     getApiKey,
     getAgentUser,
+    getOAuthUser,
     bindOrigin,
     bindRequest,
   };
