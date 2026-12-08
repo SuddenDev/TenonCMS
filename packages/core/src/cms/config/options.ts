@@ -255,10 +255,10 @@ export type CmsOptions<
    */
   llms?: LlmsOptions | false;
   /**
-   * `/_tenon/mcp`: tools for AI agents that act as a signed-in user. `false` turns it off, with the agent tokens.
-   * `roles` limits which roles MAY use which tools.
+   * `/_tenon/mcp`: tools for AI agents that act as a signed-in user, with the agent tokens and the sign-in by URL.
+   * Off by default. `true` turns it on for every role, `roles` limits which roles MAY use which tools.
    */
-  mcp?: McpOptions | false;
+  mcp?: McpOptions | boolean;
   /**
    * Background work: tasks that `cms.jobs.queue()` and cron entries queue, and the `secret` of the `/jobs/run` clock
    * route. Plugins add their own tasks.

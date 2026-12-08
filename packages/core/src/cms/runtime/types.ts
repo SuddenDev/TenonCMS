@@ -36,7 +36,7 @@ export type Core = {
   /** Creates better-auth on the first call. */
   auth: () => Promise<{ handler(request: Request): Promise<Response>; options: BetterAuthOptions }>;
   /**
-   * The issuer and the resource of core's OAuth server, or `undefined` without one: `mcp: false`, no admin, or no
+   * The issuer and the resource of core's OAuth server, or `undefined` without one: `mcp` off, no admin, or no
    * fixed origin.
    */
   oauth: () => Promise<OAuthBinding | undefined>;
@@ -87,7 +87,7 @@ export type Core = {
   robots: RobotsOptions | false;
   /** The `llms` option, `{}` by default. `false` turns `/llms.txt` off. */
   llms: LlmsOptions | false;
-  /** The `mcp` option, `{}` by default. With `false`, `/mcp` is not mounted. */
+  /** The `mcp` option: `{}` for `true`, `false` by default. With `false`, `/mcp` is not mounted. */
   mcp: McpOptions | false;
   /**
    * The merged tasks and cron entries. `wake(at)` tells the host's clock that a job is due at `at` (epoch

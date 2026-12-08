@@ -24,5 +24,6 @@ export default defineCms({
   database: libsql(databaseUrl),
   localization: { locales: ["en", "de"], defaultLocale: "en", fallback: false },
   secret: tenonSecret,
+  mcp: true,
   site: { url: tenonSiteUrl || undefined },
 });

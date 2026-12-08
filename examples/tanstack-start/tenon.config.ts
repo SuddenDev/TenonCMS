@@ -15,5 +15,6 @@ export default defineCms({
   plugins: [ExamplePlugin({ renderer: "react" })],
   database: libsql(process.env.DATABASE_URL ?? "file:./cms.db"),
   secret: process.env.TENON_SECRET!,
+  mcp: true,
   site: { url: process.env.TENON_SITE_URL },
 });

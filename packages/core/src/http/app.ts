@@ -52,7 +52,7 @@ import { mcpEndpoint } from "../mcp/endpoints/mcp.endpoint.ts";
  * the plugins' `middleware`, both behind their access rules, and last the routes that need a session. Media routes
  * mount at `/media` when the `media` option is set. `site.url` goes out in `/schema` for the admin's preview. Without
  * an admin (`admin: false`), the admin routes are not mounted and `/schema` has no `admin`. `/mcp`, `/agent-tokens`
- * and `/connected-agents` mount with the routes that need a session, unless `mcp: false`.
+ * and `/connected-agents` mount with the routes that need a session, with `mcp` only.
  * `/sitemap.xml`, `/robots.txt`, `/llms.txt` and the two OAuth discovery documents sit at the root, outside `API_BASE`.
  * @returns The app.
  */

@@ -4,7 +4,8 @@ import { durableObject, tenonObject } from "../../integrations/cloudflare/index.
 export const cms = defineCms({
   database: durableObject(),
   secret: "workerd-test-secret-workerd-test-secret",
-  // A fixed origin turns on OAuth sign-in for agents.
+  // With `mcp`, a fixed origin turns on OAuth sign-in for agents.
+  mcp: true,
   auth: { baseURL: "http://localhost" },
   jobs: {
     scheduledTasks: { "* * * * *": ["tick"] },

@@ -179,7 +179,8 @@ export function defineCms<
   const knownRoles = new Set(roles.map((r) => r.name));
   for (const [key, { access }] of adminRuntime?.actions ?? [])
     checkRoles(knownRoles, `admin action "${key}"`, { run: access });
-  if (mcpOption) checkMcpOptions(mcpOption, knownRoles);
+  const mcp = mcpOption === true ? {} : mcpOption || false;
+  if (mcp) checkMcpOptions(mcp, knownRoles);
 
   const count = (o: object) => Object.keys(o).length;
   consola
@@ -217,7 +218,7 @@ export function defineCms<
     siteUrl: siteConfig.url,
     adminPath: adminRuntime?.path,
     roles,
-    mcp: mcpOption !== false,
+    mcp: !!mcp,
   };
 
   // media
@@ -286,7 +287,7 @@ export function defineCms<
       sitemap,
       robots,
       llms,
-      mcp: mcpOption === false ? false : (mcpOption ?? {}),
+      mcp,
       jobs: { ...jobs, wake },
       webhooks,
       localApi: (scope) => createLocalApi(core, scope),

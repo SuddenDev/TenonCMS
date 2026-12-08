@@ -8,6 +8,7 @@ import { r2 } from "tenoncms/media/r2";
 export default defineCms({
   database: durableObject(),
   secret: TENON_SECRET,
+  mcp: true,
   site: { url: TENON_SITE_URL },
   media: { storage: r2(env.MEDIA), images: { provider: cloudflare({ binding: env.IMAGES }) } },
   collections: {

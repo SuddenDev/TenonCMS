@@ -71,7 +71,7 @@ export function siteFetch(
     if (res.status === 401) throw new BridgeError(notSignedIn(origin));
     if (res.status === 404 && url.pathname === MCP_PATH)
       throw new BridgeError(
-        `${origin} has no MCP endpoint: it sets \`mcp: false\` or runs an older tenoncms.`,
+        `${origin} has no MCP endpoint. Set \`mcp: true\` in tenon.config.ts, or update tenoncms.`,
       );
     if (res.status === 403) {
       const body = (await res

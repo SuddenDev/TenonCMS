@@ -2,11 +2,10 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineCms, type MediaOptions } from "../index.ts";
 import { local } from "../media/storage/local/index.ts";
-import { withEditor } from "./agents.ts";
+import { agentBase as base, withEditor } from "./agents.ts";
 import { png, png300 } from "./fixtures.ts";
 import {
   admin,
-  base,
   localized,
   origin,
   post as postJson,
@@ -55,6 +54,8 @@ async function call(client: Client, name: string, args: Record<string, unknown> 
   return { isError: result.isError === true, data: JSON.parse(first!.text) };
 }
 
+const related = () => relational(undefined, undefined, { mcp: true });
+
 const listTools = (fetch: Fetch) =>
   fetch(MCP, {
     method: "POST",
@@ -69,7 +70,7 @@ describe("the mcp endpoint", () => {
   });
 
   it("answers 403 to an API key", async () => {
-    const { fetch, client } = await withAdmin();
+    const { fetch, client } = await withAdmin(defineCms(base));
     const { key } = await client.apiKeys.create({
       name: "Agent",
       permissions: { "collection:posts": ["read"] },
@@ -82,20 +83,20 @@ describe("the mcp endpoint", () => {
     expect(res.status).toBe(403);
   });
 
-  it("answers 404 to a signed-in user with mcp: false", async () => {
-    const { fetch } = await withAdmin(defineCms({ ...base, mcp: false }));
+  it.each([undefined, false])("answers 404 to a signed-in user with mcp: %s", async (mcp) => {
+    const { fetch } = await withAdmin(defineCms({ ...base, mcp }));
     expect((await listTools(fetch)).status).toBe(404);
   });
 
   it("tells the admin in /schema whether the endpoint is on", async () => {
     const on = await withAdmin(defineCms(base));
     expect(await on.client.getSchema()).toMatchObject({ mcp: true });
-    const off = await withAdmin(defineCms({ ...base, mcp: false }));
+    const off = await withAdmin(defineCms({ ...base, mcp: undefined }));
     expect(await off.client.getSchema()).not.toHaveProperty("mcp");
   });
 
   it("sends the instructions to a signed-in user", async () => {
-    const { fetch } = await withAdmin();
+    const { fetch } = await withAdmin(defineCms(base));
     const client = await connect(fetch);
     expect(client.getInstructions()).toContain("get_schema");
   });
@@ -121,17 +122,18 @@ describe("the mcp endpoint", () => {
   });
 
   it("answers with no-store", async () => {
-    const { fetch } = await withAdmin();
+    const { fetch } = await withAdmin(defineCms(base));
     const res = await listTools(fetch);
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toContain("no-store");
   });
 
-  it("takes false or options", () => {
+  it("takes a boolean or options", () => {
     defineCms({ ...base, mcp: false });
-    defineCms({ ...base, mcp: { roles: { admin: true, editor: ["find_documents"] } } });
-    // @ts-expect-error `true` is no value.
     defineCms({ ...base, mcp: true });
+    defineCms({ ...base, mcp: { roles: { admin: true, editor: ["find_documents"] } } });
+    // @ts-expect-error A string is no value.
+    defineCms({ ...base, mcp: "on" });
     expect(() =>
       // @ts-expect-error A tool name MUST be known.
       defineCms({ ...base, mcp: { roles: { editor: ["drop_everything"] } } }),
@@ -141,7 +143,7 @@ describe("the mcp endpoint", () => {
 
 describe("get_schema", () => {
   it("returns the collections with the caller's permissions, without the admin's parts", async () => {
-    const { fetch } = await withAdmin();
+    const { fetch } = await withAdmin(defineCms(base));
     const { data } = await call(await connect(fetch), "get_schema");
 
     expect(data.collections.posts.fields.title).toMatchObject({ type: "text", required: true });
@@ -229,7 +231,7 @@ describe("the read tools", () => {
     ["an unknown key in sort", { collection: "posts", sort: "nope" }],
     ["an unknown path in populate", { collection: "posts", populate: "nope" }],
   ])("refuses %s", async (_, args) => {
-    const { fetch } = await withAdmin();
+    const { fetch } = await withAdmin(defineCms(base));
     const { isError, data } = await call(await connect(fetch), "find_documents", args);
     expect(isError).toBe(true);
     expect(data.message).toBeTruthy();
@@ -237,7 +239,7 @@ describe("the read tools", () => {
   });
 
   it("returns relation ids unless populate or depth asks for more", async () => {
-    const { fetch, cms } = await withAdmin(relational());
+    const { fetch, cms } = await withAdmin(related());
     const { a, t1, m, p } = await seed(cms);
     const client = await connect(fetch);
 
@@ -259,7 +261,7 @@ describe("the read tools", () => {
   });
 
   it("accepts the data of a read back in an update", async () => {
-    const { fetch, cms } = await withAdmin(relational());
+    const { fetch, cms } = await withAdmin(related());
     const { a, p } = await seed(cms);
     const client = await connect(fetch);
 
@@ -273,7 +275,7 @@ describe("the read tools", () => {
   });
 
   it("refuses a limit over 100", async () => {
-    const { fetch } = await withAdmin();
+    const { fetch } = await withAdmin(defineCms(base));
     const client = await connect(fetch);
     const result = await client.callTool({
       name: "find_documents",
@@ -341,7 +343,7 @@ describe("the document write tools", () => {
 
   it("puts the locale of a write in front of the path", async () => {
     const { fetch } = await withAdmin(
-      localized({ collections: { posts: { permalink: "/posts/{slug}" } } }).cms,
+      localized({ mcp: true, collections: { posts: { permalink: "/posts/{slug}" } } }).cms,
     );
     const { data } = await call(await connect(fetch), "create_document", {
       collection: "posts",
@@ -432,7 +434,7 @@ describe("the document write tools", () => {
   });
 
   it("writes and reads the locale it is given", async () => {
-    const { fetch } = await withAdmin(localized().cms);
+    const { fetch } = await withAdmin(localized({ mcp: true }).cms);
     const client = await connect(fetch);
     const { data } = await call(client, "create_document", {
       collection: "posts",
@@ -453,7 +455,7 @@ describe("the document write tools", () => {
   });
 
   it("refuses to delete a document another one needs, and lists that one", async () => {
-    const { fetch, cms } = await withAdmin(relational());
+    const { fetch, cms } = await withAdmin(related());
     const { p } = await seed(cms);
     const pin = await cms.create("pages", { title: "p" });
     const note = await cms.create("notes", { post: p.id, pin: pin.id });
@@ -877,7 +879,7 @@ describe("the instructions", () => {
 describe("uploads", () => {
   /** A site with a media library, a signed-in admin and an MCP client. */
   async function mediaSite(media: Partial<MediaOptions> = {}) {
-    const env = withMedia(media);
+    const env = withMedia(media, { mcp: true });
     await env.client.signUp(admin);
     return { ...env, mcp: await connect(env.fetch) };
   }
@@ -934,7 +936,7 @@ describe("uploads", () => {
   });
 
   it("refuses create_upload for a user without the right to upload", async () => {
-    const env = withMedia({ access: { create: ["admin"] } });
+    const env = withMedia({ access: { create: ["admin"] } }, { mcp: true });
     await env.client.signUp(admin);
     await postJson(env.fetch, "/auth/admin/create-user", editor);
     const ed = setup(env.cms);
@@ -982,7 +984,7 @@ describe("upload_from_url", () => {
   });
 
   async function mediaSite(media: Partial<MediaOptions> = {}) {
-    const env = withMedia(media);
+    const env = withMedia(media, { mcp: true });
     await env.client.signUp(admin);
     return { ...env, mcp: await connect(env.fetch) };
   }
@@ -1151,7 +1153,7 @@ describe("upload_from_url", () => {
   });
 
   it("refuses a type the library does not take and a user without the right to upload", async () => {
-    const env = withMedia({ accept: ["image/*"], access: { create: ["admin"] } });
+    const env = withMedia({ accept: ["image/*"], access: { create: ["admin"] } }, { mcp: true });
     await env.client.signUp(admin);
     await postJson(env.fetch, "/auth/admin/create-user", editor);
     const ed = setup(env.cms);

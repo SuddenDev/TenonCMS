@@ -30,7 +30,7 @@ export function oauthPlugins(origin: string, adminPath: string) {
  * variables), else in development of `devOrigin`, else of the adapter's hint. It MUST be `https`, or `http` on a
  * loopback host.
  * @param devOrigin The origin of the first request in development.
- * @returns `undefined` when core adds no OAuth: `mcp: false`, no admin, a host plugin that replaces one of core's,
+ * @returns `undefined` when core adds no OAuth: `mcp` off, no admin, a host plugin that replaces one of core's,
  *   a base URL that follows the request, or no usable origin. `mcp()` throws without one.
  */
 export function oauthOrigin(

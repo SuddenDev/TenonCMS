@@ -560,7 +560,7 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
     admin?: AdminDescriptor;
     /** The roles a user MAY get: the built-in ones, then the host's. */
     roles?: Role[];
-    /** `true` when the caller's role MAY use the agent tools. Missing with `mcp: false`. */
+    /** `true` when the caller's role MAY use the agent tools. Missing with `mcp` off. */
     mcp?: boolean;
   }>;
 
@@ -743,7 +743,7 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
 
   /**
    * Agent tokens: a token lets an AI agent act as its user on `/_tenon/mcp`, and nowhere else. With a session: a
-   * token cannot manage tokens. The routes exist unless `mcp: false`.
+   * token cannot manage tokens. The routes exist with `mcp` only.
    */
   agentTokens: {
     /** The caller's tokens. `all` lists every user's tokens, for admins only. `GET /_tenon/agent-tokens` */
@@ -762,7 +762,7 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
 
   /**
    * Connected agents: the AI agents a user approved in the browser with OAuth. Each acts as its user on
-   * `/_tenon/mcp`. With a session: an agent cannot manage agents. The routes exist unless `mcp: false`.
+   * `/_tenon/mcp`. With a session: an agent cannot manage agents. The routes exist with `mcp` only.
    */
   connectedAgents: {
     /** The caller's agents. `all` lists every user's agents, for admins only. `GET /_tenon/connected-agents` */

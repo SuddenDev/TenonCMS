@@ -8,7 +8,10 @@ export const MCP = `${origin}/_tenon/mcp`;
 type Cms = { fetch(request: Request): Promise<Response> };
 type Signed = Pick<ReturnType<typeof setup>, "cms" | "fetch">;
 
-const baseCms = () => defineCms(base);
+/** `base` with the agent tools on. */
+export const agentBase = { ...base, mcp: true } as const;
+
+const baseCms = () => defineCms(agentBase);
 
 export const ed = { name: "Ed", email: "ed@example.com", password: "password123", role: "editor" };
 

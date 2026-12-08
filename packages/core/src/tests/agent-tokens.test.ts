@@ -1,9 +1,9 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { AGENT_TOKEN_PREFIX } from "../agent-tokens/types.ts";
 import { defineCms } from "../index.ts";
-import { bearer, connect, ed, listTools, withEditor } from "./agents.ts";
+import { agentBase as base, bearer, connect, ed, listTools, withEditor } from "./agents.ts";
 import { png } from "./fixtures.ts";
-import { admin, base, origin, post, setup, withAdmin, withMedia } from "./setup.ts";
+import { admin, origin, post, setup, withAdmin, withMedia } from "./setup.ts";
 
 const DAY = 86_400;
 
@@ -125,8 +125,8 @@ describe("agent tokens", () => {
     expect(await client.agentTokens.list({ all: true })).toEqual([]);
   });
 
-  it("has no token routes with mcp: false", async () => {
-    const { client } = await withAdmin(defineCms({ ...base, mcp: false }));
+  it.each([undefined, false])("has no token routes with mcp: %s", async (mcp) => {
+    const { client } = await withAdmin(defineCms({ ...base, mcp }));
     await expect(client.agentTokens.list()).rejects.toMatchObject({ status: 404 });
   });
 });
@@ -250,7 +250,7 @@ describe("a token on /mcp", () => {
       [{ access: { read: () => true } }, 403],
       [{}, 200],
     ] as const) {
-      const env = withMedia(media);
+      const env = withMedia(media, { mcp: true });
       await env.client.signUp(admin);
       const { token } = await env.client.agentTokens.create({ name: "A", expiresIn: 30 * DAY });
       const file = await env.cms.media.upload(png, { filename: "dot.png", mimeType: "image/png" });

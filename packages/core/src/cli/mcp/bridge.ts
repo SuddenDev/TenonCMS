@@ -47,7 +47,7 @@ export function bridge(remote: Remote, upload: (input: unknown) => Promise<unkno
     async call(name: string, args: Record<string, unknown> | undefined): Promise<ToolResult> {
       try {
         if (name !== UPLOAD_MEDIA.name) return await remote.callTool(name, args);
-        // With `mcp: false`, the upload MUST fail like every other tool.
+        // With `mcp` off, the upload MUST fail like every other tool.
         await remote.connect();
         return { content: [{ type: "text", text: JSON.stringify(await upload(args)) }] };
       } catch (error) {

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { defineCms } from "../index.ts";
 import {
+  agentBase as base,
   AUTH,
   authorize,
   bearer,
@@ -15,7 +16,7 @@ import {
 } from "./agents.ts";
 import { png } from "./fixtures.ts";
 import { CLIENT_NAME, REDIRECT } from "./oauth-client.ts";
-import { admin, base, origin, post, setup, testDatabase, withAdmin, withMedia } from "./setup.ts";
+import { admin, origin, post, setup, testDatabase, withAdmin, withMedia } from "./setup.ts";
 
 /** An unsigned JWT with the given claims. */
 const jwt = (claims: object) =>
@@ -72,8 +73,8 @@ describe("the authorization server", () => {
     expect((await cms.fetch(new Request(`${AUTH}/jwks`))).status).toBe(404);
   });
 
-  it("has none with mcp: false", async () => {
-    const { cms } = setup(defineCms({ ...base, mcp: false }));
+  it.each([undefined, false])("has none with mcp: %s", async (mcp) => {
+    const { cms } = setup(defineCms({ ...base, mcp }));
     expect((await cms.fetch(new Request(`${AUTH}/jwks`))).status).toBe(404);
   });
 
@@ -148,7 +149,7 @@ describe("discovery", () => {
     expect(res.headers.has("www-authenticate")).toBe(false);
   });
 
-  it.each([{ admin: false }, { mcp: false }] as const)(
+  it.each([{ admin: false }, { mcp: false }, { mcp: undefined }] as const)(
     "has no documents and no challenge with %o",
     async (off) => {
       const { cms } = setup(defineCms({ ...base, ...off }));
@@ -336,7 +337,7 @@ describe("an OAuth token", () => {
   });
 
   it("is refused on a media file with a read rule", async () => {
-    const env = withMedia({ access: { read: () => true } });
+    const env = withMedia({ access: { read: () => true } }, { mcp: true });
     await env.client.signUp(admin);
     const { access_token } = await grant(env);
     const file = await env.cms.media.upload(png, { filename: "dot.png", mimeType: "image/png" });
@@ -504,8 +505,8 @@ describe("connected agents", () => {
     expect(await env.client.connectedAgents.list()).toHaveLength(1);
   });
 
-  it("has no agent routes with mcp: false", async () => {
-    const { client } = await withAdmin(defineCms({ ...base, mcp: false }));
+  it.each([undefined, false])("has no agent routes with mcp: %s", async (mcp) => {
+    const { client } = await withAdmin(defineCms({ ...base, mcp }));
     await expect(client.connectedAgents.list()).rejects.toMatchObject({ status: 404 });
   });
 

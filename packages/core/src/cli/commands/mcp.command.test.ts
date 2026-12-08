@@ -71,7 +71,7 @@ describe("siteFetch", () => {
       /tenon login https:\/\/example\.com/,
     ],
     ["a 401", token, async () => new Response("{}", { status: 401 }), /tenon login/],
-    ["a 404 of the endpoint", token, async () => new Response("{}", { status: 404 }), /mcp: false/],
+    ["a 404 of the endpoint", token, async () => new Response("{}", { status: 404 }), /mcp: true/],
     [
       "a 403",
       token,
@@ -135,7 +135,7 @@ describe("bridge", () => {
 
 describe("the bridge against a site", () => {
   it("calls a tool and uploads a file with its alt text", async () => {
-    const env = withMedia();
+    const env = withMedia({}, { mcp: true });
     await env.client.signUp(admin);
     const dir = project();
     writeFileSync(join(dir, "hero.png"), png);
@@ -165,7 +165,7 @@ describe("the bridge against a site", () => {
   });
 
   it("refuses an unknown file type without mimeType", async () => {
-    const env = withMedia();
+    const env = withMedia({}, { mcp: true });
     await env.client.signUp(admin);
     const dir = project();
     writeFileSync(join(dir, "data.xyz"), "x");
@@ -176,8 +176,8 @@ describe("the bridge against a site", () => {
     expect(text(result)).toContain("mimeType");
   });
 
-  it("refuses upload_media when the site sets mcp: false", async () => {
-    const env = withMedia({}, { mcp: false });
+  it("refuses upload_media when the site has mcp off", async () => {
+    const env = withMedia();
     await env.client.signUp(admin);
     const dir = project();
     writeFileSync(join(dir, "hero.png"), png);

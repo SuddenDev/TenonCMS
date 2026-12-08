@@ -1,6 +1,6 @@
 # mcp
 
-The MCP endpoint `/mcp`: tools that let an AI agent read and write content as the signed-in user. Each tool calls the caller's scoped local API, so validation, hooks and access rules are the same as for every other entry point. Finding the caller is [auth](../auth/README.md)'s job (`caller()`, `session`); what the caller MAY do is [access](../access/README.md)'s. This module owns the tool set, the instructions agents read in the handshake and the route that hands one request to the MCP SDK. `mcp: false` turns the route off.
+The MCP endpoint `/mcp`: tools that let an AI agent read and write content as the signed-in user. Each tool calls the caller's scoped local API, so validation, hooks and access rules are the same as for every other entry point. Finding the caller is [auth](../auth/README.md)'s job (`caller()`, `session`); what the caller MAY do is [access](../access/README.md)'s. This module owns the tool set, the instructions agents read in the handshake and the route that hands one request to the MCP SDK. The route is off until the `mcp` option is `true` or an object.
 
 ## Follow a tool call
 
