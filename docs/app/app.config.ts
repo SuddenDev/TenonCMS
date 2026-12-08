@@ -120,6 +120,28 @@ export default defineAppConfig({
         title: "font-medium",
       },
     },
+    // A blog card has no box: the cover, then the text in line with it. On hover, the cover grows only a little.
+    blogPost: {
+      slots: {
+        header: "rounded-md shadow-none ring ring-default",
+        title: "font-medium",
+      },
+      variants: {
+        orientation: {
+          vertical: {
+            body: "px-0 pb-0 sm:px-0 sm:pb-0",
+          },
+        },
+        to: {
+          true: {
+            image: "group-hover/blog-post:scale-103",
+          },
+        },
+      },
+      defaultVariants: {
+        variant: "naked",
+      },
+    },
     card: {
       defaultVariants: {
         variant: "subtle",

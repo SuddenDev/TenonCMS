@@ -90,7 +90,8 @@ const project = [
     <LandingFeatures class="frame-marks" />
     <LandingBatteries class="frame-marks" />
     <LandingGetStarted class="frame-marks" />
-    <LandingCards :cards="project" class="lg:border-default lg:border-b" />
+    <LandingLatestPosts class="pt-16" />
+    <LandingCards :cards="project" />
     <div aria-hidden class="hidden h-32 lg:block"></div>
   </div>
 </template>

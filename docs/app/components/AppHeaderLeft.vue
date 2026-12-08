@@ -15,6 +15,11 @@ const sections = computed(() =>
       active: route.path.startsWith(`${item.path}/`),
     })),
 );
+
+const links = computed(() => [
+  ...sections.value,
+  { label: "Blog", to: "/blog", active: route.path.startsWith("/blog") },
+]);
 </script>
 
 <template>
@@ -22,5 +27,5 @@ const sections = computed(() =>
     <AppHeaderLogo class="h-6 w-auto shrink-0" />
   </NuxtLink>
 
-  <UNavigationMenu :items="sections" variant="link" class="ms-4 hidden lg:flex" />
+  <UNavigationMenu :items="links" variant="link" class="ms-4 hidden lg:flex" />
 </template>
