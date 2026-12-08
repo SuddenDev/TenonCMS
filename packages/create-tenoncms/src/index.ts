@@ -6,7 +6,7 @@ import { basename, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import * as p from "@clack/prompts";
 import { fetchTemplates, readIndex, scaffold, toPackageName } from "./scaffold.ts";
-import { devCommands, firstUserNote, setupNotes } from "./next-steps.ts";
+import { agentNote, devCommands, firstUserNote, setupNotes } from "./next-steps.ts";
 import { type AuthMethod, requireAuthMethods } from "./stack.ts";
 
 const SOURCE = "gh:SuddenDev/TenonCMS/templates";
@@ -31,6 +31,7 @@ const HELP = `Usage: npm create tenoncms [dir] [options]
                         imagekit, bunny, imgproxy, thumbor. vercel: none, vercel, ipx, … cloudflare: cloudflare, …
   --email <name>        none, smtp or cloudflare. Default: none
   --auth <list>         Sign-in methods: password, passkey, magic-link, email-otp. Default: password
+  --mcp, --no-mcp       Let AI agents edit content: mcp in tenon.config.ts and an .mcp.json. Default: on
   --pm <name>           npm, pnpm, yarn or bun
   --install, --no-install
   --git, --no-git
@@ -63,6 +64,7 @@ async function main() {
       images: { type: "string" },
       email: { type: "string" },
       auth: { type: "string" },
+      mcp: { type: "boolean" },
       pm: { type: "string" },
       install: { type: "boolean" },
       git: { type: "boolean" },
@@ -163,6 +165,9 @@ async function main() {
           }),
         )
       : (["password"] as AuthMethod[]));
+  const mcp =
+    flags.mcp ??
+    (ask ? await answer(p.confirm({ message: "Let AI agents edit content (MCP)?" })) : true);
   const detected = detectPackageManager();
   const pm = (flags.pm ??
     (ask
@@ -193,6 +198,7 @@ async function main() {
     images,
     email,
     auth,
+    mcp,
     pm,
     tenonVersion: await latestTenon(),
   };
@@ -206,6 +212,8 @@ async function main() {
   const steps = [cd && `cd ${cd}`, !install && `${pm} install`, ...devCommands(pm, target)];
   p.note(steps.filter(Boolean).join("\n"), "Next steps");
   for (const note of setupNotes(choices, index)) p.log.info(note);
+  const agent = agentNote(choices, index);
+  if (agent) p.log.info(agent);
   p.outro(firstUserNote(auth));
 }
 

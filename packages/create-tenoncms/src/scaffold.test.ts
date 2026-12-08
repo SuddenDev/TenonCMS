@@ -76,6 +76,27 @@ describe("scaffold", () => {
     });
   });
 
+  it("turns the agent tools on, and leaves them out with mcp: false", async () => {
+    const choices = {
+      name: "a",
+      framework: "astro",
+      template: "minimal",
+      target: "node",
+      database: "libsql",
+      storage: "local",
+    };
+    const on = project();
+    await scaffold(templates, on, choices);
+    expect(read(on, "tenon.config.ts")).toContain("mcp: true,");
+    expect(read(on, "README.md")).toContain("`npx tenon login http://localhost:4321`");
+
+    const off = project();
+    await scaffold(templates, off, { ...choices, mcp: false });
+    expect(read(off, "tenon.config.ts")).not.toContain("mcp:");
+    expect(existsSync(join(off, ".mcp.json"))).toBe(false);
+    expect(read(off, "README.md")).not.toContain("tenon login");
+  });
+
   it("points .mcp.json at the dev server of each framework and target", async () => {
     const index = await readIndex(templates);
     const urls: Record<string, string> = {};
