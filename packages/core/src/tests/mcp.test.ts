@@ -539,7 +539,7 @@ describe("the global write tools", () => {
     expect(isError).toBe(true);
   });
 
-  it("lists the twelve content tools and the three upload tools", async () => {
+  it("lists the fourteen content tools and the three upload tools", async () => {
     const { fetch } = await withAdmin(defineCms(base));
     const { tools } = await (await connect(fetch)).listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
@@ -553,12 +553,77 @@ describe("the global write tools", () => {
       "get_schema",
       "publish_document",
       "publish_global",
+      "schedule_document",
+      "schedule_global",
       "set_global",
       "unpublish_document",
       "unpublish_global",
       "update_document",
       "upload_from_url",
     ]);
+  });
+});
+
+describe("the schedule tools", () => {
+  const scheduled = () =>
+    defineCms({
+      ...base,
+      collections: {
+        posts: { ...base.collections.posts, schedule: true },
+        notes: { fields: { title: { type: "text" } } },
+      },
+      globals: { site: { ...base.globals.site, schedule: true } },
+    });
+
+  it("publishes a document and a global when the job clock reaches the time", async () => {
+    const { fetch, cms } = await withAdmin(scheduled());
+    const client = await connect(fetch);
+    const post = await cms.create("posts", { title: "Later" }, { draft: true });
+    await cms.setGlobal("site", { name: "Later" }, { draft: true });
+    const at = "2020-01-01T09:00:00+01:00";
+
+    const doc = await call(client, "schedule_document", {
+      collection: "posts",
+      id: post.id,
+      action: "publish",
+      at,
+    });
+    const global = await call(client, "schedule_global", { global: "site", action: "publish", at });
+    expect(doc).toMatchObject({ isError: false, data: { action: "publish", at } });
+    expect(global.isError).toBe(false);
+    expect(await cms.findById("posts", post.id)).toBeUndefined();
+
+    await cms.jobs.run();
+    expect(await cms.findById("posts", post.id)).toMatchObject({ title: "Later" });
+    expect(await cms.getGlobal("site")).toMatchObject({ name: "Later" });
+  });
+
+  it("refuses a time without an offset, an entry without scheduling and a missing document", async () => {
+    const { fetch, cms } = await withAdmin(scheduled());
+    const client = await connect(fetch);
+    const post = await cms.create("posts", { title: "A" }, { draft: true });
+    const note = await cms.create("notes", { title: "N" }, { draft: true });
+    const args = (collection: string, id: string, at = "2027-01-01T09:00:00Z") => ({
+      collection,
+      id,
+      action: "publish",
+      at,
+    });
+
+    const local = await client.callTool({
+      name: "schedule_document",
+      arguments: args("posts", post.id, "2027-01-01T09:00:00"),
+    });
+    expect(local.isError).toBe(true);
+    expect(await call(client, "schedule_document", args("notes", note.id))).toMatchObject({
+      isError: true,
+      data: { errors: { "": expect.stringContaining("Scheduling is off") } },
+    });
+    expect(await call(client, "schedule_document", args("posts", "nope"))).toMatchObject({
+      isError: true,
+      data: { message: expect.stringContaining('No document "nope"') },
+    });
+    expect(await cms.jobs.run()).toMatchObject({ ran: 0 });
   });
 });
 

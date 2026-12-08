@@ -38,7 +38,7 @@ A draft save in another locale still writes the shared fields, which the job pub
 
 ## Access
 
-- **Scheduling** needs the `update` rule of the entry now. The job runs as the server (`overrideAccess`), so it checks nothing when it fires and `updated_by` is `null`. Running as the scheduling user is a follow-up.
+- **Scheduling** needs the `update` rule of the entry now. The same holds for the agent tools `schedule_document` and `schedule_global` of [mcp](../mcp/README.md), which call the local methods. The job runs as the server (`overrideAccess`), so it checks nothing when it fires and `updated_by` is `null`. Running as the scheduling user is a follow-up.
 - **Managing jobs**: `jobs/operations/job-access.ts` lets a job with a `target` follow the `update` rule of that target with the job's document id, not the task's rule. A job whose target left the schema falls back to the task's rule (admins). So an editor who MAY update a document sees, cancels and runs its schedule jobs through `GET /jobs?status=queued&target=…&docId=…`.
 - **`/schema`**: `access/permissions.ts` adds `jobs: [{ name, description }]`. The `tenon:` tasks are in the list for users who MAY update some entry with `schedule`.
 

@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { globalMetaKeys } from "../../content/population/validate-select.ts";
-import { apiOf, dataInput as data, readInput, readsOf, writeInput as write } from "./inputs.ts";
+import {
+  apiOf,
+  dataInput as data,
+  readInput,
+  readsOf,
+  SCHEDULED_DRAFT,
+  scheduleInput,
+  writeInput as write,
+} from "./inputs.ts";
 import { requireGlobal } from "./targets.ts";
 import { defineTool } from "./types.ts";
 
@@ -38,6 +46,18 @@ export const publishGlobalTool = defineTool({
   run: async (context, { global, locale }) => {
     requireGlobal(context, global);
     return context.cms.publishGlobal(global, { locale });
+  },
+});
+
+export const scheduleGlobalTool = defineTool({
+  name: "schedule_global",
+  description: `Publishes or unpublishes a global at a later time. The global needs schedule: true in get_schema. A new schedule replaces the queued one of the same action. ${SCHEDULED_DRAFT}`,
+  input: z.object({ global, ...scheduleInput }),
+  annotations: { readOnlyHint: false },
+  run: async (context, { global, action, at, locale }) => {
+    requireGlobal(context, global);
+    const job = await context.cms.scheduleGlobal(global, { action, at, locale });
+    return { jobId: job.id, action, at };
   },
 });
 

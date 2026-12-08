@@ -7,6 +7,8 @@ import {
   dataInput as data,
   readInput,
   readsOf,
+  SCHEDULED_DRAFT,
+  scheduleInput,
   writeInput as write,
   type ReadInput,
 } from "./inputs.ts";
@@ -111,6 +113,19 @@ export const unpublishDocumentTool = defineTool({
     const document = await context.cms.unpublish(collection, id, { locale });
     if (!document) throw missingDocument(collection, id);
     return document;
+  },
+});
+
+export const scheduleDocumentTool = defineTool({
+  name: "schedule_document",
+  description: `Publishes or unpublishes a document at a later time. The collection needs schedule: true in get_schema. A new schedule replaces the queued one of the same action. ${SCHEDULED_DRAFT}`,
+  input: z.object({ collection, id: z.string(), ...scheduleInput }),
+  annotations: { readOnlyHint: false },
+  run: async (context, { collection, id, action, at, locale }) => {
+    requireCollection(context, collection);
+    const job = await context.cms.schedule(collection, id, { action, at, locale });
+    if (!job) throw missingDocument(collection, id);
+    return { jobId: job.id, action, at };
   },
 });
 

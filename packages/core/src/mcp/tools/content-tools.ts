@@ -4,12 +4,14 @@ import {
   findDocumentsTool,
   getDocumentTool,
   publishDocumentTool,
+  scheduleDocumentTool,
   unpublishDocumentTool,
   updateDocumentTool,
 } from "./document.tools.ts";
 import {
   getGlobalTool,
   publishGlobalTool,
+  scheduleGlobalTool,
   setGlobalTool,
   unpublishGlobalTool,
 } from "./global.tools.ts";
@@ -26,8 +28,10 @@ export const contentTools: readonly McpTool[] = [
   updateDocumentTool,
   publishDocumentTool,
   unpublishDocumentTool,
+  scheduleDocumentTool,
   deleteDocumentTool,
   setGlobalTool,
   publishGlobalTool,
   unpublishGlobalTool,
+  scheduleGlobalTool,
 ];

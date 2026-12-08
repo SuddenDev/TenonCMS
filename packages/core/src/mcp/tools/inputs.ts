@@ -1,6 +1,7 @@
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { readOptions } from "../../http/query/read-options.ts";
+import { SCHEDULE_ACTIONS } from "../../schedule/types.ts";
 import type { Fields } from "../../schema/index.ts";
 import type { ToolContext } from "./types.ts";
 
@@ -33,6 +34,23 @@ export const writeInput = {
   draft: z.boolean().optional().describe("Save a draft instead of publishing."),
   locale: z.string().optional().describe("The locale to write. Default: the default locale."),
 };
+
+/**
+ * The inputs of a schedule tool. `at` MUST carry its offset: a local time would be read in the server's time zone.
+ */
+export const scheduleInput = {
+  action: z.enum(SCHEDULE_ACTIONS),
+  at: z.iso
+    .datetime({ offset: true })
+    .describe(
+      'When, with the time zone offset, like "2027-01-01T09:00:00+01:00". Ask the user for their time zone if you do not know it.',
+    ),
+  locale: writeInput.locale,
+};
+
+/** What a schedule tool tells the agent about the lock that `requireUnscheduled()` puts on the draft. */
+export const SCHEDULED_DRAFT =
+  "Until a scheduled publish runs, its draft cannot change. Only the user can cancel it, in the admin.";
 
 export type ReadInput = {
   select?: string;

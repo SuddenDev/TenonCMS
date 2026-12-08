@@ -18,25 +18,27 @@ The caller is a session (a cookie, or the bearer session of `tenon login`), an [
 
 `mcp.roles` limits the tools by role. `tool-access.ts` owns the decision: `canCallTool()` for one tool, `canUseAgentTools()` for the endpoint as a whole, `checkMcpOptions()` for the option at startup. The endpoint answers `403` to a role without any tool and gives the SDK only the tools of the caller's role, so `tools/list` hides the others and a call of one answers as an unknown tool. The same check keeps such a role from creating an agent token (`createAgentToken()`) and removes `mcp` from its `/schema` (`withPermissions()`), so the admin hides the Agents tab and the consent page. The role is read at each request.
 
+`schedule_document` and `schedule_global` call `cms.schedule()` and `cms.scheduleGlobal()` of [schedule](../schedule/README.md). Their `at` MUST be an ISO time with an offset or `Z` (`z.iso.datetime({ offset: true })`): `new Date()` reads a time without one in the server's time zone, which the agent does not know. They return `{ jobId, action, at }` with `at` as sent, so the agent repeats the time in the user's zone. No tool cancels a schedule. The descriptions tell the agent that the lock on the draft (`requireUnscheduled()`) is lifted only in the admin.
+
 A new tool goes into `tools/content-tools.ts`, and its name into `MCP_TOOL_NAMES`. It MUST work only through its `ToolContext`.
 
 ## Files
 
-| Path                        | What it does                                                                                                                         |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `instructions.ts`           | `MCP_INSTRUCTIONS`: what every agent reads in the handshake.                                                                         |
-| `content-server.ts`         | `contentServer()`: the `McpServer` of one request, with the instructions and the tools. Turns a thrown error into a tool error.      |
-| `endpoints/mcp.endpoint.ts` | `mcpEndpoint()`: the `/mcp` route and the SDK's handler. The SDK answers `GET` and `DELETE` with 405.                                |
-| `tools/types.ts`            | `ToolContext`, `McpTool` and `defineTool()`, which types `run()`'s input from the zod object.                                        |
-| `tool-access.ts`            | `MCP_TOOL_NAMES`, `McpOptions`, `canCallTool()`, `canUseAgentTools()` and `checkMcpOptions()`: the tools of each role.               |
-| `upload-steps.ts`           | `uploadSteps()`: `create`, `complete` and `fromUrl` of one caller, on the media module's upload operations.                          |
-| `remote-file.ts`            | `withRemoteFile()`: fetches a file a caller named, under the fetch rules, and hands it to a callback.                                |
-| `tools/upload.tools.ts`     | `create_upload`, `complete_upload`, `upload_from_url` and `uploadTools`.                                                             |
-| `tools/content-tools.ts`    | `contentTools`: every tool of `/mcp` that needs no media library.                                                                    |
-| `tools/targets.ts`          | `requireCollection()`, `requireGlobal()` and `missingDocument()`: 404 errors with messages for an agent.                             |
-| `tools/inputs.ts`           | The shared inputs (`readInput`, `dataInput`, `writeInput`), `readsOf()` and `apiOf()`, which switches to drafts.                     |
-| `tools/schema.tool.ts`      | `get_schema`: the caller's `/schema` JSON without the parts only the admin reads.                                                    |
-| `tools/document.tools.ts`   | `find_documents`, `get_document`, `create_document`, `update_document`, `publish_document`, `unpublish_document`, `delete_document`. |
-| `tools/global.tools.ts`     | `get_global`, `set_global`, `publish_global`, `unpublish_global`.                                                                    |
+| Path                        | What it does                                                                                                                                              |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `instructions.ts`           | `MCP_INSTRUCTIONS`: what every agent reads in the handshake.                                                                                              |
+| `content-server.ts`         | `contentServer()`: the `McpServer` of one request, with the instructions and the tools. Turns a thrown error into a tool error.                           |
+| `endpoints/mcp.endpoint.ts` | `mcpEndpoint()`: the `/mcp` route and the SDK's handler. The SDK answers `GET` and `DELETE` with 405.                                                     |
+| `tools/types.ts`            | `ToolContext`, `McpTool` and `defineTool()`, which types `run()`'s input from the zod object.                                                             |
+| `tool-access.ts`            | `MCP_TOOL_NAMES`, `McpOptions`, `canCallTool()`, `canUseAgentTools()` and `checkMcpOptions()`: the tools of each role.                                    |
+| `upload-steps.ts`           | `uploadSteps()`: `create`, `complete` and `fromUrl` of one caller, on the media module's upload operations.                                               |
+| `remote-file.ts`            | `withRemoteFile()`: fetches a file a caller named, under the fetch rules, and hands it to a callback.                                                     |
+| `tools/upload.tools.ts`     | `create_upload`, `complete_upload`, `upload_from_url` and `uploadTools`.                                                                                  |
+| `tools/content-tools.ts`    | `contentTools`: every tool of `/mcp` that needs no media library.                                                                                         |
+| `tools/targets.ts`          | `requireCollection()`, `requireGlobal()` and `missingDocument()`: 404 errors with messages for an agent.                                                  |
+| `tools/inputs.ts`           | The shared inputs (`readInput`, `dataInput`, `writeInput`, `scheduleInput`), `readsOf()` and `apiOf()`, which switches to drafts.                         |
+| `tools/schema.tool.ts`      | `get_schema`: the caller's `/schema` JSON without the parts only the admin reads.                                                                         |
+| `tools/document.tools.ts`   | `find_documents`, `get_document`, `create_document`, `update_document`, `publish_document`, `unpublish_document`, `schedule_document`, `delete_document`. |
+| `tools/global.tools.ts`     | `get_global`, `set_global`, `publish_global`, `unpublish_global`, `schedule_global`.                                                                      |
 
 A read tool sets `readOnlyHint: true`, `create_document` and the upload tools set `destructiveHint: false`, every other write keeps the protocol's default, destructive. `upload_from_url` also sets `openWorldHint: true`. `update_document` and `set_global` change only the top-level fields they receive. The document reads, `create_document`, `update_document` and `publish_document` return the document with its `permalink`, so an agent does not guess the address of a page: the reads ask for it, the writes add it with `permalinkUrl()`. Tests are in `tests/mcp.test.ts` and, on workerd, `tests/mcp.workerd.test.ts`.
