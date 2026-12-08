@@ -176,13 +176,16 @@ const UPLOAD_MEDIA: Tool & { description: string; annotations: object } = {
 };
 
 /**
- * What the bridge answers to `tools/list` and `tools/call`: the site's tools plus `upload_media`.
+ * What the bridge answers to `tools/list` and `tools/call`: the site's tools, plus `upload_media` when the site lists
+ * `create_upload`.
  * `call` never throws: a failure returns as a tool error, so the model reads what to do.
  */
 export function bridge(remote: Remote, upload: (input: unknown) => Promise<unknown>) {
   return {
     async list() {
-      return { tools: [...(await remote.listTools()), UPLOAD_MEDIA] };
+      const tools = await remote.listTools();
+      const uploads = tools.some((tool) => tool.name === "create_upload");
+      return { tools: uploads ? [...tools, UPLOAD_MEDIA] : tools };
     },
     async call(name: string, args: Record<string, unknown> | undefined): Promise<ToolResult> {
       try {

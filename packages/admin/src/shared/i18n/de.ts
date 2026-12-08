@@ -244,6 +244,8 @@ export default {
       approved: "Erlaubt. Zurück zum Agenten.",
       denied: "Abgelehnt. Der Agent bleibt getrennt.",
       invalid: "Diese Anfrage ist nicht mehr gültig. Starte die Verbindung im Agenten erneut.",
+      forbidden:
+        "Deine Rolle ({role}) kann auf dieser Website keine KI-Agenten nutzen. Frag einen Admin.",
     },
     invite: {
       title: "Einladung annehmen",

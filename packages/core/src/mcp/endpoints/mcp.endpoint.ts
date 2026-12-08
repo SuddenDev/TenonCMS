@@ -6,26 +6,36 @@ import { outerScope } from "../../cms/runtime/operation-context.ts";
 import type { Caller, Core } from "../../cms/runtime/types.ts";
 import { errorReply } from "../../http/errors.ts";
 import type { Env } from "../../http/middleware/types.ts";
+import { ForbiddenError } from "../../errors.ts";
 import { contentServer } from "../content-server.ts";
+import { canCallTool, canUseAgentTools, type McpOptions } from "../tool-access.ts";
 import type { SchemaFor } from "../../schema/config/schema-json.ts";
 import { contentTools } from "../tools/content-tools.ts";
 import { uploadTools } from "../tools/upload.tools.ts";
+import type { McpTool } from "../tools/types.ts";
 import { uploadSteps, type UploadSteps } from "../upload-steps.ts";
 
 /** What the route hands to the SDK's factory for one request. */
-type McpCall = { cms: LocalApi; visitor: Caller; request: Request; uploads?: UploadSteps };
+type McpCall = {
+  cms: LocalApi;
+  visitor: Caller;
+  request: Request;
+  tools: McpTool[];
+  uploads?: UploadSteps;
+};
 
 /**
  * `/mcp`: the tools for AI agents, on the local API of the request's user. It MUST mount behind `session` and
  * `apiKeyReach()`, and reads no credential itself. Each request gets its own server, so callers share nothing.
  * A thrown error answers as a tool error with the body of the HTTP API. With a media library it also lists the
- * upload tools, on the upload steps of the request's user.
+ * upload tools, on the upload steps of the request's user. Each user gets the tools `mcp.roles` gives their role.
  * @returns The route. The SDK answers `GET` and `DELETE` with 405.
+ * @throws {ForbiddenError} 403 for a role without any tool.
  */
-export function mcpEndpoint(core: Core, schemaFor: SchemaFor) {
+export function mcpEndpoint(core: Core, options: McpOptions, schemaFor: SchemaFor) {
   const tools = core.media ? [...contentTools, ...uploadTools] : contentTools;
   const handler = createMcpHandler(({ authInfo }) => {
-    const { cms, visitor, request, uploads } = authInfo!.extra as McpCall;
+    const { cms, visitor, request, tools, uploads } = authInfo!.extra as McpCall;
     return contentServer(
       tools,
       {
@@ -41,11 +51,15 @@ export function mcpEndpoint(core: Core, schemaFor: SchemaFor) {
   });
 
   return new Hono<Env>().all("/mcp", async (c) => {
+    const { role } = c.var.user;
+    if (!canUseAgentTools(options, role)) throw new ForbiddenError(403);
+
     const scope = outerScope({ user: c.var.user });
     const call: McpCall = {
       cms: c.var.cms,
       visitor: { user: c.var.user, perspective: c.var.perspective },
       request: c.req.raw,
+      tools: tools.filter((tool) => canCallTool(options, role, tool.name)),
       uploads: core.media && uploadSteps(core, scope, await linkOrigin(core, c.req.url)),
     };
     return handler.fetch(c.req.raw, {

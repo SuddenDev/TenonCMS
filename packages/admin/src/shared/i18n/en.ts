@@ -236,6 +236,7 @@ export default {
       approved: "Approved. Go back to the agent.",
       denied: "Denied. The agent stays disconnected.",
       invalid: "This request is no longer valid. Start the connection in the agent again.",
+      forbidden: "Your role ({role}) cannot use AI agents on this site. Ask an admin.",
     },
     invite: {
       title: "Accept invitation",

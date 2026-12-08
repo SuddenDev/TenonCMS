@@ -29,7 +29,7 @@ export const schema = ref<
     localization?: { locales: string[]; defaultLocale: string };
     roles?: Role[];
     email?: boolean;
-    /** Whether the MCP endpoint is on, so the account settings offer agent tokens. */
+    /** Whether the user's role MAY use the MCP endpoint, so the account settings offer agent tokens. */
     mcp?: boolean;
     /** The background tasks the user MAY see. Empty without any. */
     jobs?: { name: string; description: string }[];

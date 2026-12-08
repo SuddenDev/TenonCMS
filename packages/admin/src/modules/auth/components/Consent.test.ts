@@ -16,6 +16,7 @@ const BACK = "http://localhost:33418/callback?code=c1";
 beforeEach(() => {
   i18n.global.locale.value = "en";
   vi.spyOn(client, "getSession").mockResolvedValue({ user } as never);
+  vi.spyOn(client, "getSchema").mockResolvedValue({ mcp: true });
   vi.spyOn(client, "request").mockRejectedValue(new CmsError(404, {}));
   vi.spyOn(client.oauth, "client").mockResolvedValue({
     client_id: CLIENT_ID,
@@ -104,4 +105,12 @@ it("offers no answer for a client the site does not know", async () => {
   const { root } = await render(`/consent?${LOCAL}`);
   await vi.waitFor(() => expect(one(root, "consent-invalid")).not.toBeNull());
   expect(one(root, "consent-approve")).toBeNull();
+});
+
+it("tells a user whose role has no agent tools, without an approve button", async () => {
+  vi.mocked(client.getSchema).mockResolvedValue({});
+  const { root } = await render(`/consent?${LOCAL}`);
+  await vi.waitFor(() => expect(one(root, "consent-forbidden")).not.toBeNull());
+  expect(one(root, "consent-approve")).toBeNull();
+  expect(client.oauth.answer).not.toHaveBeenCalled();
 });

@@ -2,6 +2,8 @@ import { z } from "zod";
 import type { CmsUser } from "../../admin/index.d.ts";
 import type { Core } from "../../cms/runtime/types.ts";
 import { findAgentTokens } from "../../db/queries/agent-tokens/find-agent-tokens.query.ts";
+import { ForbiddenError } from "../../errors.ts";
+import { canUseAgentTools } from "../../mcp/tool-access.ts";
 import { validateInput } from "../../schema/validation/validate-input.ts";
 import { toAgentToken } from "../to-agent-token.ts";
 import { AGENT_TOKEN_CONFIG, AGENT_TOKEN_DAYS, type NewAgentToken } from "../types.ts";
@@ -24,12 +26,14 @@ const agentTokenInput = z.object({
  * @param data `name`, and `expiresIn` in seconds: 30, 90 or 365 days.
  * @returns The token with its secret. The secret is never readable again.
  * @throws {ValidationError} For a bad name or lifetime.
+ * @throws {ForbiddenError} 403 for a role that `mcp.roles` gives no tool.
  */
 export async function createAgentToken(
   core: Core,
   user: CmsUser,
   data: unknown,
 ): Promise<NewAgentToken> {
+  if (!core.mcp || !canUseAgentTools(core.mcp, user.role)) throw new ForbiddenError(403);
   const { name, expiresIn } = validateInput(agentTokenInput, data);
 
   const { api } = (await core.auth()) as unknown as { api: Api };

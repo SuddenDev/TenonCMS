@@ -123,6 +123,7 @@ export {
 } from "./helpers/index.ts";
 
 export type { RobotsOptions, SitemapOptions } from "./seo/config/types.ts";
+export type { McpOptions, McpToolName } from "./mcp/tool-access.ts";
 export type { RichtextDocument, RichtextNode, RichtextReference } from "./richtext/config/types.ts";
 export type {
   LinkRead,

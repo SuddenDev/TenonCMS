@@ -10,6 +10,7 @@ import type { LifecycleHooks } from "../../lifecycle/types.ts";
 import type { Plugin } from "../../plugins/index.ts";
 import type { settings } from "../../presets/settings.ts";
 import type { RoleOptions } from "../../users/roles.ts";
+import type { McpOptions } from "../../mcp/tool-access.ts";
 import type { DatabaseOptions } from "../../db/create-db.ts";
 import type { RobotsOptions, SitemapOptions } from "../../seo/config/types.ts";
 import type { RichtextOptions } from "../../richtext/config/types.ts";
@@ -248,8 +249,11 @@ export type CmsOptions<
   sitemap?: SitemapOptions | false;
   /** `/robots.txt`: allows the site and points to the sitemap. `rules` changes the groups. `false` turns it off. */
   robots?: RobotsOptions | false;
-  /** `/_tenon/mcp`: tools for AI agents that act as a signed-in user. `false` turns it off, with the agent tokens. */
-  mcp?: false;
+  /**
+   * `/_tenon/mcp`: tools for AI agents that act as a signed-in user. `false` turns it off, with the agent tokens.
+   * `roles` limits which roles MAY use which tools.
+   */
+  mcp?: McpOptions | false;
   /**
    * Background work: tasks that `cms.jobs.queue()` and cron entries queue, and the `secret` of the `/jobs/run` clock
    * route. Plugins add their own tasks.

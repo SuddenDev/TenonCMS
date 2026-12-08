@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { LocalApi } from "../../cms/api/local-api.ts";
 import type { Core } from "../../cms/runtime/types.ts";
+import type { McpToolName } from "../tool-access.ts";
 import type { UploadSteps } from "../upload-steps.ts";
 
 /** What a tool works with. It holds no request and no headers, so a tool cannot depend on how the caller signed in. */
@@ -19,7 +20,7 @@ export type ToolContext = {
 };
 
 export type McpTool<I extends z.ZodObject = z.ZodObject> = {
-  name: string;
+  name: McpToolName;
   description: string;
   input: I;
   /**

@@ -43,6 +43,7 @@ import { createEmail } from "../email/create-email.ts";
 import { emailTemplates } from "../email/templates.ts";
 import { normalizeRoles } from "../users/roles.ts";
 import { checkAccess, checkRoles } from "../access/check-access.ts";
+import { checkMcpOptions } from "../mcp/tool-access.ts";
 import { resolveJobs } from "../jobs/config/resolve-jobs.ts";
 import { scheduleTasks } from "../schedule/tasks.ts";
 import { runJobs } from "../jobs/operations/run-jobs.operation.ts";
@@ -177,6 +178,7 @@ export function defineCms<
   const knownRoles = new Set(roles.map((r) => r.name));
   for (const [key, { access }] of adminRuntime?.actions ?? [])
     checkRoles(knownRoles, `admin action "${key}"`, { run: access });
+  if (mcpOption) checkMcpOptions(mcpOption, knownRoles);
 
   const count = (o: object) => Object.keys(o).length;
   consola
@@ -282,7 +284,7 @@ export function defineCms<
       translations,
       sitemap,
       robots,
-      mcp: mcpOption !== false,
+      mcp: mcpOption === false ? false : (mcpOption ?? {}),
       jobs: { ...jobs, wake },
       webhooks,
       localApi: (scope) => createLocalApi(core, scope),

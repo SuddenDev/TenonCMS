@@ -2,6 +2,7 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineCms, type MediaOptions } from "../index.ts";
 import { local } from "../media/storage/local/index.ts";
+import { withEditor } from "./agents.ts";
 import { png, png300 } from "./fixtures.ts";
 import {
   admin,
@@ -126,10 +127,15 @@ describe("the mcp endpoint", () => {
     expect(res.headers.get("cache-control")).toContain("no-store");
   });
 
-  it("takes only false for the option", () => {
+  it("takes false or options", () => {
     defineCms({ ...base, mcp: false });
-    // @ts-expect-error `false` is the only value.
+    defineCms({ ...base, mcp: { roles: { admin: true, editor: ["find_documents"] } } });
+    // @ts-expect-error `true` is no value.
     defineCms({ ...base, mcp: true });
+    expect(() =>
+      // @ts-expect-error A tool name MUST be known.
+      defineCms({ ...base, mcp: { roles: { editor: ["drop_everything"] } } }),
+    ).toThrow();
   });
 });
 
@@ -1127,5 +1133,78 @@ describe("upload_from_url", () => {
       "mime_type",
     ]);
     expect([...schema.required].sort()).toEqual(["download_url", "file_id"]);
+  });
+});
+
+describe("the tools of each role", () => {
+  type Roles = Record<string, boolean | string[]>;
+  const limited = (roles: Roles, extra: object = {}) =>
+    withEditor(defineCms({ ...base, ...extra, mcp: { roles: roles as never } }));
+  const toolNames = async (fetch: Fetch) =>
+    (await (await connect(fetch)).listTools()).tools.map((tool) => tool.name).sort();
+
+  it("lists the tools of the role's list, with get_schema", async () => {
+    const { fetch, editor } = await limited({ admin: true, editor: ["find_documents"] });
+
+    expect(await toolNames(editor.fetch)).toEqual(["find_documents", "get_schema"]);
+    expect(await toolNames(fetch)).toContain("delete_document");
+  });
+
+  it("refuses a call of a tool outside the role's list", async () => {
+    const { cms, editor } = await limited({ editor: ["find_documents"] });
+    const client = await connect(editor.fetch);
+
+    const result = await client
+      .callTool({
+        name: "create_document",
+        arguments: { collection: "posts", data: { title: "A" } },
+      })
+      .catch((error: Error) => ({ isError: true, error }));
+
+    expect(result.isError).toBe(true);
+    expect(await cms.find("posts")).toHaveLength(0);
+  });
+
+  it.each([
+    ["is not listed", { admin: true }],
+    ["is false", { admin: true, editor: false }],
+    ["has an empty list", { admin: true, editor: [] }],
+  ])("answers 403 to a role that %s", async (_, roles) => {
+    const { fetch, editor } = await limited(roles);
+    expect((await listTools(editor.fetch)).status).toBe(403);
+    expect((await listTools(fetch)).status).toBe(200);
+  });
+
+  it("refuses an agent token to a role without the tools, and keeps its list", async () => {
+    const { editor } = await limited({ admin: true });
+    await expect(
+      editor.client.agentTokens.create({ name: "Agent", expiresIn: 30 * 86_400 }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(editor.client.agentTokens.list()).resolves.toEqual([]);
+  });
+
+  it("counts a role change at the next request", async () => {
+    const { fetch, editor } = await limited(
+      { admin: true, editor: true },
+      { roles: { author: {} } },
+    );
+    expect((await listTools(editor.fetch)).status).toBe(200);
+
+    await postJson(fetch, "/auth/admin/set-role", { userId: editor.id, role: "author" });
+    expect((await listTools(editor.fetch)).status).toBe(403);
+  });
+
+  it("tells each user in /schema whether they can use the tools", async () => {
+    const { client, editor } = await limited({ admin: true });
+    expect(await client.getSchema()).toMatchObject({ mcp: true });
+    expect(await editor.client.getSchema()).not.toHaveProperty("mcp");
+  });
+
+  it.each([
+    ["an unknown role", { writer: true }, /unknown role "writer"/],
+    ["an unknown tool", { editor: ["drop_everything"] }, /unknown tool "drop_everything"/],
+    ["create_upload without complete_upload", { editor: ["create_upload"] }, /complete_upload/],
+  ])("refuses %s at startup", (_, roles, message) => {
+    expect(() => defineCms({ ...base, mcp: { roles: roles as never } })).toThrow(message);
   });
 });

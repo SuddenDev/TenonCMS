@@ -67,7 +67,7 @@ export function createApp(core: Core) {
     localization: core.localization,
     roles: core.roles,
     email: !!core.emailTemplates,
-    mcp: core.mcp,
+    mcp: !!core.mcp,
     permissions: (json, visitor) => withPermissions(core, json, visitor),
   });
   const schemaEndpoint = readEndpoint(schemaFor);
@@ -111,7 +111,7 @@ export function createApp(core: Core) {
   signedIn.route("/", versionsEndpoint(core));
   signedIn.route("/", jobsEndpoint(core));
   if (core.mcp) {
-    signedIn.route("/", mcpEndpoint(core, schemaFor));
+    signedIn.route("/", mcpEndpoint(core, core.mcp, schemaFor));
     signedIn.route("/", agentTokensEndpoint(core));
     signedIn.route("/", connectedAgentsEndpoint(core));
   }

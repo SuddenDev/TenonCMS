@@ -14,7 +14,7 @@ const { t } = useI18n();
 const query = route.fullPath.split("#")[0]!.split("?")[1] ?? "";
 const clientId = typeof route.query.client_id === "string" ? route.query.client_id : "";
 const redirect = typeof route.query.redirect_uri === "string" ? route.query.redirect_uri : "";
-const state = ref<"loading" | "ready" | "approved" | "denied" | "invalid">("loading");
+const state = ref<"loading" | "ready" | "approved" | "denied" | "invalid" | "forbidden">("loading");
 const name = ref("");
 const user = ref({ email: "", role: "" });
 const busy = ref(false);
@@ -42,6 +42,11 @@ onMounted(async () => {
   user.value = { email: session.user.email, role: session.user.role ?? "" };
   try {
     if (!clientHost || !redirectHost) throw new Error("incomplete request");
+    // `/schema` has `mcp` only for a user whose role MAY use the agent tools.
+    if (!(await client.getSchema()).mcp) {
+      state.value = "forbidden";
+      return;
+    }
     name.value = (await client.oauth.client(clientId)).client_name ?? clientHost;
     state.value = "ready";
   } catch {
@@ -81,6 +86,14 @@ const description = computed(() =>
       data-testid="consent-invalid"
     >
       {{ t("auth.consent.invalid") }}
+    </p>
+    <p
+      v-else-if="state === 'forbidden'"
+      role="alert"
+      class="text-destructive text-sm"
+      data-testid="consent-forbidden"
+    >
+      {{ t("auth.consent.forbidden", { role: user.role }) }}
     </p>
     <p v-else-if="state === 'approved'" role="status" class="text-sm">
       {{ t("auth.consent.approved") }}

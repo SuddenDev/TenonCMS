@@ -560,6 +560,8 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
     admin?: AdminDescriptor;
     /** The roles a user MAY get: the built-in ones, then the host's. */
     roles?: Role[];
+    /** `true` when the caller's role MAY use the agent tools. Missing with `mcp: false`. */
+    mcp?: boolean;
   }>;
 
   /**

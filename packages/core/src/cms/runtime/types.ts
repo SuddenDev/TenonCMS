@@ -8,6 +8,7 @@ import type { MediaCore } from "../../media/runtime/create-media-core.ts";
 import type { EmailApi, EmailTemplates } from "../../email/types.ts";
 import type { CorsOptions } from "../../http/middleware/site-cors.middleware.ts";
 import type { Role } from "../../users/roles.ts";
+import type { McpOptions } from "../../mcp/tool-access.ts";
 import { type Plugin } from "../../plugins/index.ts";
 import { type Fields, type LocalApi, type RootHooks, type Schema } from "../../schema/index.ts";
 import type { BetterAuthOptions } from "better-auth";
@@ -84,8 +85,8 @@ export type Core = {
   sitemap: SitemapOptions | false;
   /** The `robots` option, `{}` by default. `false` turns `/robots.txt` off. */
   robots: RobotsOptions | false;
-  /** Whether `/mcp` is mounted. `false` with `mcp: false`. */
-  mcp: boolean;
+  /** The `mcp` option, `{}` by default. With `false`, `/mcp` is not mounted. */
+  mcp: McpOptions | false;
   /**
    * The merged tasks and cron entries. `wake(at)` tells the host's clock that a job is due at `at` (epoch
    * milliseconds). The default does nothing.

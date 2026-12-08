@@ -100,9 +100,19 @@ describe("bridge", () => {
     callTool: vi.fn(async () => ({ content: [{ type: "text" as const, text: "{}" }] })),
   };
 
-  it("lists the site's tools and upload_media", async () => {
+  it("lists the site's tools, and upload_media when the site lists create_upload", async () => {
     const { tools } = await bridge(remote, async () => ({})).list();
-    expect(tools.map((tool) => tool.name)).toEqual(["get_schema", "upload_media"]);
+    expect(tools.map((tool) => tool.name)).toEqual(["get_schema"]);
+
+    const uploads = {
+      ...remote,
+      listTools: async () => [
+        ...(await remote.listTools()),
+        { name: "create_upload", inputSchema: { type: "object" as const } },
+      ],
+    };
+    const listed = await bridge(uploads, async () => ({})).list();
+    expect(listed.tools.map((tool) => tool.name)).toContain("upload_media");
   });
 
   it("sends a tool call to the site, and upload_media to the uploader", async () => {
