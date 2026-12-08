@@ -10,6 +10,8 @@ import { withCms } from "./middleware/with-cms.middleware.ts";
 import { siteCors } from "./middleware/site-cors.middleware.ts";
 import { optionalSession, session, withSession } from "../auth/middleware/session.middleware.ts";
 import { providerEndpoint } from "../auth/endpoints/provider.endpoint.ts";
+import { discoveryEndpoint } from "../auth/endpoints/discovery.endpoint.ts";
+import { oauthChallenge } from "../auth/middleware/challenge.middleware.ts";
 import { statusEndpoint } from "../auth/endpoints/status.endpoint.ts";
 import { passwordEndpoint } from "../auth/endpoints/password.endpoint.ts";
 import { acceptEndpoint } from "../users/endpoints/accept.endpoint.ts";
@@ -48,9 +50,9 @@ import { mcpEndpoint } from "../mcp/endpoints/mcp.endpoint.ts";
  * up the caller once for everything below it: content reads, then content writes (collections, globals, media) after
  * the plugins' `middleware`, both behind their access rules, and last the routes that need a session. Media routes
  * mount at `/media` when the `media` option is set. `site.url` goes out in `/schema` for the admin's preview. Without
- * an admin (`admin: false`), the admin routes are not mounted and `/schema` has no `admin`. `/mcp` and `/agent-tokens`
- * mount with the routes that need a session, unless `mcp: false`.
- * `/sitemap.xml` and `/robots.txt` sit at the root, outside `API_BASE`.
+ * an admin (`admin: false`), the admin routes are not mounted and `/schema` has no `admin`. `/mcp`, `/agent-tokens`
+ * and `/connected-agents` mount with the routes that need a session, unless `mcp: false`.
+ * `/sitemap.xml`, `/robots.txt` and the two OAuth discovery documents sit at the root, outside `API_BASE`.
  * @returns The app.
  */
 export function createApp(core: Core) {
@@ -148,8 +150,8 @@ export function createApp(core: Core) {
   api.use("/admin-bar", noStore);
   api.use("/jobs", noStore);
   api.use("/jobs/*", noStore);
-  // Tool results hold drafts and private fields.
-  api.use("/mcp", noStore);
+  // Tool results hold drafts and private fields. A 401 tells an agent where its OAuth sign-in starts.
+  api.use("/mcp", noStore, oauthChallenge(core));
   // CSRF lets reads through.
   api.use(csrfUnlessApiKey(), optionalSession(core));
   api.route("/", reads);
@@ -163,6 +165,7 @@ export function createApp(core: Core) {
   app.onError(errorHandler(core));
   app.notFound((c) => c.json({ message: "Not Found" }, 404));
   app.route("/", seoRoutes(core));
+  if (core.mcp && admin) app.route("/", discoveryEndpoint(core));
   app.route("/", api);
   return app;
 }

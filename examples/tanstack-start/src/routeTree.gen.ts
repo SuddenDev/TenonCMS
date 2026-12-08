@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from "./routes/index";
 import { Route as SplatRouteImport } from "./routes/$";
 import { Route as RobotsDottxtRouteImport } from "./routes/robots[.]txt";
 import { Route as SitemapDotxmlRouteImport } from "./routes/sitemap[.]xml";
+import { Route as DotwellKnownSplatRouteImport } from "./routes/[.]well-known.$";
 import { Route as TenonSplatRouteImport } from "./routes/[_]tenon.$";
 import { Route as AdminSplatRouteImport } from "./routes/admin.$";
 import { Route as PostsSlugRouteImport } from "./routes/posts/$slug";
@@ -37,6 +38,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: "/sitemap.xml",
   getParentRoute: () => rootRouteImport,
 } as any);
+const DotwellKnownSplatRoute = DotwellKnownSplatRouteImport.update({
+  id: "/.well-known/$",
+  path: "/.well-known/$",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const TenonSplatRoute = TenonSplatRouteImport.update({
   id: "/_tenon/$",
   path: "/_tenon/$",
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   "/$": typeof SplatRoute;
   "/robots.txt": typeof RobotsDottxtRoute;
   "/sitemap.xml": typeof SitemapDotxmlRoute;
+  "/.well-known/$": typeof DotwellKnownSplatRoute;
   "/_tenon/$": typeof TenonSplatRoute;
   "/admin/$": typeof AdminSplatRoute;
   "/posts/$slug": typeof PostsSlugRoute;
@@ -67,6 +74,7 @@ export interface FileRoutesByTo {
   "/$": typeof SplatRoute;
   "/robots.txt": typeof RobotsDottxtRoute;
   "/sitemap.xml": typeof SitemapDotxmlRoute;
+  "/.well-known/$": typeof DotwellKnownSplatRoute;
   "/_tenon/$": typeof TenonSplatRoute;
   "/admin/$": typeof AdminSplatRoute;
   "/posts/$slug": typeof PostsSlugRoute;
@@ -77,6 +85,7 @@ export interface FileRoutesById {
   "/$": typeof SplatRoute;
   "/robots.txt": typeof RobotsDottxtRoute;
   "/sitemap.xml": typeof SitemapDotxmlRoute;
+  "/.well-known/$": typeof DotwellKnownSplatRoute;
   "/_tenon/$": typeof TenonSplatRoute;
   "/admin/$": typeof AdminSplatRoute;
   "/posts/$slug": typeof PostsSlugRoute;
@@ -88,17 +97,27 @@ export interface FileRouteTypes {
     | "/$"
     | "/robots.txt"
     | "/sitemap.xml"
+    | "/.well-known/$"
     | "/_tenon/$"
     | "/admin/$"
     | "/posts/$slug";
   fileRoutesByTo: FileRoutesByTo;
-  to: "/" | "/$" | "/robots.txt" | "/sitemap.xml" | "/_tenon/$" | "/admin/$" | "/posts/$slug";
+  to:
+    | "/"
+    | "/$"
+    | "/robots.txt"
+    | "/sitemap.xml"
+    | "/.well-known/$"
+    | "/_tenon/$"
+    | "/admin/$"
+    | "/posts/$slug";
   id:
     | "__root__"
     | "/"
     | "/$"
     | "/robots.txt"
     | "/sitemap.xml"
+    | "/.well-known/$"
     | "/_tenon/$"
     | "/admin/$"
     | "/posts/$slug";
@@ -109,6 +128,7 @@ export interface RootRouteChildren {
   SplatRoute: typeof SplatRoute;
   RobotsDottxtRoute: typeof RobotsDottxtRoute;
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute;
+  DotwellKnownSplatRoute: typeof DotwellKnownSplatRoute;
   TenonSplatRoute: typeof TenonSplatRoute;
   AdminSplatRoute: typeof AdminSplatRoute;
   PostsSlugRoute: typeof PostsSlugRoute;
@@ -144,6 +164,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof SitemapDotxmlRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/.well-known/$": {
+      id: "/.well-known/$";
+      path: "/.well-known/$";
+      fullPath: "/.well-known/$";
+      preLoaderRoute: typeof DotwellKnownSplatRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/_tenon/$": {
       id: "/_tenon/$";
       path: "/_tenon/$";
@@ -173,6 +200,7 @@ const rootRouteChildren: RootRouteChildren = {
   SplatRoute: SplatRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  DotwellKnownSplatRoute: DotwellKnownSplatRoute,
   TenonSplatRoute: TenonSplatRoute,
   AdminSplatRoute: AdminSplatRoute,
   PostsSlugRoute: PostsSlugRoute,

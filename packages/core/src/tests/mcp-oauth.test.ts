@@ -101,6 +101,100 @@ describe("the authorization server", () => {
   });
 });
 
+describe("discovery", () => {
+  it("serves the two root documents", async () => {
+    const { cms } = setup(defineCms(base));
+    const resource = await (await get(cms, `${origin}${PROTECTED}`)).json();
+    const server = await (await get(cms, `${origin}${SERVER}`)).json();
+
+    expect(resource).toMatchObject({ resource: RESOURCE, authorization_servers: [AUTH] });
+    expect(server).toMatchObject({
+      issuer: AUTH,
+      authorization_endpoint: `${AUTH}/oauth2/authorize`,
+      token_endpoint: `${AUTH}/oauth2/token`,
+      code_challenge_methods_supported: ["S256"],
+      client_id_metadata_document_supported: true,
+    });
+    expect(server).not.toHaveProperty("registration_endpoint");
+  });
+
+  it("answers 404 to every other path under /.well-known", async () => {
+    const { cms } = setup(defineCms(base));
+    for (const path of [
+      "/.well-known/oauth-protected-resource",
+      "/.well-known/oauth-authorization-server",
+      "/.well-known/openid-configuration",
+      `${PROTECTED}/more`,
+    ])
+      expect((await get(cms, `${origin}${path}`)).status, path).toBe(404);
+  });
+
+  it("names the resource document on a 401 of /mcp", async () => {
+    const { cms } = setup(defineCms(base));
+    const challenge = `Bearer resource_metadata="${origin}${PROTECTED}"`;
+    const none = await call(cms);
+    expect(none.status).toBe(401);
+    expect(none.headers.get("www-authenticate")).toBe(challenge);
+
+    const bad = await call(cms, RESOURCE, "Bearer tnat_nope");
+    expect(bad.status).toBe(401);
+    expect(bad.headers.get("www-authenticate")).toBe(challenge);
+  });
+
+  it("sends no challenge on a 401 of another route", async () => {
+    const { cms } = setup(defineCms(base));
+    const res = await get(cms, `${origin}/_tenon/schema`);
+    expect(res.status).toBe(401);
+    expect(res.headers.has("www-authenticate")).toBe(false);
+  });
+
+  it.each([{ admin: false }, { mcp: false }] as const)(
+    "has no documents and no challenge with %o",
+    async (off) => {
+      const { cms } = setup(defineCms({ ...base, ...off }));
+      expect((await get(cms, `${origin}${PROTECTED}`)).status).toBe(404);
+      expect((await get(cms, `${origin}${SERVER}`)).status).toBe(404);
+      const res = await call(cms);
+      expect(res.headers.has("www-authenticate")).toBe(false);
+    },
+  );
+
+  it("has no documents and no challenge in production without a base URL", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("BETTER_AUTH_URL", undefined);
+    const { cms } = setup(defineCms(base));
+    expect((await get(cms, `${origin}${PROTECTED}`)).status).toBe(404);
+    const res = await call(cms);
+    expect(res.status).toBe(401);
+    expect(res.headers.has("www-authenticate")).toBe(false);
+  });
+
+  it("names the first request's origin in development", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("BETTER_AUTH_URL", undefined);
+    vi.stubEnv("__TENON_DEV_ORIGIN", undefined);
+    const { cms } = setup(defineCms(base));
+    await cms.users.list();
+    const dev = "http://localhost:4329";
+    expect(await (await get(cms, `${dev}${PROTECTED}`)).json()).toMatchObject({
+      resource: `${dev}/_tenon/mcp`,
+      authorization_servers: [`${dev}/_tenon/auth`],
+    });
+  });
+
+  it("names the request's host in development, not the address the adapter listens on", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("BETTER_AUTH_URL", undefined);
+    vi.stubEnv("__TENON_DEV_ORIGIN", "http://[::1]:4329");
+    const { cms } = setup(defineCms(base));
+    const dev = "http://localhost:4329";
+    expect(await (await get(cms, `${dev}${PROTECTED}`)).json()).toMatchObject({
+      resource: `${dev}/_tenon/mcp`,
+      authorization_servers: [`${dev}/_tenon/auth`],
+    });
+  });
+});
+
 describe("the consent", () => {
   it("sends a visitor to the consent page, which is the sign-in target too", async () => {
     const { cms } = await withAdmin(defineCms(base));
