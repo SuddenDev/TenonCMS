@@ -42,8 +42,7 @@ const columns = [
 </script>
 
 <template>
-  <div class="frame-marks mx-auto max-w-(--ui-container)">
-    <!-- The full-width background clips its own box, so the frame marks need this outer element. -->
+  <div class="frame-marks mx-auto w-full max-w-(--ui-container)">
     <UFooter
       class="dark full-bleed border-default bg-default text-default border-x border-t"
       :ui="{ top: 'border-b border-default py-12 lg:py-16' }"
