@@ -1,6 +1,7 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it } from "vitest";
 import { defineCms, type MediaOptions } from "../index.ts";
+import { local } from "../media/storage/local/index.ts";
 import { png } from "./fixtures.ts";
 import {
   admin,
@@ -11,6 +12,7 @@ import {
   relational,
   seed,
   setup,
+  tmpDir,
   withAdmin,
   withMedia,
 } from "./setup.ts";
@@ -806,17 +808,38 @@ describe("uploads", () => {
 
     const plan = await call(mcp, "create_upload", dot);
     expect(plan.isError).toBe(false);
+    const parts = [];
     for (const { n, url } of plan.data.parts as { n: number; url: string }[]) {
       expect(new URL(url).origin).toBe(origin);
       const body = png.slice((n - 1) * plan.data.partSize, n * plan.data.partSize);
       // No cookie, no content type and no Origin, like `curl -T`.
       const res = await cms.fetch(new Request(url, { method: "PUT", body }));
       expect(res.status).toBe(200);
+      parts.push({ n, etag: (await res.json()).etag });
     }
 
-    const done = await call(mcp, "complete_upload", { id: plan.data.id, alt: "A dot" });
+    const id = plan.data.id;
+    const done = await call(mcp, "complete_upload", { id, parts, alt: "A dot" });
     expect(done.data).toMatchObject({ filename: "dot.png", alt: "A dot" });
     expect(await cms.find("media")).toMatchObject([{ id: done.data.id, alt: "A dot" }]);
+  });
+
+  it("tells an agent that sent no ETags what to send, and keeps the upload", async () => {
+    const storage = { ...local({ dir: tmpDir(), partSize: 1024 }), keepsParts: false };
+    const { cms, mcp } = await mediaSite({ storage });
+    const plan = await call(mcp, "create_upload", dot);
+    const parts = [];
+    for (const { n, url } of plan.data.parts as { n: number; url: string }[]) {
+      const body = png.slice((n - 1) * plan.data.partSize, n * plan.data.partSize);
+      const res = await cms.fetch(new Request(url, { method: "PUT", body }));
+      parts.push({ n, etag: (await res.json()).etag });
+    }
+
+    const without = await call(mcp, "complete_upload", { id: plan.data.id });
+    expect(without.isError).toBe(true);
+    expect(JSON.stringify(without.data)).toMatch(/etag/i);
+    const done = await call(mcp, "complete_upload", { id: plan.data.id, parts });
+    expect(done.data).toMatchObject({ filename: "dot.png" });
   });
 
   it("refuses create_upload for a user without the right to upload", async () => {

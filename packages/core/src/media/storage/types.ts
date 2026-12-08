@@ -26,7 +26,12 @@ export type Storage = {
     body: ReadableStream<Uint8Array>,
     maxBytes: number,
   ): Promise<{ etag: string }>;
-  /** Assembles the parts into the file at `key`. Returns its real size. */
+  /**
+   * Whether the adapter keeps the parts of a proxied upload itself, like `local()`. Core then completes an upload
+   * without the ETags. Without it, core asks the caller for every part with its ETag before it calls `complete()`.
+   */
+  keepsParts?: boolean;
+  /** Assembles the parts into the file at `key`. Returns its real size. `parts` MAY be empty with `keepsParts`. */
   complete(
     key: string,
     uploadId: string,

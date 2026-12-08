@@ -322,6 +322,29 @@ describe("upload routes", () => {
     expect((await complete([{ n: 1, etag: "1" }])).status).toBe(201);
   });
 
+  it("asks a storage that does not keep its parts for every ETag and keeps the upload", async () => {
+    const m = withMedia({
+      storage: { ...local({ dir: tmpDir(), partSize: 1024 }), keepsParts: false },
+    });
+    await m.client.signUp(admin);
+    const { id } = await (await start(m.fetchWithSession, { size: 2000 })).json();
+    const etags = [];
+    for (const [i, size] of [1024, 976].entries())
+      etags.push({
+        n: i + 1,
+        ...(await (await put(m.fetchWithSession, id, i + 1, bytes(size))).json()),
+      });
+    const complete = (parts: unknown) =>
+      m.fetchWithSession(`/media/uploads/${id}/complete`, json({ parts }));
+
+    for (const parts of [[], etags.slice(0, 1)]) {
+      const res = await complete(parts);
+      expect(res.status).toBe(400);
+      expect((await res.json()).errors.parts).toMatch(/ETag/);
+    }
+    expect((await complete(etags)).status).toBe(201);
+  });
+
   it("reserves the name of an unfinished upload", async () => {
     const m = withMedia();
     await m.client.signUp(admin);

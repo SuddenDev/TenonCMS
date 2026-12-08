@@ -5,7 +5,7 @@ import { pipeline } from "node:stream/promises";
 import type { Storage } from "../types.ts";
 import type { Disk } from "./disk.ts";
 
-type Uploads = Pick<Storage, "createUpload" | "putPart" | "complete" | "abort">;
+type Uploads = Pick<Storage, "keepsParts" | "createUpload" | "putPart" | "complete" | "abort">;
 
 /**
  * Uploads streamed through the server. Every part is written into one temp file under `.tmp/` at its offset, so parts
@@ -15,6 +15,7 @@ export function localUploads(disk: Disk): Uploads {
   const tmp = (uploadId: string) => disk.path(`.tmp/${uploadId}`);
 
   return {
+    keepsParts: true,
     async createUpload() {
       const uploadId = crypto.randomUUID();
       await disk.parent(tmp(uploadId));
