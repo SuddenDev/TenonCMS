@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sql } from "kysely";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { onPglite, testDatabase } from "../../tests/setup.ts";
 import { createDb } from "../create-db.ts";
 import { libsql } from "../../integrations/libsql/index.ts";
@@ -70,6 +70,33 @@ it.skipIf(onPglite)("adds the authors of a document, empty for existing rows", a
   const docs = await sql`SELECT created_by, updated_by FROM cms_documents`.execute(db);
   expect(docs.rows).toEqual([{ created_by: null, updated_by: null }]);
 });
+
+// better-auth creates an array field as `text` on SQLite and then warns that the column is not JSON.
+it.skipIf(onPglite)(
+  "drops the warning about array fields on SQLite and keeps the others",
+  async () => {
+    const db = createDb(libsql(":memory:"));
+    const log = vi.fn();
+    const auth = (count: "string" | "number") => ({
+      database: { db, type: "sqlite" as const },
+      logger: { log },
+      plugins: [
+        {
+          id: "tags",
+          schema: {
+            tag: { fields: { names: { type: "string[]" as const }, count: { type: count } } },
+          },
+        },
+      ],
+    });
+    await migrate(db, auth("string"));
+    await migrate(db, auth("number"));
+
+    const warnings = log.mock.calls.map(([, message]) => String(message));
+    expect(warnings.filter((message) => message.includes("names"))).toEqual([]);
+    expect(warnings.some((message) => message.includes("Field count in table tag"))).toBe(true);
+  },
+);
 
 // Serverless functions start several instances on one Turso database. A file shows the same race in one process.
 it.skipIf(onPglite)(

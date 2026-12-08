@@ -2,6 +2,7 @@ import { isPostgres } from "../create-db.ts";
 import type { Db } from "../types.ts";
 import { migrator } from "./cms.ts";
 import { sql } from "kysely";
+import { createLogger } from "@better-auth/core/env";
 import type { BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 
@@ -44,7 +45,7 @@ const isBusy = (error: unknown) =>
 
 async function upToDate(db: Db, authOptions: BetterAuthOptions) {
   if ((await migrator(db).getMigrations()).some((m) => !m.executedAt)) return false;
-  const auth = await getMigrations(authOptions);
+  const auth = await authMigrations(authOptions);
   return !auth.toBeCreated.length && !auth.toBeAdded.length && !auth.toBeAddedIndexes.length;
 }
 
@@ -52,5 +53,22 @@ async function runMigrations(db: Db, authOptions: BetterAuthOptions) {
   const { error } = await migrator(db).migrateToLatest();
   if (error) throw error;
 
-  await (await getMigrations(authOptions)).runMigrations();
+  await (await authMigrations(authOptions)).runMigrations();
+}
+
+// better-auth 1.7 creates an array field as `text` on SQLite, then warns that the column is not JSON.
+const ARRAY_AS_TEXT = /Expected (string|number)\[\] but got text\.$/i;
+
+/** The better-auth migrations. Every other message goes to the logger of `authOptions`. */
+function authMigrations(authOptions: BetterAuthOptions) {
+  const logger = createLogger(authOptions.logger);
+  return getMigrations({
+    ...authOptions,
+    logger: {
+      ...authOptions.logger,
+      log: (level, message, ...args) => {
+        if (!ARRAY_AS_TEXT.test(message)) logger[level](message, ...args);
+      },
+    },
+  });
 }
