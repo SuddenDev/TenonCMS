@@ -42,13 +42,10 @@ export type CoreAuth = {
   devOrigin?: string;
 };
 
-type UserCreate = NonNullable<
-  NonNullable<NonNullable<BetterAuthOptions["databaseHooks"]>["user"]>["create"]
->;
+type UserHooks = NonNullable<NonNullable<BetterAuthOptions["databaseHooks"]>["user"]>;
+type UserCreate = NonNullable<UserHooks["create"]>;
 type BeforeCreate = Parameters<NonNullable<UserCreate["before"]>>;
-type UserDelete = NonNullable<
-  NonNullable<NonNullable<BetterAuthOptions["databaseHooks"]>["user"]>["delete"]
->;
+type UserDelete = NonNullable<UserHooks["delete"]>;
 type AfterDelete = Parameters<NonNullable<UserDelete["after"]>>;
 
 export function authOptions<A extends AuthOptions>(

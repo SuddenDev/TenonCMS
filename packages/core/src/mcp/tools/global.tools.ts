@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { globalMetaKeys } from "../../content/population/validate-select.ts";
 import { apiOf, dataInput as data, readInput, readsOf, writeInput as write } from "./inputs.ts";
-import { globalEntry } from "./targets.ts";
+import { requireGlobal } from "./targets.ts";
 import { defineTool } from "./types.ts";
 
 const global = z.string().describe("The global's name, from get_schema.");
@@ -12,7 +12,7 @@ export const getGlobalTool = defineTool({
   input: z.object({ global, ...readInput }),
   annotations: { readOnlyHint: true },
   run: async (context, { global, draft, ...read }) => {
-    const entry = globalEntry(context, global);
+    const entry = requireGlobal(context, global);
     const options = readsOf(context, entry.fields, globalMetaKeys(entry.localized), read);
     return apiOf(context, draft).getGlobal(global, options);
   },
@@ -25,7 +25,7 @@ export const setGlobalTool = defineTool({
   input: z.object({ global, data, ...write }),
   annotations: { readOnlyHint: false },
   run: async (context, { global, data, draft, locale }) => {
-    globalEntry(context, global);
+    requireGlobal(context, global);
     return context.cms.setGlobal(global, data, { draft, locale });
   },
 });
@@ -36,7 +36,7 @@ export const publishGlobalTool = defineTool({
   input: z.object({ global, locale: write.locale }),
   annotations: { readOnlyHint: false },
   run: async (context, { global, locale }) => {
-    globalEntry(context, global);
+    requireGlobal(context, global);
     return context.cms.publishGlobal(global, { locale });
   },
 });
@@ -47,7 +47,7 @@ export const unpublishGlobalTool = defineTool({
   input: z.object({ global, locale: write.locale }),
   annotations: { readOnlyHint: false },
   run: async (context, { global, locale }) => {
-    globalEntry(context, global);
+    requireGlobal(context, global);
     return context.cms.unpublishGlobal(global, { locale });
   },
 });

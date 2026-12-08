@@ -2,28 +2,20 @@ import { z } from "zod";
 import { metaKeys } from "../../content/population/validate-select.ts";
 import { permalinkUrl } from "../../preview/server/resolve-url.ts";
 import type { Collection } from "../../schema/index.ts";
-import { apiOf, dataInput as data, readInput, readsOf, writeInput as write } from "./inputs.ts";
-import { collectionEntry, missingDocument } from "./targets.ts";
+import {
+  apiOf,
+  dataInput as data,
+  readInput,
+  readsOf,
+  writeInput as write,
+  type ReadInput,
+} from "./inputs.ts";
+import { missingDocument, requireCollection } from "./targets.ts";
 import { defineTool, type ToolContext } from "./types.ts";
 
 const collection = z.string().describe("The collection's name, from get_schema.");
 
 const PERMALINK = "permalink is the path of its page on the site, null without a page.";
-
-/**
- * A written document with its `permalink`, as a read with `permalink` returns it: the path of its page in the locale
- * of the write, or `null`.
- */
-async function withPermalink(
-  { cms, localization }: ToolContext,
-  entry: Collection,
-  document: Record<string, unknown>,
-  locale: string | undefined,
-) {
-  const where = { locale, localization };
-  const permalink = entry.permalink ? await permalinkUrl(entry, document, cms, where) : null;
-  return { ...document, permalink };
-}
 
 export const findDocumentsTool = defineTool({
   name: "find_documents",
@@ -44,13 +36,13 @@ export const findDocumentsTool = defineTool({
   }),
   annotations: { readOnlyHint: true },
   run: async (context, { collection, where, sort, limit, offset, draft, ...read }) => {
-    const entry = collectionEntry(context, collection);
+    const entry = requireCollection(context, collection);
     const documents = await apiOf(context, draft).find(collection, {
       where,
       sort: sort?.split(","),
       limit,
       offset,
-      ...readsOf(context, entry.fields, metaKeys(entry.localized), { ...read, permalink: "true" }),
+      ...readsWithPermalink(context, entry, read),
     });
     return { documents };
   },
@@ -62,11 +54,8 @@ export const getDocumentTool = defineTool({
   input: z.object({ collection, id: z.string(), ...readInput }),
   annotations: { readOnlyHint: true },
   run: async (context, { collection, id, draft, ...read }) => {
-    const entry = collectionEntry(context, collection);
-    const options = readsOf(context, entry.fields, metaKeys(entry.localized), {
-      ...read,
-      permalink: "true",
-    });
+    const entry = requireCollection(context, collection);
+    const options = readsWithPermalink(context, entry, read);
     const document = await apiOf(context, draft).findById(collection, id, options);
     if (!document) throw missingDocument(collection, id, !draft);
     return document;
@@ -79,7 +68,7 @@ export const createDocumentTool = defineTool({
   input: z.object({ collection, data, ...write }),
   annotations: { readOnlyHint: false, destructiveHint: false },
   run: async (context, { collection, data, draft, locale }) => {
-    const entry = collectionEntry(context, collection);
+    const entry = requireCollection(context, collection);
     const document = await context.cms.create(collection, data, { draft, locale });
     return withPermalink(context, entry, document, locale);
   },
@@ -92,7 +81,7 @@ export const updateDocumentTool = defineTool({
   input: z.object({ collection, id: z.string(), data, ...write }),
   annotations: { readOnlyHint: false },
   run: async (context, { collection, id, data, draft, locale }) => {
-    const entry = collectionEntry(context, collection);
+    const entry = requireCollection(context, collection);
     const document = await context.cms.update(collection, id, data, { draft, locale });
     if (!document) throw missingDocument(collection, id);
     return withPermalink(context, entry, document, locale);
@@ -105,7 +94,7 @@ export const publishDocumentTool = defineTool({
   input: z.object({ collection, id: z.string(), locale: write.locale }),
   annotations: { readOnlyHint: false },
   run: async (context, { collection, id, locale }) => {
-    const entry = collectionEntry(context, collection);
+    const entry = requireCollection(context, collection);
     const document = await context.cms.publish(collection, id, { locale });
     if (!document) throw missingDocument(collection, id);
     return withPermalink(context, entry, document, locale);
@@ -118,7 +107,7 @@ export const unpublishDocumentTool = defineTool({
   input: z.object({ collection, id: z.string(), locale: write.locale }),
   annotations: { readOnlyHint: false },
   run: async (context, { collection, id, locale }) => {
-    collectionEntry(context, collection);
+    requireCollection(context, collection);
     const document = await context.cms.unpublish(collection, id, { locale });
     if (!document) throw missingDocument(collection, id);
     return document;
@@ -132,8 +121,28 @@ export const deleteDocumentTool = defineTool({
   input: z.object({ collection, id: z.string() }),
   annotations: { readOnlyHint: false },
   run: async (context, { collection, id }) => {
-    collectionEntry(context, collection);
+    requireCollection(context, collection);
     await context.cms.delete(collection, id);
     return { deleted: id };
   },
 });
+
+/** The options of a document read. Each document it returns carries its `permalink`. */
+function readsWithPermalink(context: ToolContext, entry: Collection, read: ReadInput) {
+  return readsOf(context, entry.fields, metaKeys(entry.localized), { ...read, permalink: "true" });
+}
+
+/**
+ * A written document with its `permalink`, as a read with `permalink` returns it: the path of its page in the locale
+ * of the write, or `null`.
+ */
+async function withPermalink(
+  { cms, localization }: ToolContext,
+  entry: Collection,
+  document: Record<string, unknown>,
+  locale: string | undefined,
+) {
+  const where = { locale, localization };
+  const permalink = entry.permalink ? await permalinkUrl(entry, document, cms, where) : null;
+  return { ...document, permalink };
+}

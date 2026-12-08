@@ -1,18 +1,18 @@
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { Hono } from "hono";
-import type { LocalApi } from "../../cms/api/local-api.ts";
 import { linkOrigin } from "../../auth/link-origin.ts";
+import type { LocalApi } from "../../cms/api/local-api.ts";
 import { outerScope } from "../../cms/runtime/operation-context.ts";
 import type { Caller, Core } from "../../cms/runtime/types.ts";
+import { ForbiddenError } from "../../errors.ts";
 import { errorReply } from "../../http/errors.ts";
 import type { Env } from "../../http/middleware/types.ts";
-import { ForbiddenError } from "../../errors.ts";
+import type { SchemaFor } from "../../schema/config/schema-json.ts";
 import { contentServer } from "../content-server.ts";
 import { canCallTool, canUseAgentTools, type McpOptions } from "../tool-access.ts";
-import type { SchemaFor } from "../../schema/config/schema-json.ts";
 import { contentTools } from "../tools/content-tools.ts";
+import type { McpTool, ToolContext } from "../tools/types.ts";
 import { uploadTools } from "../tools/upload.tools.ts";
-import type { McpTool } from "../tools/types.ts";
 import { uploadSteps, type UploadSteps } from "../upload-steps.ts";
 
 /** What the route hands to the SDK's factory for one request. */
@@ -33,21 +33,19 @@ type McpCall = {
  * @throws {ForbiddenError} 403 for a role without any tool.
  */
 export function mcpEndpoint(core: Core, options: McpOptions, schemaFor: SchemaFor) {
-  const tools = core.media ? [...contentTools, ...uploadTools] : contentTools;
+  const siteTools = core.media ? [...contentTools, ...uploadTools] : contentTools;
   const handler = createMcpHandler(({ authInfo }) => {
     const { cms, visitor, request, tools, uploads } = authInfo!.extra as McpCall;
-    return contentServer(
-      tools,
-      {
-        cms,
-        schema: core.schema,
-        localization: core.localization,
-        populate: core.populate,
-        schemaJson: () => schemaFor(visitor),
-        uploads,
-      },
-      async (error) => (await errorReply(core, error, request)).body,
-    );
+    const context: ToolContext = {
+      cms,
+      schema: core.schema,
+      localization: core.localization,
+      populate: core.populate,
+      schemaJson: () => schemaFor(visitor),
+      uploads,
+    };
+    const errorBody = async (error: unknown) => (await errorReply(core, error, request)).body;
+    return contentServer(tools, context, errorBody);
   });
 
   return new Hono<Env>().all("/mcp", async (c) => {
@@ -59,7 +57,7 @@ export function mcpEndpoint(core: Core, options: McpOptions, schemaFor: SchemaFo
       cms: c.var.cms,
       visitor: { user: c.var.user, perspective: c.var.perspective },
       request: c.req.raw,
-      tools: tools.filter((tool) => canCallTool(options, role, tool.name)),
+      tools: siteTools.filter((tool) => canCallTool(options, role, tool.name)),
       uploads: core.media && uploadSteps(core, scope, await linkOrigin(core, c.req.url)),
     };
     return handler.fetch(c.req.raw, {

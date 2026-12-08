@@ -24,13 +24,10 @@ useHead({ title: () => t("auth.consent.title") });
 
 const host = (url: string) => (URL.canParse(url) ? new URL(url).host : "");
 const clientHost = host(clientId);
-const redirectHost = host(redirect);
+const redirectUrl = URL.canParse(redirect) ? new URL(redirect) : undefined;
+const redirectHost = redirectUrl?.host ?? "";
 // An agent on this computer gets the answer on a loopback address. Any local program can ask this way.
-const local = computed(() =>
-  ["localhost", "127.0.0.1", "[::1]"].includes(
-    URL.canParse(redirect) ? new URL(redirect).hostname : "",
-  ),
-);
+const local = ["localhost", "127.0.0.1", "[::1]"].includes(redirectUrl?.hostname ?? "");
 
 // Signs in first and comes back with the same query.
 onMounted(async () => {

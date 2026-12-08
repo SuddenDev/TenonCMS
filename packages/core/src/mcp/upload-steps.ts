@@ -39,28 +39,37 @@ export type UploadSteps = {
 export function uploadSteps(core: Core, scope: Scope, origin: string): UploadSteps {
   return {
     create: (input) => createSigned(core, scope, input, origin),
-    async complete(id, parts) {
-      const row = await findUpload(core, scope, id);
-      if (!row)
-        throw new HTTPException(404, {
-          message: `No upload "${id}". It is finished or older than a day. Call create_upload again.`,
-        });
-      return complete(core, scope, row, parts);
-    },
-    fromUrl: ({ url, filename, mimeType, folder }) =>
-      withRemoteFile(url, mediaOf(core).maxSize, (file) => {
-        const name = filename || file.filename || "file";
-        const type = mimeType ?? file.mimeType ?? typeOfFilename(name);
-        if (!type)
-          throw new HTTPException(400, {
-            message: `The type of "${name}" is unknown. Pass mimeType.`,
-          });
-        return upload(core, scope, file.data, {
-          filename: name,
-          mimeType: type,
-          folder,
-          size: file.size,
-        });
-      }),
+    complete: (id, parts) => completeUpload(core, scope, id, parts),
+    fromUrl: (input) => uploadFromUrl(core, scope, input),
   };
+}
+
+async function completeUpload(core: Core, scope: Scope, id: string, parts: unknown) {
+  const row = await findUpload(core, scope, id);
+  if (!row)
+    throw new HTTPException(404, {
+      message: `No upload "${id}". It is finished or older than a day. Call create_upload again.`,
+    });
+  return complete(core, scope, row, parts);
+}
+
+function uploadFromUrl(
+  core: Core,
+  scope: Scope,
+  { url, filename, mimeType, folder }: Parameters<UploadSteps["fromUrl"]>[0],
+) {
+  return withRemoteFile(url, mediaOf(core).maxSize, (file) => {
+    const name = filename || file.filename || "file";
+    const type = mimeType ?? file.mimeType ?? typeOfFilename(name);
+    if (!type)
+      throw new HTTPException(400, {
+        message: `The type of "${name}" is unknown. Pass mimeType.`,
+      });
+    return upload(core, scope, file.data, {
+      filename: name,
+      mimeType: type,
+      folder,
+      size: file.size,
+    });
+  });
 }

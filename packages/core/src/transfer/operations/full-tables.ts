@@ -66,7 +66,7 @@ export async function fullTables(core: Core, db: Db) {
  * connected agent of a user it replaced.
  * @returns The table names, in an order that deletes a row before the rows it points to.
  */
-export async function sessionTables(core: Core, db: Db) {
+export async function userBoundTables(core: Core, db: Db) {
   const tables = getAuthTables((await core.auth()).options);
   const names = USER_BOUND.map((key) => tables[key]?.modelName).filter(Boolean);
   const existing = new Set((await db.introspection.getTables()).map((t) => t.name));

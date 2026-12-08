@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { computed, inject, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { client, type ConnectedAgent } from "@/shared/api";
-import { sessionKey } from "@/shared/options";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -14,31 +12,18 @@ import {
   ItemTitle,
 } from "@/shared/components/ui/item";
 import { Switch } from "@/shared/components/ui/switch";
+import { useAgentList } from "../composables/useAgentList";
 
 const { t, locale } = useI18n();
-const { user } = inject(sessionKey)!;
-const admin = computed(() => user.value?.role === "admin");
-const agents = ref<ConnectedAgent[]>([]);
-const everyUser = ref(false);
-const error = ref("");
-const busy = ref(false);
-
-async function run(action: () => Promise<unknown>) {
-  if (busy.value) return;
-  busy.value = true;
-  error.value = "";
-  try {
-    await action();
-    agents.value = await client.connectedAgents.list({ all: everyUser.value });
-  } catch (e) {
-    error.value = (e as Error).message;
-  } finally {
-    busy.value = false;
-  }
-}
-
-const reload = () => run(async () => {});
-onMounted(reload);
+const {
+  items: agents,
+  admin,
+  everyUser,
+  error,
+  busy,
+  run,
+  reload,
+} = useAgentList((options) => client.connectedAgents.list(options));
 
 const label = (agent: ConnectedAgent) => agent.name ?? agent.host;
 

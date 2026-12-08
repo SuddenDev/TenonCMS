@@ -17,8 +17,10 @@ export const MCP_TOOL_NAMES = [
   "upload_from_url",
 ] as const;
 
+/** The name of a tool of `/mcp`. */
 export type McpToolName = (typeof MCP_TOOL_NAMES)[number];
 
+/** The `mcp` option of `defineCms()`. */
 export type McpOptions = {
   /**
    * The tools each role MAY call, keyed by role name. `true` gives every tool. A list gives those tools and

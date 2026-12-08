@@ -1,6 +1,6 @@
 import { HTTPException } from "hono/http-exception";
 import { publicFetch } from "../auth/public-fetch.ts";
-import { countBytes } from "../media/operations/uploads/put-part.operation.ts";
+import { countBytes } from "../media/operations/uploads/count-bytes.ts";
 
 const REDIRECTS = 3;
 const TIMEOUT = 30_000;
@@ -20,6 +20,7 @@ export type RemoteFile = {
 };
 
 const refuse = (message: string) => new HTTPException(400, { message });
+const timedOut = () => refuse(`The URL took longer than ${TIMEOUT / 1000} seconds.`);
 
 /**
  * Fetches a file for a caller and hands it to `store`. The caller picks the URL, so every request goes through
@@ -53,7 +54,7 @@ export async function withRemoteFile<T>(
     });
   } catch (error) {
     if (counter.count() > max) throw refuse(`The file has more than ${max} bytes.`);
-    if (signal.aborted) throw refuse("The URL took longer than 30 seconds.");
+    if (signal.aborted) throw timedOut();
     throw error;
   } finally {
     await body.cancel().catch(() => {});
@@ -73,7 +74,7 @@ async function fetchFile(start: string, signal: AbortSignal) {
       const location = REDIRECT.has(response.status) ? response.headers.get("location") : null;
       next = location === null ? undefined : new URL(location, url).href;
     } catch (error) {
-      if (signal.aborted) throw refuse("The URL took longer than 30 seconds.");
+      if (signal.aborted) throw timedOut();
       // A `TypeError` is a rule of `publicFetch()` or a broken URL. Any other error MAY name an internal address.
       const reason = error instanceof TypeError ? error.message : "It could not be reached";
       throw refuse(`Cannot fetch the URL. ${reason}.`);

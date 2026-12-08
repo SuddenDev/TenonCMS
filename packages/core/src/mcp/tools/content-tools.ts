@@ -16,7 +16,7 @@ import {
 import { getSchemaTool } from "./schema.tool.ts";
 import type { McpTool } from "./types.ts";
 
-/** Every tool of `/mcp`. */
+/** Every tool of `/mcp` that needs no media library. */
 export const contentTools: readonly McpTool[] = [
   getSchemaTool,
   findDocumentsTool,

@@ -9,6 +9,9 @@ export const AGENT_TOKEN_PREFIX = "tnat_";
 /** The lifetimes a token can get, in days. A token MUST expire. */
 export const AGENT_TOKEN_DAYS = [30, 90, 365] as const;
 
+/** One day in seconds, the unit of `expiresIn`. */
+export const DAY_IN_SECONDS = 86_400;
+
 /** An agent token as `GET /agent-tokens` lists it. The token itself is shown only once, when it is created. */
 export type AgentToken = {
   id: string;

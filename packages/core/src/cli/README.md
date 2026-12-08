@@ -37,7 +37,7 @@ A backup is a `full` archive unless `--content-only`. It writes `<file>.part` an
 
 ## Follow an agent's tool call
 
-`index.ts` → `commands/mcp.command.ts` → `serveBridge()` → `siteRemote()` → `POST /_tenon/mcp`
+`index.ts` → `commands/mcp.command.ts` `serveBridge()` → `mcp/bridge.ts` `bridge()` → `mcp/site-remote.ts` `siteRemote()` → `POST /_tenon/mcp`
 
 `tenon mcp --url <site>` is an MCP server on stdio for a coding agent. `index.ts` dispatches it before `p.intro()`, and `--verbose` stays off, because stdout carries the protocol. Its own messages and a failed `tools/list` go to stderr. It needs `--url` (or `TENON_URL`) and has no local mode and no `--api-key`.
 
@@ -62,7 +62,10 @@ The command ends when the agent closes stdin. Requests still running then get no
 | `commands/backup.command.ts`  | `tenon backup`                                                                          |
 | `commands/restore.command.ts` | `tenon restore`                                                                         |
 | `commands/login.command.ts`   | `tenon login` (device flow, RFC 8628 polling) and `tenon logout`                        |
-| `commands/mcp.command.ts`     | `tenon mcp`: the MCP bridge on stdio and `upload_media`                                 |
+| `commands/mcp.command.ts`     | `tenon mcp`: `serveBridge()`, the MCP server on stdio                                   |
+| `mcp/bridge.ts`               | `bridge()`: the tool list and calls, `BridgeError`, `failureMessage()`                  |
+| `mcp/site-remote.ts`          | `siteRemote()` and `siteFetch()`: the MCP client of the site and its signed `fetch`     |
+| `mcp/upload-media.ts`         | `upload_media`: `uploader()` and `resolveUpload()`                                      |
 | `commands/upgrade.command.ts` | `tenon upgrade`: npm registry, lockfile, `<pm> add`                                     |
 | `commands/users.command.ts`   | `tenon users create`, `list`, `recover`, `deactivate`, `reactivate`, `remove`           |
 | `commands/media.command.ts`   | `tenon media regenerate`, `regenerateReport()`                                          |

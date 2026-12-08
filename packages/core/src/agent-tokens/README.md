@@ -16,13 +16,13 @@ A host that replaces better-auth's `api-key` plugin loses agent tokens unless it
 
 ## Files
 
-| Path                                         | What it does                                                                                                                                                     |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `types.ts`                                   | `AGENT_TOKEN_CONFIG`, `AGENT_TOKEN_PREFIX` (`tnat_`), `AGENT_TOKEN_DAYS`, `AgentToken`, `NewAgentToken`. No runtime imports: the client and the admin import it. |
-| `to-agent-token.ts`                          | `toAgentToken()`: a row with its user to the API shape, dates as ISO strings.                                                                                    |
-| `operations/create-agent-token.operation.ts` | Validates the input, creates the token through better-auth, returns it with `token`.                                                                             |
-| `operations/list-agent-tokens.operation.ts`  | The tokens of one user, or of every user, expired ones included.                                                                                                 |
-| `operations/revoke-agent-token.operation.ts` | Deletes a token: a user their own, an admin any.                                                                                                                 |
-| `endpoints/agent-tokens.endpoint.ts`         | Protected: `GET`/`POST /agent-tokens`, `DELETE /agent-tokens/:id`.                                                                                               |
+| Path                                         | What it does                                                                                                                                                                       |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `types.ts`                                   | `AGENT_TOKEN_CONFIG`, `AGENT_TOKEN_PREFIX` (`tnat_`), `AGENT_TOKEN_DAYS`, `DAY_IN_SECONDS`, `AgentToken`, `NewAgentToken`. No runtime imports: the client and the admin import it. |
+| `to-agent-token.ts`                          | `toAgentToken()`: a row with its user to the API shape, dates as ISO strings.                                                                                                      |
+| `operations/create-agent-token.operation.ts` | Validates the input, creates the token through better-auth, returns it with `token`.                                                                                               |
+| `operations/list-agent-tokens.operation.ts`  | The tokens of one user, or of every user, expired ones included.                                                                                                                   |
+| `operations/revoke-agent-token.operation.ts` | Deletes a token: a user their own, an admin any.                                                                                                                                   |
+| `endpoints/agent-tokens.endpoint.ts`         | Protected: `GET`/`POST /agent-tokens`, `DELETE /agent-tokens/:id`.                                                                                                                 |
 
 Queries are in `db/queries/agent-tokens/`. They read better-auth's table with SQL and never select the token hash. Tests are in `tests/agent-tokens.test.ts`.

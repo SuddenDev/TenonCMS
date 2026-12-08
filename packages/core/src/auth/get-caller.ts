@@ -15,8 +15,8 @@ export const PREVIEW_COOKIE = "tenon-preview";
  * - With a session, from the cookie or `Authorization: Bearer` (`tenon login`): its user. `drafts` only with the
  *   preview cookie set to `drafts`.
  *
- * A request without a key, cookie or bearer token costs no lookup. A failed session lookup, e.g. with a bad `secret`, counts as none,
- * so public pages keep working.
+ * A request without a key, cookie or bearer token costs no lookup. A failed session lookup, e.g. with a bad `secret`,
+ * counts as none, so public pages keep working.
  * @returns The user, or `null`, the key, and the perspective.
  * @throws {ForbiddenError} 401 for a key or an agent's credential that is not valid, so a broken one never reads as
  *   a visitor or as a session. 403 for an agent's credential on any path but `/mcp`, without a lookup.

@@ -34,7 +34,7 @@ export const writeInput = {
   locale: z.string().optional().describe("The locale to write. Default: the default locale."),
 };
 
-type ReadInput = {
+export type ReadInput = {
   select?: string;
   populate?: string;
   depth?: number;

@@ -1,5 +1,6 @@
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
+import type { LocalApi } from "../../cms/api/local-api.ts";
 import { defineTool, type McpTool } from "./types.ts";
 
 export const createUploadTool = defineTool({
@@ -35,7 +36,7 @@ export const completeUploadTool = defineTool({
   annotations: { readOnlyHint: false, destructiveHint: false },
   run: async ({ cms, uploads }, { id, parts, alt }) => {
     const media = await uploads!.complete(id, parts);
-    return alt ? cms.media!.update(media.id, { alt }) : media;
+    return withAlt(cms, media, alt);
   },
 });
 
@@ -72,7 +73,7 @@ export const uploadFromUrlTool = defineTool({
       mimeType: mimeType ?? file?.mime_type,
       folder,
     });
-    return alt ? cms.media!.update(media.id, { alt }) : media;
+    return withAlt(cms, media, alt);
   },
 });
 
@@ -82,3 +83,8 @@ export const uploadTools: readonly McpTool[] = [
   completeUploadTool,
   uploadFromUrlTool,
 ];
+
+// The stored file, with `alt` written when the agent passes one.
+function withAlt(cms: LocalApi, media: { id: string }, alt: string | undefined) {
+  return alt ? cms.media!.update(media.id, { alt }) : media;
+}

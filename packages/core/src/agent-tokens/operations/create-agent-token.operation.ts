@@ -6,9 +6,12 @@ import { ForbiddenError } from "../../errors.ts";
 import { canUseAgentTools } from "../../mcp/tool-access.ts";
 import { validateInput } from "../../schema/validation/validate-input.ts";
 import { toAgentToken } from "../to-agent-token.ts";
-import { AGENT_TOKEN_CONFIG, AGENT_TOKEN_DAYS, type NewAgentToken } from "../types.ts";
-
-const DAY = 86_400;
+import {
+  AGENT_TOKEN_CONFIG,
+  AGENT_TOKEN_DAYS,
+  DAY_IN_SECONDS,
+  type NewAgentToken,
+} from "../types.ts";
 
 // `Core` hides better-auth's API from the type checker, so the method is typed here.
 type Api = {
@@ -18,7 +21,7 @@ type Api = {
 // better-auth limits names to 32 characters. A token MUST expire, so `expiresIn` is required.
 const agentTokenInput = z.object({
   name: z.string().trim().min(1).max(32),
-  expiresIn: z.literal(AGENT_TOKEN_DAYS.map((days) => days * DAY)),
+  expiresIn: z.literal(AGENT_TOKEN_DAYS.map((days) => days * DAY_IN_SECONDS)),
 });
 
 /**

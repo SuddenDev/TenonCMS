@@ -6,14 +6,10 @@ import { describe, expect, it, vi } from "vitest";
 import { MCP_INSTRUCTIONS } from "../../mcp/instructions.ts";
 import { png } from "../../tests/fixtures.ts";
 import { admin, origin, setup, withMedia } from "../../tests/setup.ts";
-import {
-  bridge,
-  resolveUpload,
-  serveBridge,
-  siteFetch,
-  siteRemote,
-  uploader,
-} from "./mcp.command.ts";
+import { bridge } from "../mcp/bridge.ts";
+import { siteFetch, siteRemote } from "../mcp/site-remote.ts";
+import { resolveUpload, uploader } from "../mcp/upload-media.ts";
+import { serveBridge } from "./mcp.command.ts";
 
 const project = () => mkdtempSync(join(tmpdir(), "tenon-mcp-"));
 const ok = () => new Response("{}", { status: 200 });

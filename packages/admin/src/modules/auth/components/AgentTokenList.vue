@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, inject, onMounted, ref } from "vue";
+import { ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { AGENT_TOKEN_DAYS } from "../../../../../core/src/agent-tokens/types";
+import { AGENT_TOKEN_DAYS, DAY_IN_SECONDS } from "../../../../../core/src/agent-tokens/types";
 import { client, type AgentToken, type NewAgentToken } from "@/shared/api";
-import { sessionKey } from "@/shared/options";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -18,41 +17,28 @@ import {
 import { NativeSelect, NativeSelectOption } from "@/shared/components/ui/native-select";
 import { Switch } from "@/shared/components/ui/switch";
 import KeyDialog from "@/modules/api-keys/components/KeyDialog.vue";
+import { useAgentList } from "../composables/useAgentList";
 
 const { t, locale } = useI18n();
-const { user } = inject(sessionKey)!;
-const admin = computed(() => user.value?.role === "admin");
-const tokens = ref<AgentToken[]>([]);
-const everyUser = ref(false);
+const {
+  items: tokens,
+  admin,
+  everyUser,
+  error,
+  busy,
+  run,
+  reload,
+} = useAgentList((options) => client.agentTokens.list(options));
 const name = ref("");
 const days = ref<(typeof AGENT_TOKEN_DAYS)[number]>(90);
 const created = ref<NewAgentToken>();
 const secretOpen = ref(false);
-const error = ref("");
-const busy = ref(false);
-
-async function run(action: () => Promise<unknown>) {
-  if (busy.value) return;
-  busy.value = true;
-  error.value = "";
-  try {
-    await action();
-    tokens.value = await client.agentTokens.list({ all: everyUser.value });
-  } catch (e) {
-    error.value = (e as Error).message;
-  } finally {
-    busy.value = false;
-  }
-}
-
-const reload = () => run(async () => {});
-onMounted(reload);
 
 const create = () =>
   run(async () => {
     created.value = await client.agentTokens.create({
       name: name.value.trim(),
-      expiresIn: days.value * 86_400,
+      expiresIn: days.value * DAY_IN_SECONDS,
     });
     secretOpen.value = true;
     name.value = "";

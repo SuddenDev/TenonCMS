@@ -45,6 +45,7 @@ Deletion registers `deleteWithVariants()` and `afterDelete` with the same transa
 | `operations/uploads/create-signed.operation.ts`   | `createSigned()`: `create()` with absolute, signed part URLs for an agent.                                                                     |
 | `operations/uploads/remove-expired.ts`            | Aborts uploads older than a day, the time the oldest expires, and the clock wake at an upload's expiry.                                        |
 | `operations/uploads/chunks.ts`                    | Splits bytes or a stream into parts for `upload()`.                                                                                            |
+| `operations/uploads/count-bytes.ts`               | `countBytes()`: counts the bytes of a stream and fails it past a limit, shared with the agent tools' fetch of a URL.                           |
 | `operations/update/update.operation.ts`           | `alt` changes and moves in one transaction.                                                                                                    |
 | `operations/update/place.ts`                      | The target place of a file and the free-name check.                                                                                            |
 | `operations/update/move-file.ts`                  | Moves the original, registers its inverse, then moves variants.                                                                                |

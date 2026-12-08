@@ -138,15 +138,12 @@ export function createApp(core: Core) {
   api.use("/auth/*", sessionHint(core));
   api.use("/invites/accept", sessionHint(core));
   api.use("/setup", sessionHint(core), noStore);
-  // Invite responses hold tokens, a created or rolled API key and a created agent token their secret.
-  api.use("/invites", noStore);
-  api.use("/invites/*", noStore);
-  api.use("/api-keys", noStore);
-  api.use("/api-keys/*", noStore);
-  api.use("/agent-tokens", noStore);
-  api.use("/agent-tokens/*", noStore);
-  api.use("/connected-agents", noStore);
-  api.use("/connected-agents/*", noStore);
+  // These responses hold secrets or the data of one user: invite tokens, a created or rolled API key, a created agent
+  // token and the agents a user connected.
+  for (const path of ["/invites", "/api-keys", "/agent-tokens", "/connected-agents"]) {
+    api.use(path, noStore);
+    api.use(`${path}/*`, noStore);
+  }
   api.route("/", providerEndpoint(core));
   api.route("/", open);
 

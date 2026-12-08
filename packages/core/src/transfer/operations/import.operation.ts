@@ -24,7 +24,7 @@ import {
 } from "../format.ts";
 import { ANY_ROW, type ArchiveManifest, ROWS, readManifest, readNdjson } from "../read-archive.ts";
 import { type ArchiveMedia, archiveMedia, archiveTargets, checkArchive } from "./check-archive.ts";
-import { jsonColumns, sessionTables } from "./full-tables.ts";
+import { jsonColumns, userBoundTables } from "./full-tables.ts";
 
 type Row = Record<string, unknown>;
 type Rows = Record<TableName, Row[]>;
@@ -91,7 +91,7 @@ export async function importContent(
       // Only Postgres returns JSON parsed. SQLite rows hold it as text already.
       const json =
         manifest?.dialect === "postgres" ? await jsonColumns(core) : new Map<string, Set<string>>();
-      for (const table of await sessionTables(core, db))
+      for (const table of await userBoundTables(core, db))
         await db.deleteFrom(table as never).execute();
       for (const { table } of [...extra].reverse()) await db.deleteFrom(table as never).execute();
       for (const { table, columns, rows } of extra)

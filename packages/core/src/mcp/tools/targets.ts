@@ -11,14 +11,14 @@ const unknown = (kind: string, name: string) =>
  * The collection of a tool call.
  * @throws {HTTPException} 404 with a message for the agent. The local API's own check throws a plain `Error`.
  */
-export function collectionEntry({ schema }: ToolContext, name: string): Collection {
+export function requireCollection({ schema }: ToolContext, name: string): Collection {
   const collections = schema.collections ?? {};
   if (!Object.hasOwn(collections, name)) throw unknown("collection", name);
   return collections[name]!;
 }
 
-/** The global of a tool call. See {@link collectionEntry}. */
-export function globalEntry({ schema }: ToolContext, name: string): Global {
+/** The global of a tool call. See {@link requireCollection}. */
+export function requireGlobal({ schema }: ToolContext, name: string): Global {
   const globals = schema.globals ?? {};
   if (!Object.hasOwn(globals, name)) throw unknown("global", name);
   return globals[name]!;

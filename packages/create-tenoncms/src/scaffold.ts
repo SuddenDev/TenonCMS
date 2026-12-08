@@ -196,17 +196,7 @@ export async function scaffold(root: string, dir: string, choices: Choices) {
         readmeSetup(choices, index, siteName),
       ),
     );
-  // Lets a coding agent write content through `tenon mcp` instead of a seed script.
-  const devUrl = source.devUrlByTarget?.[choices.target] ?? source.devUrl;
-  if (devUrl)
-    await writeFile(
-      join(dir, ".mcp.json"),
-      `${JSON.stringify(
-        { mcpServers: { tenon: { command: "npx", args: ["tenon", "mcp", "--url", devUrl] } } },
-        null,
-        2,
-      )}\n`,
-    );
+  await writeMcpConfig(dir, source.devUrlByTarget?.[choices.target] ?? source.devUrl);
   await writeEnvFiles(dir);
 }
 
@@ -244,6 +234,19 @@ export function toWorkerName(name: string) {
       .replace(/[^a-z0-9]+/g, "-")
       .slice(0, 57)
       .replace(/^-+|-+$/g, "") || "tenon-site"
+  );
+}
+
+/** Lets a coding agent write content through `tenon mcp` instead of a seed script. */
+async function writeMcpConfig(dir: string, devUrl: string | undefined) {
+  if (!devUrl) return;
+  await writeFile(
+    join(dir, ".mcp.json"),
+    `${JSON.stringify(
+      { mcpServers: { tenon: { command: "npx", args: ["tenon", "mcp", "--url", devUrl] } } },
+      null,
+      2,
+    )}\n`,
   );
 }
 
