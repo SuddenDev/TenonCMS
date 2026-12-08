@@ -444,6 +444,17 @@ export default {
       secretTitle: "Token {name}",
       secretText: "Copy the token now. It is not shown again.",
     },
+    connectedAgents: {
+      title: "Connected agents",
+      description:
+        "AI agents you approved in the browser. Each acts as you and reaches the agent tools and nothing else.",
+      empty: "No agents connected.",
+      revoke: "Disconnect {name}",
+      revokeConfirm:
+        "Are you sure that you want to disconnect `{name}`? It has to ask again. It can still act for up to an hour.",
+      connectedOn: "Connected {date}",
+      allUsers: "Agents of all users",
+    },
   },
   timezone: {
     device: "This device",

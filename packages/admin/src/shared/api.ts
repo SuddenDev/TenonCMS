@@ -9,6 +9,7 @@ export { seoMeta } from "../../../core/src/helpers/seo-meta";
 export { CmsError, LOCK_TTL } from "../../../core/src/client";
 export type {
   AgentToken,
+  ConnectedAgent,
   Lock,
   NewAgentToken,
   Perspective,

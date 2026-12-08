@@ -462,6 +462,17 @@ export default {
       secretTitle: "Token {name}",
       secretText: "Kopiere das Token jetzt. Es wird nicht noch einmal angezeigt.",
     },
+    connectedAgents: {
+      title: "Verbundene Agenten",
+      description:
+        "KI-Agenten, die du im Browser erlaubt hast. Jeder handelt in deinem Namen und erreicht die Agenten-Werkzeuge und sonst nichts.",
+      empty: "Keine Agenten verbunden.",
+      revoke: "{name} trennen",
+      revokeConfirm:
+        "Möchtest du `{name}` wirklich trennen? Der Agent muss erneut fragen. Er kann noch bis zu eine Stunde handeln.",
+      connectedOn: "Verbunden am {date}",
+      allUsers: "Agenten aller Benutzer",
+    },
   },
   timezone: {
     device: "Dieses Gerät",

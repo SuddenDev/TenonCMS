@@ -32,6 +32,7 @@ import { updateUser } from "../account";
 import { useAuthStatus } from "../composables/useAuthStatus";
 import { passkeysSupported } from "../passkey";
 import AgentTokenList from "./AgentTokenList.vue";
+import ConnectedAgentList from "./ConnectedAgentList.vue";
 import PasskeyList from "./PasskeyList.vue";
 import PasswordForm from "./PasswordForm.vue";
 
@@ -168,11 +169,18 @@ async function save() {
           </FieldGroup>
         </TabsContent>
         <TabsContent v-if="agents" value="agents">
-          <FieldSet>
-            <FieldLegend>{{ t("account.agents.title") }}</FieldLegend>
-            <FieldDescription>{{ t("account.agents.description") }}</FieldDescription>
-            <AgentTokenList />
-          </FieldSet>
+          <FieldGroup>
+            <FieldSet>
+              <FieldLegend>{{ t("account.connectedAgents.title") }}</FieldLegend>
+              <FieldDescription>{{ t("account.connectedAgents.description") }}</FieldDescription>
+              <ConnectedAgentList />
+            </FieldSet>
+            <FieldSet>
+              <FieldLegend>{{ t("account.agents.title") }}</FieldLegend>
+              <FieldDescription>{{ t("account.agents.description") }}</FieldDescription>
+              <AgentTokenList />
+            </FieldSet>
+          </FieldGroup>
         </TabsContent>
       </Tabs>
     </DialogContent>

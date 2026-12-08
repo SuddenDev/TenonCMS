@@ -167,6 +167,7 @@ it("offers agent tokens while the MCP endpoint is on, also without a way to sign
   status = { password: false, passkeys: false };
   schema.value = { mcp: true };
   vi.spyOn(client.agentTokens, "list").mockResolvedValue([]);
+  vi.spyOn(client.connectedAgents, "list").mockResolvedValue([]);
   await open();
   expect(document.querySelector("[data-testid=account-agents-tab]")).not.toBeNull();
   expect(document.querySelector("[data-testid=account-security-tab]")).toBeNull();
