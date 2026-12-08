@@ -3,6 +3,6 @@
     "deploy": "vite build && wrangler deploy"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.66.0"
+    "@cloudflare/vite-plugin": "^1.72.1"
   }
 }

@@ -3,6 +3,6 @@
     "types": "wrangler types"
   },
   "devDependencies": {
-    "wrangler": "^4.154.0"
+    "wrangler": "^4.171.0"
   }
 }
