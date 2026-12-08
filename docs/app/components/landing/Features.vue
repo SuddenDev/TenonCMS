@@ -4,7 +4,7 @@ const blocks = [
     id: "schema",
     label: "Schema",
     icon: "i-lucide-braces",
-    // image: "/images/art-institute-of-chicago-ONe3eufNvz4-unsplash.jpg",
+    image: "/images/backgrounds/magicpattern-oPH_5xuMgQw-unsplash.jpg",
     title: "Your schema is plain TypeScript",
     description:
       "Collections and globals are plain TypeScript in your repo. Their types flow into your pages.",
@@ -31,7 +31,7 @@ export const posts = defineCollection({
     id: "local-api",
     label: "Local API",
     icon: "i-lucide-zap",
-    // image: "/images/art-institute-of-chicago-aA_j18OXe4Y-unsplash.jpg",
+    image: "/images/backgrounds/magicpattern-87PP9Zd7MNo-unsplash.jpg",
     title: "Read content without HTTP",
     description:
       "Server code calls the CMS directly. The HTTP API is a thin layer over the same functions.",
@@ -51,7 +51,7 @@ export const posts = defineCollection({
     id: "config",
     label: "Config",
     icon: "i-lucide-settings-2",
-    // image: "/images/europeana-F8TZ_99yZdc-unsplash.jpg",
+    image: "/images/backgrounds/magicpattern-4fF44tm4hpM-unsplash.jpg",
     title: "One config file",
     description:
       "Database, media, email and sign-in are easy to configure in one file. The admin and the API become routes of your app.",
@@ -79,7 +79,7 @@ export default defineCms({
     id: "cli",
     label: "CLI",
     icon: "i-lucide-terminal",
-    // image: "/images/henrik-donnestad-HO1Evlp1p1o-unsplash.jpg",
+    image: "/images/backgrounds/magicpattern-8h_tctpq4h0-unsplash.jpg",
     title: "Manage your CMS through the CLI",
     description:
       "The tenon command comes with the package. It backs up a project, restores it, upgrades it and manages its users.",
@@ -96,20 +96,35 @@ npx tenon users create editor@example.com
 npx tenon media regenerate`,
     },
   },
+  {
+    id: "ai-agents",
+    label: "AI agents",
+    icon: "i-lucide-bot",
+    title: "Let AI agents edit your content",
+    image: "/images/backgrounds/magicpattern-psHs4D43Jyw-unsplash.jpg",
+    description:
+      "Your site serves MCP tools for coding agents and chat apps. An agent acts as the user who approved it, so validation, hooks and access rules apply.",
+    points: [
+      "Claude Code, Codex, ChatGPT and Claude.ai",
+      "Sign-in with OAuth or a token",
+      "Tools limited by role, drafts for review",
+    ],
+  },
 ];
 
 const active = ref(blocks[0]!.id);
 let observer: IntersectionObserver | undefined;
 
 onMounted(() => {
-  // A block is active while it crosses the middle of the viewport.
+  // A block is active while it crosses a line a quarter down the viewport.
+  // A jump from the nav puts the block on that line, also in a tall window.
   observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
         if (entry.isIntersecting) active.value = entry.target.id;
       }
     },
-    { rootMargin: "-50% 0px -50% 0px" },
+    { rootMargin: "-25% 0px -75% 0px" },
   );
 
   for (const { id } of blocks) observer.observe(document.getElementById(id)!);
@@ -136,9 +151,10 @@ onBeforeUnmount(() => observer?.disconnect());
 
       <!-- The nav sticks for as long as this wrapper is on screen. -->
       <div>
+        <!-- On phones the columns follow their labels, so the long ones stay whole. -->
         <nav
           aria-label="Features"
-          class="border-default sticky top-(--ui-header-height) z-10 grid grid-cols-4 gap-px border-b bg-(--ui-border)"
+          class="border-default sticky top-(--ui-header-height) z-10 grid grid-cols-[repeat(5,auto)] gap-px border-b bg-(--ui-border) sm:grid-cols-5"
         >
           <UButton
             v-for="block in blocks"
@@ -150,7 +166,7 @@ onBeforeUnmount(() => observer?.disconnect());
             color="neutral"
             variant="ghost"
             block
-            class="bg-default rounded-none border-b-2 py-4 font-mono"
+            class="bg-default rounded-none border-b-2 px-1.5 py-4 font-mono text-xs sm:px-2.5 sm:text-sm"
             :class="
               active === block.id
                 ? 'border-primary text-highlighted'
@@ -194,8 +210,14 @@ onBeforeUnmount(() => observer?.disconnect());
             </template>
           </UPageCard>
 
-          <LandingImageBg class="flex min-w-0 flex-col justify-center px-6 py-12 sm:px-10 sm:py-16">
-            <LandingCode :blocks="[block.code]" class="shadow-2xl" />
+          <LandingImageBg
+            class="flex min-w-0 flex-col justify-center px-6 py-12 sm:px-10 sm:py-16"
+            :src="block.image"
+          >
+            <LandingFrame class="shadow-2xl">
+              <LandingCode v-if="block.code" :blocks="[block.code]" />
+              <LandingAgentChat v-else />
+            </LandingFrame>
           </LandingImageBg>
         </div>
       </div>
