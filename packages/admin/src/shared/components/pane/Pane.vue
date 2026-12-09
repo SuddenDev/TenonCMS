@@ -142,6 +142,7 @@ function startResize(e: PointerEvent) {
       >
         <slot />
       </ScrollArea>
+      <slot name="footer" />
       <div
         v-if="!grow && !stacked && !expanded"
         :data-handle="handle"
