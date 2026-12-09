@@ -104,7 +104,7 @@ function remove(i: number) {
   <div class="flex flex-col gap-3" @dragover="drop.overList" @drop.prevent.stop="tree.drop()">
     <ol
       v-if="model.length || drop.at.value !== null"
-      class="border-border divide-border divide-y overflow-hidden rounded-md border"
+      class="border-border divide-border divide-y overflow-clip rounded-md border"
     >
       <template v-for="(item, i) in model" :key="item.id">
         <li v-if="drop.at.value === i" class="p-1" @dragover.prevent.stop>

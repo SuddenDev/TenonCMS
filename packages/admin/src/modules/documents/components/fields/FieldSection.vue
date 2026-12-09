@@ -60,7 +60,7 @@ const widths: Record<string, string> = {
     v-slot="{ open }"
     :open="opened || failed"
     :disabled="!box?.collapsible"
-    class="border-border overflow-hidden rounded-lg border"
+    class="border-border overflow-clip rounded-lg border"
     @update:open="(v) => (opened = v)"
   >
     <FieldSet :aria-labelledby="id" class="gap-0">

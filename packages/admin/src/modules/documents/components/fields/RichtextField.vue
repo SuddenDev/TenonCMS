@@ -379,7 +379,7 @@ function table(action: (typeof tableActions)[number]) {
     <component :is="'style'" v-if="previewCss">{{ previewCss }}</component>
     <div
       :data-richtext="scope"
-      class="border-input overflow-hidden rounded-lg border"
+      class="border-input overflow-clip rounded-lg border"
       :aria-invalid="invalid"
       :aria-busy="busy"
     >
@@ -393,7 +393,7 @@ function table(action: (typeof tableActions)[number]) {
         <div
           role="toolbar"
           :aria-label="t('richtext.toolbar')"
-          class="bg-muted/30 border-border flex flex-wrap items-center gap-0.5 border-b p-1.5"
+          class="bg-background from-muted/30 to-muted/30 border-border sticky top-0 z-10 flex flex-wrap items-center gap-0.5 border-b bg-linear-to-b p-1.5"
         >
           <fieldset :disabled="field.readOnly" class="contents" data-testid="richtext-controls">
             <select
