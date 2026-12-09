@@ -17,8 +17,8 @@ export function imageAttrs(
     width: image.width,
     height: image.height,
     alt: image.alt ?? "",
-    loading: "lazy",
-    decoding: "async",
+    loading: "lazy" as const,
+    decoding: "async" as const,
     ...(attrs["data-cms"] ? { "data-cms-attr": "src,srcset,alt" } : {}),
     ...attrs,
   };
