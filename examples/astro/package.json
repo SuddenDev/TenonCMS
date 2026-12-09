@@ -11,11 +11,11 @@
     "typecheck": "astro sync && tsc --noEmit"
   },
   "dependencies": {
-    "@astrojs/node": "^11.1.14",
-    "@better-auth/passkey": "^1.7.28",
+    "@astrojs/node": "^11.1.15",
+    "@better-auth/passkey": "^1.7.29",
     "@libsql/client": "^0.18.0",
-    "astro": "^7.4.13",
-    "nodemailer": "^10.6.1",
+    "astro": "^7.4.14",
+    "nodemailer": "^10.6.4",
     "tenoncms": "workspace:*"
   },
   "devDependencies": {
