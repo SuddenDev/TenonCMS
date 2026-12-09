@@ -3,7 +3,8 @@ import { computed, inject, ref, shallowRef, watch } from "vue";
 import { client, schema, seoMeta } from "@/shared/api";
 import { useLocale } from "@/shared/composables/useLocale";
 import { ownerKey } from "@/modules/documents/fields";
-import { passingChecks } from "./seo-checks";
+import { contentDescription } from "./content-description";
+import { SEO_LENGTHS, passingChecks } from "./seo-checks";
 
 type Settings = NonNullable<Parameters<typeof seoMeta>[1]>;
 
@@ -41,15 +42,29 @@ export function useSeo(
     templates: templates(),
     site: schema.value.site,
   }));
+  const entry = computed(() => {
+    const target = owner?.value;
+    if (!target) return undefined;
+    return "global" in target
+      ? schema.value.globals?.[target.global]
+      : schema.value.collections?.[target.collection];
+  });
   const meta = computed(() => seoMeta({ ...root(), seo: group() }, site.value));
   // What the site renders without own values. Empty fields show it, so the template is visible.
   const defaults = computed(() => seoMeta({ ...root(), seo: {} }, site.value));
   // What Auto-generate copies. An own title fills `{title}` of the template unless it is the full title, so it is
-  // that part alone.
+  // that part alone. The description is the collection's template, else the document's own text, since the site's
+  // default would be the same on every page.
   const generated = computed(() => {
-    if (group().fullTitle) return defaults.value;
-    const part = seoMeta({ ...root(), seo: { title: "{title}", fullTitle: true } }, site.value);
-    return { ...defaults.value, title: part.title };
+    const title = group().fullTitle
+      ? defaults.value.title
+      : seoMeta({ ...root(), seo: { title: "{title}", fullTitle: true } }, site.value).title;
+    const own = entry.value
+      ? contentDescription(entry.value.fields, root(), SEO_LENGTHS.description.max)
+      : "";
+    const description =
+      (templates()?.description && defaults.value.description) || own || defaults.value.description;
+    return { ...defaults.value, title, description };
   });
   // The rest of the rendered title after the own title, e.g. ` · Acme`. Empty when the template puts text before it.
   const suffix = computed(() => {
@@ -81,14 +96,9 @@ export function useSeo(
   async function pageUrl(data: Record<string, unknown>, code?: string) {
     const base = schema.value.site || location.origin;
     const target = owner?.value;
-    const entry = target
-      ? "global" in target
-        ? schema.value.globals?.[target.global]
-        : schema.value.collections?.[target.collection]
-      : undefined;
-    if (!target || !entry?.preview) return base;
+    if (!target || !entry.value?.preview) return base;
 
-    const options = entry.localized && code ? { locale: code } : {};
+    const options = entry.value.localized && code ? { locale: code } : {};
     const path = await (
       "global" in target
         ? client.previewGlobalUrl(target.global, data, options)
