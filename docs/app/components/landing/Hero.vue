@@ -28,10 +28,7 @@ const links = [
     }"
   >
     <template #body>
-      <h1 class="mb-4 text-5xl font-medium lg:mb-6 lg:text-7xl">
-        The monolithic headless CMS.
-        <!-- A CMS integrated into your app. -->
-      </h1>
+      <h1 class="mb-4 text-5xl font-medium lg:mb-6 lg:text-7xl">The monolithic headless CMS.</h1>
       <p class="text-muted max-w-3xl lg:text-lg">
         Move the admin, the API and content into the app you already deploy and write your schema in
         TypeScript. Data stores in SQLite, Postgres or a Cloudflare Durable Object and runs on Node,

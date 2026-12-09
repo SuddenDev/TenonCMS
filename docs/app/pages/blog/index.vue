@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const title = "Blog";
-const description = "Release notes and articles about Tenon.";
+const description = "Mostly release notes, articles and tutorials about Tenon.";
 const allPosts = "All";
 
 const { data: posts } = await useAsyncData("blog-posts", () =>
@@ -23,9 +23,9 @@ defineOgImage("Docs", { title, description });
 </script>
 
 <template>
-  <UContainer class="min-h-screen pt-12 pb-24 sm:pt-32">
-    <h1 class="text-4xl lg:text-6xl">{{ title }}</h1>
-    <p class="text-muted mt-2 lg:text-lg">{{ description }}</p>
+  <UContainer class="min-h-screen pt-18 pb-32 sm:pt-32 sm:pb-48">
+    <h1 class="text-[42px] lg:text-6xl">{{ title }}</h1>
+    <p class="text-muted mt-2 lg:mt-3 lg:text-lg">{{ description }}</p>
 
     <!-- One category needs no filter. -->
     <UTabs
@@ -39,7 +39,7 @@ defineOgImage("Docs", { title, description });
     />
 
     <!-- ponytail: every post on one page. Add pages at about 30 posts. -->
-    <UBlogPosts class="mt-16 space-y-12">
+    <UBlogPosts class="mt-12 gap-y-16 lg:mt-16 lg:gap-y-16">
       <UBlogPost
         v-for="post in visiblePosts"
         :key="post.path"

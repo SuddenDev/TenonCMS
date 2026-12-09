@@ -31,8 +31,10 @@ export default defineNuxtConfig({
     },
   },
   mdc: {
-    // The landing page highlights its code samples while rendering. That needs the highlight route.
-    highlight: { noApiRoute: false },
+    highlight: {
+      noApiRoute: false,
+      theme: { light: "github-light-default" },
+    },
   },
   nitro: {
     // Workers Builds MUST NOT pick the Cloudflare preset. It writes a Wrangler config for a server bundle that `nuxt generate` does not keep.
