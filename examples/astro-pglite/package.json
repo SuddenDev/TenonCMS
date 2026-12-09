@@ -11,9 +11,9 @@
     "typecheck": "astro sync && tsc --noEmit"
   },
   "dependencies": {
-    "@astrojs/node": "^11.1.14",
-    "@electric-sql/pglite": "^0.6.0",
-    "astro": "^7.4.13",
+    "@astrojs/node": "^11.1.15",
+    "@electric-sql/pglite": "^0.6.1",
+    "astro": "^7.4.14",
     "tenoncms": "workspace:*"
   },
   "devDependencies": {

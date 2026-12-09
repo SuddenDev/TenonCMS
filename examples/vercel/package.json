@@ -10,8 +10,8 @@
   },
   "dependencies": {
     "@astrojs/vercel": "^11.0.22",
-    "@vercel/functions": "^3.11.4",
-    "astro": "^7.4.13",
+    "@vercel/functions": "^3.12.1",
+    "astro": "^7.4.14",
     "ipx": "4.1.0",
     "pg": "^8.23.1",
     "tenoncms": "workspace:*"
