@@ -1,0 +1,40 @@
+# A formatter update can change how files are formatted. Renovate's app cannot run commands, so this
+# job formats its branches and pushes the result.
+name: Format Renovate PRs
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  fmt:
+    if: github.actor == 'renovate[bot]' && startsWith(github.head_ref, 'renovate/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.head_ref }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.3
+          cache: pnpm
+      # The job holds a write token, so the updated packages MUST NOT run install scripts.
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm fmt
+      # A push with GITHUB_TOKEN starts no workflow, so CI is started by hand for the new commit.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -am "style: format with the updated formatter"
+          git push
+          gh workflow run ci.yml --ref "$BRANCH"
