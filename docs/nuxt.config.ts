@@ -42,6 +42,10 @@ export default defineNuxtConfig({
     // No page links to the feed with an `<a>`, so the crawler does not find it.
     prerender: { routes: ["/blog/rss.xml"] },
   },
+  ogImage: {
+    // nuxt-og-image defaults to 1200x600. 1200x630 is the size link previews expect.
+    defaults: { width: 1200, height: 630 },
+  },
   sitemap: {
     // Docus lists the `docs` collection. This source adds the blog.
     sources: ["/api/__sitemap__/blog"],
