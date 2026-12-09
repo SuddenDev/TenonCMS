@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { makeZip } from "client-zip";
 import { describe, expect, it, vi } from "vitest";
-import { createClient } from "../client/index.ts";
+import { createClient, readArchiveManifest } from "../client/index.ts";
 import type { DatabaseOptions } from "../db/create-db.ts";
 import { defineCms } from "../index.ts";
 import { local } from "../media/storage/local/index.ts";
@@ -19,6 +19,7 @@ import {
   relational,
   seed,
   testDatabase,
+  testDb,
   tmpDir,
   withAdmin,
   withMedia,
@@ -547,6 +548,178 @@ describe("full backup", () => {
       await call(await keyWith(["update"]), "/import?mode=replace", { method: "POST", body: "x" }),
     ).toBe(400);
     expect(await call(none.key, "/export")).toBe(403);
+  });
+});
+
+describe("content of removed collections and globals", () => {
+  const languages = {
+    ...base,
+    media: false,
+    localization: { locales: ["en", "de"], defaultLocale: "en" },
+  } as const;
+  const UNKNOWN = ["collection:pages", "global:footer"];
+
+  // `old` wrote `pages` and the `footer` global, both localized. `now` reads the same database without them.
+  async function leftovers() {
+    const { database } = testDb();
+    const old = defineCms({
+      ...languages,
+      database,
+      collections: {
+        ...base.collections,
+        pages: { localized: true, fields: { title: { type: "text" } } },
+      },
+      globals: { ...base.globals, footer: { localized: true, fields: { text: { type: "text" } } } },
+    });
+    const post = await old.create("posts", { title: "Stays" });
+    const page = await old.create("pages", { title: "Gone" });
+    await old.update("pages", page.id, { title: "Weg" }, { locale: "de" });
+    await old.setGlobal("site", { name: "Stays" });
+    await old.setGlobal("footer", { text: "Gone" });
+    await old.setGlobal("footer", { text: "Weg" }, { locale: "de" });
+    return { old, now: defineCms({ ...languages, database }), post, page };
+  }
+  const empty = () => defineCms({ ...languages, database: testDatabase() });
+
+  it("refuses an archive with their rows unless told to skip them", async () => {
+    const { now, post } = await leftovers();
+    const archive = await archiveOf(now);
+    const b = empty();
+
+    await expect(b.import(archive, { mode: "replace" })).rejects.toMatchObject({
+      errors: { archive: expect.stringContaining("global:footer") },
+    });
+    expect(await b.find("posts")).toEqual([]);
+
+    const counts = await b.import(archive, { mode: "replace", skipUnknown: true });
+
+    expect(counts).toMatchObject({
+      cms_documents: 1,
+      cms_document_locales: 0,
+      cms_globals: 1,
+      cms_global_locales: 0,
+    });
+    expect(await b.find("posts")).toEqual(await now.find("posts"));
+    expect(await b.findById("posts", post.id)).toMatchObject({ title: "Stays" });
+    expect(await b.getGlobal("site")).toMatchObject({ name: "Stays" });
+    expect(await b.prune({ dryRun: true })).toEqual({});
+  });
+
+  it("skips them in the modes merge and missing too", async () => {
+    const { now, post } = await leftovers();
+    const archive = await archiveOf(now);
+
+    for (const mode of ["merge", "missing"] as const) {
+      const b = empty();
+      await b.import(archive, { mode, skipUnknown: true });
+      expect((await b.find("posts")).map((p) => p.id)).toEqual([post.id]);
+      expect(await b.prune({ dryRun: true })).toEqual({});
+    }
+  });
+
+  it("names them in a dry run, as an error only without skipUnknown", async () => {
+    const { now } = await leftovers();
+    const archive = await archiveOf(now);
+    const b = empty();
+
+    const refused = await b.import(archive, { mode: "replace", dryRun: true });
+    const skipping = await b.import(archive, { mode: "replace", dryRun: true, skipUnknown: true });
+
+    expect([...refused.unknown].sort()).toEqual(UNKNOWN);
+    expect(refused.errors).toEqual([expect.stringContaining("collection:pages")]);
+    expect([...skipping.unknown].sort()).toEqual(UNKNOWN);
+    expect(skipping.errors).toEqual([]);
+    expect((await empty().import(await archiveOf(empty()), { dryRun: true })).unknown).toEqual([]);
+  });
+
+  it("checks and skips them over HTTP", async () => {
+    const { now, post } = await leftovers();
+    const archive = await archiveOf(now);
+    const manifest = (await readArchiveManifest(archive))!;
+    const b = await withAdmin(empty());
+
+    const check = await b.client.checkImport(manifest, { mode: "replace", skipUnknown: true });
+    expect([...check.unknown].sort()).toEqual(UNKNOWN);
+    expect(check.errors).toEqual([]);
+    expect((await b.client.checkImport(manifest, { mode: "replace" })).errors).toHaveLength(1);
+
+    await expect(b.client.import(archive, { mode: "replace" })).rejects.toMatchObject({
+      status: 400,
+    });
+    await b.client.import(archive, { mode: "replace", skipUnknown: true });
+    expect((await b.cms.find("posts")).map((p) => p.id)).toEqual([post.id]);
+  });
+
+  it("skips them in an archive that is uploaded in parts", async () => {
+    const { now, post } = await leftovers();
+    const archive = await archiveOf(now);
+    const target = withMedia({}, { localization: languages.localization });
+    const b = await withAdmin(target.cms);
+
+    await expect(b.client.import(archive, { mode: "replace" })).rejects.toMatchObject({
+      status: 400,
+    });
+    await b.client.import(archive, { mode: "replace", skipUnknown: true });
+    expect((await b.cms.find("posts")).map((p) => p.id)).toEqual([post.id]);
+  });
+
+  it("lists what prune would delete, and deletes nothing in a dry run", async () => {
+    const { old, now, page } = await leftovers();
+
+    const found = await now.prune({ dryRun: true });
+
+    expect(Object.keys(found).sort()).toEqual(UNKNOWN);
+    expect(found["collection:pages"]).toBeGreaterThan(0);
+    expect(await old.findById("pages", page.id, { locale: "de" })).toMatchObject({ title: "Weg" });
+    expect(await old.prune({ dryRun: true })).toEqual({});
+  });
+
+  it("prunes their rows, locale rows, versions and state, and keeps the rest", async () => {
+    const { old, now, post, page } = await leftovers();
+
+    expect(Object.keys(await now.prune()).sort()).toEqual(UNKNOWN);
+
+    expect(await now.prune({ dryRun: true })).toEqual({});
+    expect(await now.findById("posts", post.id)).toMatchObject({ title: "Stays" });
+    expect(await now.getGlobal("site")).toMatchObject({ name: "Stays" });
+    for (const locale of ["en", "de"] as const) {
+      expect(await old.findById("pages", page.id, { locale })).toBeUndefined();
+      expect((await old.getGlobal("footer", { locale })).text).toBeUndefined();
+    }
+    const manifest = (await readArchiveManifest(await archiveOf(now)))!;
+    expect(manifest.targets).toEqual(expect.not.arrayContaining(UNKNOWN));
+    expect(Object.keys(manifest.localized)).toEqual(expect.not.arrayContaining(UNKNOWN));
+    expect(manifest.counts?.tables).toMatchObject({
+      cms_document_locales: 0,
+      cms_global_locales: 0,
+    });
+  });
+
+  it("lets only admins and API keys with the backup permission prune", async () => {
+    const { now } = await leftovers();
+    const env = await withAdmin(now);
+    const keyWith = async (backup: ("read" | "update")[]) =>
+      (await env.client.apiKeys.create({ name: backup.join(), permissions: { backup } })).key;
+    const prune = async (key: string, body: object) =>
+      env.cms.fetch(
+        new Request(`${origin}/_tenon/prune`, {
+          method: "POST",
+          headers: { "x-api-key": key, "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+      );
+    const reader = await keyWith(["read"]);
+
+    expect(Object.keys(await (await prune(reader, { dryRun: true })).json()).sort()).toEqual(
+      UNKNOWN,
+    );
+    expect((await prune(reader, {})).status).toBe(403);
+    const visitor = await env.cms.withSession(new Request(origin));
+    await expect(visitor.prune({ dryRun: true })).rejects.toMatchObject({ status: 401 });
+    expect(Object.keys(await env.client.prune({ dryRun: true })).sort()).toEqual(UNKNOWN);
+
+    expect((await prune(await keyWith(["update"]), {})).status).toBe(200);
+    expect(await env.client.prune()).toEqual({});
   });
 });
 

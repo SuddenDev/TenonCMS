@@ -1,6 +1,6 @@
 # transfer
 
-Export and import of all content as one ZIP archive: `cms.export()`, `cms.import()`, `cms.exportSummary()` and their routes under `/_tenon/export` and `/_tenon/import`. A `full` archive also holds users, accounts, API keys and jobs; the `tenon backup` CLI writes one. Used for backups, for moving content between databases, and as the data of a [seed](../lifecycle/README.md). The guide is [Backup and restore](../../../../docs/content/docs/1.core/7.operations/4.backup-and-restore.md).
+Export and import of all content as one ZIP archive: `cms.export()`, `cms.import()`, `cms.exportSummary()` and their routes under `/_tenon/export` and `/_tenon/import`. A `full` archive also holds users, accounts, API keys and jobs; the `tenon backup` CLI writes one. Used for backups, for moving content between databases, and as the data of a [seed](../lifecycle/README.md). `cms.prune()` deletes the stored content that an export still holds but the schema no longer has. The guide is [Backup and restore](../../../../docs/content/docs/1.core/7.operations/4.backup-and-restore.md).
 
 ## Follow an export
 
@@ -8,7 +8,7 @@ Export and import of all content as one ZIP archive: `cms.export()`, `cms.import
 
 `local/transfer.local.ts` → `operations/export.operation.ts` → `client-zip`
 
-The rows of the five content tables in `format.ts` (`TABLES`) are read in one transaction, as stored: JSON text, epoch times, `NULL` drafts. Postgres' `rowid` is left out. `manifest.json` records the localized keys from `cms_schema_state`, because the rows are split for those keys. With media, the original of each media document streams from storage into `media/<key>` while the ZIP is read. Variants are left out.
+The rows of the five content tables in `format.ts` (`TABLES`) are read in one transaction, as stored: JSON text, epoch times, `NULL` drafts. Every row is written, also the rows of collections and globals that the schema no longer has, because a backup is complete. Postgres' `rowid` is left out. `manifest.json` records the localized keys from `cms_schema_state`, because the rows are split for those keys. With media, the original of each media document streams from storage into `media/<key>` while the ZIP is read. Variants are left out.
 
 ## Full archives
 
@@ -28,7 +28,7 @@ Since format version 2, every manifest also holds `targets` and `counts`. Versio
 
 1. `readZip()` reads the central directory through ranged reads of a `Blob` or a `ZipSource`, so a file-backed `Blob` (`fs.openAsBlob()`) or a file in storage is never fully in memory. STORE and DEFLATE (`DecompressionStream`) only, no ZIP64. A broken ZIP throws `ZipError`, whose message reaches the caller. Any other read error, e.g. of storage, is logged and answers a generic message.
    Then `readManifest()` and `readNdjson()` (`read-archive.ts`) check the manifest and every row with zod. A wrong shape, a line that is not JSON, a row without the columns the import reads or a media row whose `data` has no string `key` is a `ValidationError` on `archive` that names the entry and line, never the row's values. `POST /import/check` uses the same `manifestSchema`.
-2. `checkArchive()` checks the manifest and the targets of the rows: every collection and global MUST exist in the schema. `merge` and `missing` MUST have the same localized keys as the config, because only `replace` can move values. A `full` archive MUST use `replace`, have exactly the CMS migrations this version ships for its dialect (`migrationNames` in `db/migrations/cms.ts`) and tables with its columns. The names differ between SQLite and Postgres, and the database here ran its own at startup. Every media key MUST follow the rules of `media/library/names.ts`, so an archive never writes into `.variants`, `.tmp` or a dot folder. In `merge` and `missing`, a media key MUST NOT belong to another media document here. `dryRun` returns this check and stops. `POST /import/check` runs it on a manifest alone, so a dry run never uploads the archive.
+2. `checkArchive()` checks the manifest and the targets of the rows: every collection and global MUST exist in the schema. `unknownTargets()` finds the ones that do not, and the check returns them as `unknown`. They are an error, unless `skipUnknown` is set: then `withoutTargets()` drops their documents, globals, locale rows and versions before the check of the media keys and before any write, and the import logs their names. The default stays an error, because an import into the wrong config would drop content. `merge` and `missing` MUST have the same localized keys as the config for the targets that are written, because only `replace` can move values. A `full` archive MUST use `replace`, have exactly the CMS migrations this version ships for its dialect (`migrationNames` in `db/migrations/cms.ts`) and tables with its columns. The names differ between SQLite and Postgres, and the database here ran its own at startup. Every media key MUST follow the rules of `media/library/names.ts`, so an archive never writes into `.variants`, `.tmp` or a dot folder. In `merge` and `missing`, a media key MUST NOT belong to another media document here. `dryRun` returns this check and stops. `POST /import/check` runs it on a manifest alone, so a dry run never uploads the archive.
 3. Media files stream into storage before the transaction, through `writeFile()` (`media/storage/write-file.ts`). `missing` skips the files of documents that exist. A file stored with the same size is skipped, so a failed import can run again. Storage does not roll back: a rollback leaves new keys as unused files, and a document that the archive overwrites keeps the archive's bytes under its old row.
 4. One `transaction()`:
    - `replace` deletes the content tables, `cms_locks` and queued jobs with a target.
@@ -36,10 +36,20 @@ Since format version 2, every manifest also holds `targets` and `counts`. Versio
    - `merge` deletes the locale rows of the documents and globals it overwrites.
    - Then the rows are inserted with `ON CONFLICT` (`DO UPDATE` for `merge`, `DO NOTHING` otherwise), as many per insert as fit into 100 bound parameters. Id lists go in as one parameter (`inIds()`).
    - `created_by` / `updated_by` become `NULL` unless the id is a user or `key:<id>` of an API key here.
-   - `replace` writes the archive's localized keys to `cms_schema_state` and runs `syncLocalizedIn()`, which moves values to the config's keys.
+   - `replace` writes the archive's localized keys to `cms_schema_state`, for the targets the schema has, and runs `syncLocalizedIn()`, which moves values to the config's keys.
 5. After the commit: `cms.media.regenerate()` when the image provider prerenders, then `afterImport`.
 
 No hooks, validation or webhooks run. The rows of the archive are held in memory.
+
+## Follow a prune
+
+`cms.prune({ dryRun })` flows through:
+
+`local/transfer.local.ts` → `operations/prune.operation.ts`
+
+`unknownRows()` groups `cms_documents` by collection, `cms_globals` by name and `cms_versions` by target, and keeps the targets that `unknownTargets()` returns: the same rule as the import, so what an import would skip is what a prune deletes. `dryRun` returns these counts. Otherwise one `transaction()` deletes, per target, the documents or the global, their locale rows, versions, locks and queued jobs, then the `cms_schema_state` rows of every target the schema does not have. No hooks run, and the files of a removed media library stay in storage.
+
+`syncLocalizedIn()` never deletes a state row on its own. A target that leaves the schema and comes back, as on a switch between branches, still has its rows. Without the recorded keys, the next sync would treat every localized key as new and split rows that are split already, which drops the pending draft values of those keys.
 
 ## Staged import and export
 
@@ -53,7 +63,7 @@ With a public bucket (`publicUrl`), a staged archive is readable by anyone who k
 
 ## Access
 
-`requireBackup(scope, op)` in `access.ts` lets through server code (`overrideAccess`), admins and API keys with `op` on `backup`: `read` to export, `update` to import. Local API and staged operations call it; the endpoint calls it too, and adds `no-store`. `apiKeyReach()` lets a key with any `backup` grant reach these routes. The import body MUST be `application/zip`, the staged routes take JSON or raw parts: Hono's `csrf()` checks only form types, and browsers preflight these bodies cross-site.
+`requireBackup(scope, op)` in `access.ts` lets through server code (`overrideAccess`), admins and API keys with `op` on `backup`: `read` to export and to prune with `dryRun`, `update` to import and to prune. Local API and staged operations call it; the endpoint calls it too for export and import, and adds `no-store`. `POST /prune` leaves the check to `cms.prune()`, because the operation depends on its body. `apiKeyReach()` lets a key with any `backup` grant reach these routes. The import body MUST be `application/zip`, the staged routes take JSON or raw parts: Hono's `csrf()` checks only form types, and browsers preflight these bodies cross-site.
 
 ## Files
 
@@ -63,12 +73,13 @@ With a public bucket (`publicUrl`), a staged archive is readable by anyone who k
 | `access.ts`                             | `requireBackup()`                                              |
 | `operations/full-tables.ts`             | `fullTables()`, `userBoundTables()`, `jsonColumns()` of `full` |
 | `operations/count-archive.ts`           | `countArchive()`, `databaseState()`                            |
-| `operations/check-archive.ts`           | `checkArchive()`, `archiveTargets()`                           |
+| `operations/check-archive.ts`           | `checkArchive()`, `archiveTargets()`, `unknownTargets()`       |
 | `read-zip.ts`                           | ZIP reader over a `Blob` or `ZipSource`                        |
 | `read-archive.ts`                       | Server-only zod schemas of the manifest and rows, and readers  |
 | `operations/export.operation.ts`        | `exportContent()`                                              |
 | `operations/import.operation.ts`        | `importContent()`                                              |
+| `operations/prune.operation.ts`         | `pruneContent()`                                               |
 | `operations/import-upload.operation.ts` | The staged import steps                                        |
 | `operations/stage-export.operation.ts`  | `stageExport()`: the download link                             |
-| `local/transfer.local.ts`               | `cms.export()` / `cms.import()`                                |
-| `endpoints/transfer.endpoint.ts`        | `/export`, `/import`, `/import/uploads`                        |
+| `local/transfer.local.ts`               | `cms.export()` / `cms.import()` / `cms.prune()`                |
+| `endpoints/transfer.endpoint.ts`        | `/export`, `/import`, `/import/uploads`, `/prune`              |

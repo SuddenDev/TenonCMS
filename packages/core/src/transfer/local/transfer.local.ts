@@ -5,6 +5,7 @@ import type { ExportOptions, ImportOptions } from "../format.ts";
 import { countArchive } from "../operations/count-archive.ts";
 import { exportContent } from "../operations/export.operation.ts";
 import { importContent } from "../operations/import.operation.ts";
+import { pruneContent } from "../operations/prune.operation.ts";
 
 /** `cms.export()`: all content as a ZIP archive. `media: false` leaves the media files out. */
 export const exportLocal =
@@ -28,4 +29,12 @@ export const importLocal =
   async (archive: Blob, options: ImportOptions = {}) => {
     requireBackup(scope, "update");
     return importContent(core, scope, archive, options as never);
+  };
+
+/** `cms.prune()`: deletes the content of collections and globals that the schema no longer has, or finds it with `dryRun`. */
+export const pruneLocal =
+  (core: Core, scope: Scope) =>
+  async (options: { dryRun?: boolean } = {}) => {
+    requireBackup(scope, options.dryRun ? "read" : "update");
+    return pruneContent(core, scope, options);
   };

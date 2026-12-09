@@ -152,10 +152,24 @@ export type LocalApi = {
    * Writes an archive of `export()` with its ids and times. Runs no hooks, validation or webhooks, then `afterImport`.
    * `mode`: `merge` (default) overwrites rows with the same id, `missing` only adds new ones, `replace` deletes all
    * content first. A `full` archive needs `replace`, and signs everyone out. `dryRun` checks the archive and writes
-   * nothing. Only admins, server code and API keys with `update` on `backup` may import.
+   * nothing. An archive with content of collections or globals that the schema does not have is refused, unless
+   * `skipUnknown` leaves that content out. Only admins, server code and API keys with `update` on `backup` may import.
    */
-  import(archive: Blob, options: { mode?: ImportMode; dryRun: true }): Promise<ArchiveCheck>;
-  import(archive: Blob, options?: { mode?: ImportMode; dryRun?: false }): Promise<ImportCounts>;
+  import(
+    archive: Blob,
+    options: { mode?: ImportMode; dryRun: true; skipUnknown?: boolean },
+  ): Promise<ArchiveCheck>;
+  import(
+    archive: Blob,
+    options?: { mode?: ImportMode; dryRun?: false; skipUnknown?: boolean },
+  ): Promise<ImportCounts>;
+  /**
+   * Deletes the stored content of collections and globals that the schema no longer has, with its locale rows and
+   * versions. It cannot be undone. Runs no hooks. `dryRun` finds the content and deletes nothing. Only admins, server
+   * code and API keys with `update` on `backup` may prune; `read` is enough for a dry run.
+   * @returns The rows per `collection:<name>` and `global:<name>`. Empty when there is nothing to prune.
+   */
+  prune(options?: { dryRun?: boolean }): Promise<Record<string, number>>;
   /** Returns a copy of this API whose reads use the drafts perspective: unpublished documents and pending drafts. */
   withDrafts(): LocalApi;
   /** The job queue. Inside a hook, a queued job joins the write's transaction. */

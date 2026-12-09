@@ -406,6 +406,7 @@ export default {
         "Vorhandene Einträge, die auch in der Datei sind, werden überschrieben. Das lässt sich nicht rückgängig machen.",
       missing: "Einträge, die es hier noch nicht gibt, werden hinzugefügt.",
     },
+    skipped: "Diese Website hat kein {names}. Deren Inhalte werden ausgelassen.",
     tooLarge: "Diese Datei ist zu groß, um sie hier hochzuladen.",
     csv: {
       title: "Als CSV exportieren",

@@ -2,6 +2,7 @@ import { consola } from "consola";
 import { type Kysely, sql } from "kysely";
 import type { Core, Scope } from "../../cms/runtime/types.ts";
 import { afterCommit, databaseForScope, transaction } from "../../cms/runtime/transaction.ts";
+import { hasTarget, targetOfKey } from "../../content/targets.ts";
 import { syncLocalizedIn } from "../../db/migrations/sync-localized.ts";
 import { inIds } from "../../db/queries/document-sql.ts";
 import { existingIds } from "../../db/queries/references/existing-ids.query.ts";
@@ -23,7 +24,13 @@ import {
   type TableName,
 } from "../format.ts";
 import { ANY_ROW, type ArchiveManifest, ROWS, readManifest, readNdjson } from "../read-archive.ts";
-import { type ArchiveMedia, archiveMedia, archiveTargets, checkArchive } from "./check-archive.ts";
+import {
+  type ArchiveMedia,
+  archiveMedia,
+  archiveTargets,
+  checkArchive,
+  unknownTargets,
+} from "./check-archive.ts";
 import { jsonColumns, userBoundTables } from "./full-tables.ts";
 
 type Row = Record<string, unknown>;
@@ -42,6 +49,8 @@ const rowsPerInsert = (columns: readonly string[]) =>
  * A `full` archive also restores users, accounts, API keys and jobs, and signs everyone out. It needs `replace`.
  * @param mode See {@link ImportMode}. `merge` also replaces the locale rows of each document it overwrites.
  * @param dryRun Checks the archive and returns {@link ArchiveCheck} instead. Writes nothing, media files included.
+ * @param skipUnknown Leaves out the documents, globals, locale rows and versions of collections and globals that the
+ * schema does not have, and logs their names. Without it, such an archive is refused.
  * @returns Rows written per table, and the media files of the archive that are in storage now.
  * @throws {ValidationError} For a file that is not an archive, a manifest or row of the wrong shape, or an archive that
  * {@link checkArchive} refuses.
@@ -50,34 +59,41 @@ export async function importContent(
   core: Core,
   scope: Scope,
   archive: Blob | ZipSource,
-  options: { mode?: ImportMode; dryRun: true },
+  options: { mode?: ImportMode; dryRun: true; skipUnknown?: boolean },
 ): Promise<ArchiveCheck>;
 export async function importContent(
   core: Core,
   scope: Scope,
   archive: Blob | ZipSource,
-  options?: { mode?: ImportMode; dryRun?: false },
+  options?: { mode?: ImportMode; dryRun?: false; skipUnknown?: boolean },
 ): Promise<ImportCounts>;
 export async function importContent(
   core: Core,
   scope: Scope,
   archive: Blob | ZipSource,
-  { mode = "merge", dryRun = false }: { mode?: ImportMode; dryRun?: boolean } = {},
+  {
+    mode = "merge",
+    dryRun = false,
+    skipUnknown = false,
+  }: { mode?: ImportMode; dryRun?: boolean; skipUnknown?: boolean } = {},
 ): Promise<ImportCounts | ArchiveCheck> {
   const entries = await readArchive(archive);
   const manifest = await readManifest(entries);
-  const rows = await readRows(entries);
+  const archived = await readRows(entries);
   const extra = await readExtraRows(entries, manifest);
   const targets = archiveTargets({
-    documents: rows.cms_documents,
-    globals: rows.cms_globals,
-    versions: rows.cms_versions,
+    documents: archived.cms_documents,
+    globals: archived.cms_globals,
+    versions: archived.cms_versions,
   });
+  const skipped = skipUnknown ? unknownTargets(core, targets) : [];
+  const rows = withoutTargets(archived, skipped);
   const media = archiveMedia(rows.cms_documents);
   const check = await checkArchive(core, await databaseForScope(core, scope), manifest, {
     mode,
     targets,
     media,
+    skipUnknown,
   });
   if (dryRun) return check;
   if (check.errors.length) throw new ValidationError({ archive: check.errors.join(" ") });
@@ -114,7 +130,9 @@ export async function importContent(
     return { counts, messages: synced.messages };
   });
 
-  for (const m of messages) consola.withTag("tenon").info(m);
+  const log = consola.withTag("tenon");
+  if (skipped.length) log.info(`skipped ${skipped.join(", ")}: the schema does not have them`);
+  for (const m of messages) log.info(m);
   return counts;
 }
 
@@ -134,6 +152,22 @@ async function readRows(entries: Map<string, ZipEntry>) {
   for (const table of TABLE_NAMES)
     rows[table] = await readNdjson(entries, TABLES[table].entry, ROWS[table]);
   return rows;
+}
+
+// The rows without the documents and globals of `targets`, their locale rows and their versions.
+function withoutTargets(rows: Rows, targets: string[]): Rows {
+  if (!targets.length) return rows;
+  const skip = new Set(targets);
+  const ofSkipped = (r: Row) => skip.has(`collection:${r.collection}`);
+  const ids = new Set(rows.cms_documents.filter(ofSkipped).map((r) => r.id));
+  const kept = (r: Row) => !skip.has(`global:${r.name}`);
+  return {
+    cms_documents: rows.cms_documents.filter((r) => !ofSkipped(r)),
+    cms_document_locales: rows.cms_document_locales.filter((r) => !ids.has(r.document_id)),
+    cms_globals: rows.cms_globals.filter(kept),
+    cms_global_locales: rows.cms_global_locales.filter(kept),
+    cms_versions: rows.cms_versions.filter((r) => !skip.has(r.target as string)),
+  };
 }
 
 // The extra tables of a `full` archive, in the manifest's order: the user table first.
@@ -308,15 +342,15 @@ async function insertRows(db: Db, table: TableName, rows: Row[], mode: ImportMod
   return rows.length;
 }
 
-// The rows are stored for the archive's localized fields. Recording those lets the sync move them to the config's.
+/**
+ * The rows are stored for the archive's localized fields. Recording those lets the sync move them to the config's.
+ * A target that the schema does not have has no rows here, so its fields are not recorded.
+ */
 async function syncTo(db: Db, core: Core, manifest: ArchiveManifest) {
   for (const [id, keys] of Object.entries(manifest.localized)) {
-    const i = id.indexOf(":");
-    const row = {
-      kind: id.slice(0, i),
-      name: id.slice(i + 1),
-      localized: keys && JSON.stringify(keys),
-    };
+    const target = targetOfKey(id);
+    if (!target || !hasTarget(core, target)) continue;
+    const row = { ...target, localized: keys && JSON.stringify(keys) };
     await db
       .insertInto("cms_schema_state")
       .values(row)

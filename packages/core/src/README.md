@@ -17,7 +17,7 @@ A feature-first modular monolith. Each module owns a capability; collections and
 | `locks/`            | Edit locks for the admin: claim, renew, take over, free.          | [README](locks/README.md)                   |
 | `versions/`         | Version history: list, read and restore past versions.            | [README](versions/README.md)                |
 | `jobs/`             | Tasks, the job queue, `cms.jobs.run()` and the `/jobs` routes.    | [README](jobs/README.md)                    |
-| `transfer/`         | `cms.export()` / `cms.import()`: the ZIP archive and its routes.  | [README](transfer/README.md)                |
+| `transfer/`         | `cms.export()`, `cms.import()`, `cms.prune()` and their routes.   | [README](transfer/README.md)                |
 | `lifecycle/`        | `seed`, `onInit`, `afterImport` and `afterError`.                 | [README](lifecycle/README.md)               |
 | `schedule/`         | Scheduled publish and unpublish, the `tenon:` tasks.              | [README](schedule/README.md)                |
 | `webhooks/`         | Outgoing webhooks: matching, the `tenon:webhook` task, signing.   | [README](webhooks/README.md)                |
@@ -37,7 +37,7 @@ A feature-first modular monolith. Each module owns a capability; collections and
 | `seo/`              | `/sitemap.xml`, `/robots.txt`, `/llms.txt` and `cms.sitemap()`.   | [README](seo/README.md)                     |
 | `admin/`            | Page/build glue and public UI extension contracts.                | [README](admin/README.md)                   |
 | `integrations/`     | Framework adapters, Vue components and preview helpers.           | [README](integrations/README.md)            |
-| `cli/`              | The `tenon` bin: backup, restore, upgrade, login, users.          | [README](cli/README.md)                     |
+| `cli/`              | The `tenon` bin: backup, restore, prune, upgrade, login, users.   | [README](cli/README.md)                     |
 | `tests/`            | Behavior tests against a real in-memory CMS.                      | [README](tests/README.md)                   |
 
 `index.ts` lists the public root exports. `errors.ts` remains import-free for browser consumers. Internal implementations import their owning leaf modules. Feature definitions belong to `config/`; Hono routes to `endpoints/`; use cases to `operations/`; scoped collection/global methods to `operations/local/`.

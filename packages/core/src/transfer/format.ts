@@ -59,11 +59,14 @@ export type ArchiveCounts = {
 /**
  * What `cms.import(archive, { dryRun: true })` and `POST /import/check` answer.
  * - `errors`: why the import would fail. Empty when it would run.
+ * - `unknown`: the `collection:<name>` and `global:<name>` of the archive that the schema here does not have. With
+ *   `skipUnknown` the import leaves their content out, otherwise `errors` names them too.
  * - `deletes`: what is stored now. `replace` deletes all of it, the other modes only what the archive overwrites.
  * - `writes`: what the archive holds. `null` for an archive of format version 1, which has no counts.
  */
 export type ArchiveCheck = {
   errors: string[];
+  unknown: string[];
   deletes: ArchiveCounts;
   writes: ArchiveCounts | null;
 };
@@ -144,8 +147,11 @@ export function exportQuery({ media = true, scope = "content" }: ExportOptions) 
   return query.size ? `?${query}` : "";
 }
 
-/** Options of `cms.import()`. `dryRun` checks the archive and writes nothing. */
-export type ImportOptions = { mode?: ImportMode; dryRun?: boolean };
+/**
+ * Options of `cms.import()`. `dryRun` checks the archive and writes nothing. `skipUnknown` leaves out the content of
+ * collections and globals that the schema here does not have, instead of refusing the archive.
+ */
+export type ImportOptions = { mode?: ImportMode; dryRun?: boolean; skipUnknown?: boolean };
 export const IMPORT_MODES: readonly ImportMode[] = ["replace", "merge", "missing"];
 
 /** @returns The manifest of a ZIP's entries, or `undefined` when it has none or it is not JSON. */

@@ -29,11 +29,11 @@ export function csrfUnlessApiKey(): MiddlewareHandler<Env> {
   };
 }
 
-const BACKUP_ROUTES = new RegExp(`^${API_BASE}/(export|import)(/|$)`);
+const BACKUP_ROUTES = new RegExp(`^${API_BASE}/(export|import|prune)(/|$)`);
 
 /**
- * Limits API key callers on the routes behind `session` to `/schema` with `read` on `schema`, and to the export and
- * import routes with any grant on `backup`; those routes check the operation. Every other route there answers 403 to a
+ * Limits API key callers on the routes behind `session` to `/schema` with `read` on `schema`, and to the export,
+ * import and prune routes with any grant on `backup`; those routes check the operation. Every other route there answers 403 to a
  * key, so a key never reaches users, invites, passwords, previews, other keys or the plugins' `routes`, whose handlers
  * expect `c.var.user`. Session callers pass.
  * @returns The Hono middleware.

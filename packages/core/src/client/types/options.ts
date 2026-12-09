@@ -37,4 +37,8 @@ export type UploadOptions = {
 };
 
 /** Options of `client.import()`. See `cms.import()` for `mode`. */
-export type ImportOptions = Pick<UploadOptions, "onProgress" | "signal"> & { mode?: ImportMode };
+export type ImportOptions = Pick<UploadOptions, "onProgress" | "signal"> & {
+  mode?: ImportMode;
+  /** Leaves out the content of collections and globals that the schema there does not have. */
+  skipUnknown?: boolean;
+};

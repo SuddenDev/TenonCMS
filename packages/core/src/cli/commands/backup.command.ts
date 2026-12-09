@@ -14,7 +14,8 @@ export type BackupFlags = TargetFlags & {
 
 /**
  * `tenon backup`: shows what the archive will hold, asks for the file name, then writes it. A full archive unless
- * `--content-only`. `--dry-run` stops before writing.
+ * `--content-only`. `--dry-run` stops before writing. Content of collections and globals that the schema no longer has
+ * is written too, with a warning, because a backup is complete.
  * @param target An open target, when `tenon restore` backs up first.
  * @returns The file written, or `undefined` for a dry run.
  */
@@ -31,6 +32,12 @@ export async function backupCommand(flags: BackupFlags, target?: Target) {
     () => `${options.scope === "full" ? "Full backup" : "Content backup"} of ${target.label}`,
   );
   p.note(formatCounts(summary), "The archive will hold");
+  // The backup does not depend on this answer, and an instance of an older version has no such route.
+  const unknown = Object.keys(await target.prune({ dryRun: true }).catch(() => ({})));
+  if (unknown.length)
+    p.log.warn(
+      `The schema has no ${unknown.join(", ")}. The backup holds their content, and a restore skips it only when asked. Run tenon prune to delete it.`,
+    );
 
   const suggested = archiveFileName(target.name);
   const file =

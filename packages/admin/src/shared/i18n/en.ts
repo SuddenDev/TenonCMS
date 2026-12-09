@@ -391,6 +391,7 @@ export default {
         "Existing entries that are also in the file will be overwritten. This cannot be undone.",
       missing: "Entries that are not here yet will be added.",
     },
+    skipped: "This site has no {names}. Their content is left out.",
     tooLarge: "This file is too big to upload here.",
     csv: {
       title: "Export as CSV",

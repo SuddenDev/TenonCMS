@@ -38,6 +38,7 @@ import {
   exportLocal,
   exportSummaryLocal,
   importLocal,
+  pruneLocal,
 } from "../../transfer/local/transfer.local.ts";
 
 /**
@@ -80,6 +81,7 @@ export function createLocalApi(core: Core, scope: Scope): LocalApi {
     export: exportLocal(core, scope),
     exportSummary: exportSummaryLocal(core, scope),
     import: trackWrite(scope, importLocal(core, scope)) as LocalApi["import"],
+    prune: trackWrite(scope, pruneLocal(core, scope)),
     withDrafts: () => core.localApi({ ...scope, perspective: "drafts" }),
     jobs: jobsApi(core, scope),
     media: core.media && mediaApi(core, scope),
