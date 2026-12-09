@@ -212,6 +212,9 @@ importers:
 
   docs:
     dependencies:
+      '@nuxt/content':
+        specifier: ^3.17.0
+        version: 3.17.0(@electric-sql/pglite@0.6.1)(@libsql/client@0.18.0)(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(better-sqlite3@12.11.1)(confbox@0.2.4)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(magic-string@1.4.5)(magicast@0.5.5)(mlly@1.8.2)(oxc-parser@0.155.0)(rolldown@1.2.19)(rollup@4.69.0)(supports-color@10.2.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@10.2.2))(terser@5.51.2)(yaml@2.9.1))
       better-sqlite3:
         specifier: ^12.11.1
         version: 12.11.1

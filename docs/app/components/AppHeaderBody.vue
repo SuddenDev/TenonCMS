@@ -7,7 +7,7 @@ const navigation = inject<Ref<ContentNavigationLink[]>>("navigation");
 const sections = computed(() => (navigation?.value ?? []).filter((item) => item.children?.length));
 </script>
 
-<!-- The mobile menu: one collapsible block per section. The current section starts open. -->
+<!-- The mobile menu: one collapsible block per section, then the blog. The current section starts open. -->
 <template>
   <UCollapsible
     v-for="section in sections"
@@ -33,4 +33,6 @@ const sections = computed(() => (navigation?.value ?? []).filter((item) => item.
       <DocsAsideLeftBody :navigation="section.children" class="ps-2 pt-3" />
     </template>
   </UCollapsible>
+
+  <NuxtLink to="/blog" class="text-highlighted block py-1.5 text-sm font-semibold">Blog</NuxtLink>
 </template>

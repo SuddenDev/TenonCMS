@@ -9,7 +9,7 @@ pnpm build:docs
 
 ## Structure
 
-Pages live in `content/docs/` and are served under `/docs`. The landing page is `app/pages/index.vue`.
+Pages live in `content/docs/` and are served under `/docs`. Blog posts live in `content/blog/` and are served under `/blog`, see [Blog](#blog). The landing page is `app/pages/index.vue`.
 
 The three top folders are sections. The header links them, and the sidebar shows the pages of the current one (`navigation.sub` in `app/app.config.ts`).
 
@@ -64,6 +64,38 @@ navigation:
 - `since` is the day of the change. The badge goes 30 days later, in the reader's browser, so it needs no new build and nobody has to remove it.
 - A badge without `since` stays, like `Beta`.
 - A closed folder shows the badge of its first page that has one.
+
+## Blog
+
+A post is one markdown file in `content/blog/`. The file name is the URL: `tenon-0-31.md` is served at `/blog/tenon-0-31`. The name MUST NOT contain a dot before `.md`.
+
+```yaml
+---
+title: "Tenon 0.31: table view, filters and bulk actions"
+description: One or two sentences. Cards, the feed and search engines show them.
+date: 2026-12-06
+category: Releases
+image: /images/blog/tenon-0-31.webp
+authors:
+  - name: Dominik Tampe
+    to: https://dtampe.com
+    target: _blank
+    avatar:
+      src: https://github.com/SuddenDev.png
+      alt: Dominik Tampe
+---
+```
+
+- Every field is required. `modules/blog-frontmatter.ts` stops the build when a post misses one.
+- `image` is the cover: a file in `public/images/blog/`, 16:9 and 1600 px wide or more. Cards crop it to 16:9.
+- `category` is the badge of a post and its filter tab on `/blog`. Use `Releases` or `Comparisons`. The tabs show when the posts have more than one category.
+- The body is docs markdown. Every component of the table above works.
+- A release post is for a notable release. It follows the release notes template of the Good Docs MCP (`get_template`: `release-notes`): a summary, then `New features`, `API updates`, `Improvements`, `Bug fixes`, `Breaking changes` and `Upgrade` with a link to the GitHub release. Leave out a section without content.
+- A bug fix says what went wrong, then what happens now.
+- A screenshot in the text is a `:themed-image` with a light and a dark file in `public/images/blog/`.
+- An AI assistant writes a post with the `blog-post` skill ([`.agents/skills/blog-post/`](../.agents/skills/blog-post/SKILL.md)): the facts first, then the Good Docs template, then the `stop-slop` skill over the prose.
+
+The landing page shows the three newest posts (`app/components/landing/LatestPosts.vue`). The feed is `/blog/rss.xml`. The sitemap and `llms.txt` list the posts. The site search does not.
 
 ## Outline bullets
 

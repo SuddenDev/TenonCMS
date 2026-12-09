@@ -31,6 +31,7 @@ After the workflow succeeds:
    ```
 
 4. Open the draft under GitHub → Releases, review the notes and publish it. Both npm versions MUST be public first.
+5. For a notable release, add a post in `docs/content/blog/`. See [Blog](../docs/README.md#blog) in the docs README. The push to `main` deploys it.
 
 The approval step is documented in [npm's staged publishing guide](https://docs.npmjs.com/staged-publishing/).
 

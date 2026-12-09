@@ -32,6 +32,7 @@ const columns = [
   {
     label: "Project",
     children: [
+      { label: "Blog", to: "/blog" },
       { label: "GitHub", to: repo, target: "_blank" },
       { label: "Releases", to: `${repo}/releases`, target: "_blank" },
       { label: "Roadmap", to: `${repo}#roadmap`, target: "_blank" },
