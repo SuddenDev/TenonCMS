@@ -374,4 +374,6 @@ export type Api<T extends Schema, D extends number, L extends string = string> =
   exportSummary: LocalApi["exportSummary"];
   /** {@inheritDoc LocalApi.import} */
   import: LocalApi["import"];
+  /** {@inheritDoc LocalApi.prune} */
+  prune: LocalApi["prune"];
 };

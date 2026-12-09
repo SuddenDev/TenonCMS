@@ -23,6 +23,7 @@ const reserved = [
   "localization",
   "export",
   "import",
+  "prune",
 ];
 
 /**

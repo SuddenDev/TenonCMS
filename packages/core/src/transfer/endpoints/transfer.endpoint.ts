@@ -33,17 +33,32 @@ const exportQuery = z.object({
   media: z.enum(["true", "false"]).optional(),
   scope: z.enum(ARCHIVE_SCOPES).optional(),
 });
-const importQuery = z.object({ mode: z.enum(IMPORT_MODES).optional() });
-const checkBody = z.object({ mode: z.enum(IMPORT_MODES).optional(), manifest: manifestSchema });
+const importQuery = z.object({
+  mode: z.enum(IMPORT_MODES).optional(),
+  skipUnknown: z.enum(["true", "false"]).optional(),
+});
+const checkBody = z.object({
+  mode: z.enum(IMPORT_MODES).optional(),
+  skipUnknown: z.boolean().optional(),
+  manifest: manifestSchema,
+});
+const pruneBody = z.object({ dryRun: z.boolean().optional() });
+
+// The import options of a query string. `skipUnknown` is on only as `true`.
+function importOptions(query: Record<string, string>) {
+  const { mode, skipUnknown } = validateInput(importQuery, query);
+  return { mode, skipUnknown: skipUnknown === "true" };
+}
 
 /**
  * Admin routes over `cms.export()` and `cms.import()`.
  * - `GET /export?media=false&scope=full` streams the archive. `POST /export` answers `{ url }`, a link that downloads
  *   it. `GET /export/summary` answers what the archive would hold.
- * - `POST /import?mode=` restores the ZIP in the body. With media, `/import/uploads` takes a bigger archive in parts,
- *   like a media upload: `POST /import/uploads`, `PUT /import/uploads/:id/parts/:n`, then
- *   `POST /import/uploads/:id/complete?mode=` (imports it) or `DELETE /import/uploads/:id`.
+ * - `POST /import?mode=&skipUnknown=true` restores the ZIP in the body. With media, `/import/uploads` takes a bigger
+ *   archive in parts, like a media upload: `POST /import/uploads`, `PUT /import/uploads/:id/parts/:n`, then
+ *   `POST /import/uploads/:id/complete?mode=&skipUnknown=true` (imports it) or `DELETE /import/uploads/:id`.
  * - `POST /import/check` checks an archive's manifest without the archive, for a dry run.
+ * - `POST /prune` with `{ dryRun }` runs `cms.prune()`, which checks the caller.
  * A ZIP or JSON body is not a form type, so browsers send it cross-site only after a CORS preflight, and the routes
  * need no form CSRF check.
  */
@@ -53,6 +68,7 @@ export function transferEndpoint(core: Core) {
     .use("/export/*", allow("read"), noStore)
     .use("/import", allow("update"), noStore)
     .use("/import/*", allow("update"), noStore)
+    .use("/prune", noStore)
     .get("/export", async (c) => {
       const { media, scope } = validateInput(exportQuery, c.req.query());
       const body = await c.var.cms.export({ media: media !== "false", scope });
@@ -73,14 +89,19 @@ export function transferEndpoint(core: Core) {
     .post("/import", async (c) => {
       if (c.req.header("content-type")?.split(";")[0]?.trim() !== ZIP)
         return c.json({ message: "The body MUST be a ZIP archive (application/zip)" }, 415);
-      const { mode } = validateInput(importQuery, c.req.query());
+      const options = importOptions(c.req.query());
       // The body is held in memory and limited by the host. Big archives go through `/import/uploads`.
-      return c.json(await c.var.cms.import(await c.req.blob(), { mode }));
+      return c.json(await c.var.cms.import(await c.req.blob(), options));
     })
     .post("/import/check", async (c) => {
-      const { manifest, mode = "merge" } = validateInput(checkBody, await body(c.req));
+      const { manifest, mode = "merge", skipUnknown } = validateInput(checkBody, await body(c.req));
       const db = await databaseForScope(core, scope(c));
-      return c.json(await checkArchive(core, db, manifest, { mode, targets: manifest.targets }));
+      const targets = manifest.targets;
+      return c.json(await checkArchive(core, db, manifest, { mode, targets, skipUnknown }));
+    })
+    .post("/prune", async (c) => {
+      const options = validateInput(pruneBody, await body(c.req));
+      return c.json(await c.var.cms.prune(options));
     });
   if (!core.media) return api;
 
@@ -101,9 +122,9 @@ export function transferEndpoint(core: Core) {
     })
     .post("/import/uploads/:id/complete", async (c) => {
       const row = await ownUpload(c);
-      const { mode } = validateInput(importQuery, c.req.query());
+      const options = importOptions(c.req.query());
       const { parts } = await body(c.req);
-      return c.json(await completeImportUpload(core, scope(c), row, parts, { mode }));
+      return c.json(await completeImportUpload(core, scope(c), row, parts, options));
     })
     .delete("/import/uploads/:id", async (c) => {
       await abort(core, scope(c), await ownUpload(c));

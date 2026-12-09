@@ -87,7 +87,7 @@ export async function completeImportUpload(
   scope: Scope,
   row: UploadRow,
   input: unknown,
-  options: { mode?: ImportMode },
+  options: { mode?: ImportMode; skipUnknown?: boolean },
 ) {
   const { storage } = mediaOf(core);
   const parts = requireUploadParts(row, input, !storage.keepsParts);

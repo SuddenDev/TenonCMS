@@ -27,6 +27,7 @@ const { t } = useI18n();
       <AlertDialogFooter>
         <AlertDialogCancel>{{ t("common.cancel") }}</AlertDialogCancel>
         <AlertDialogAction
+          data-testid="confirm-action"
           :variant="destructive ? 'destructive' : 'default'"
           @click="emit('confirm')"
         >

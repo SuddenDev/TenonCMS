@@ -381,10 +381,21 @@ export function createClient<C extends { schema: Schema } = RegisteredCms>({
     exportSummary: (options: ExportOptions = {}) =>
       request("GET", `/export/summary${exportQuery(options)}`),
 
-    checkImport: (manifest: Manifest, { mode }: { mode?: ImportMode } = {}) =>
-      request("POST", "/import/check", { manifest, mode }),
+    checkImport: (
+      manifest: Manifest,
+      { mode, skipUnknown }: { mode?: ImportMode; skipUnknown?: boolean } = {},
+    ) => request("POST", "/import/check", { manifest, mode, skipUnknown }),
 
-    import: async (archive: Blob, { mode, onProgress, signal }: ImportOptions = {}) => {
+    prune: (options: { dryRun?: boolean } = {}) => request("POST", "/prune", options),
+
+    import: async (
+      archive: Blob,
+      { mode, skipUnknown, onProgress, signal }: ImportOptions = {},
+    ) => {
+      const query = new URLSearchParams({
+        ...(mode && { mode }),
+        ...(skipUnknown && { skipUnknown: "true" }),
+      });
       // Without media storage, the route is missing and the archive goes in the body.
       const plan = await request("POST", "/import/uploads", { size: archive.size }).catch((e) => {
         if (e instanceof CmsError && e.status === 404) return undefined;
@@ -393,12 +404,12 @@ export function createClient<C extends { schema: Schema } = RegisteredCms>({
       if (plan) {
         const path = `/import/uploads/${enc(plan.id)}`;
         return sendFile(uploader, path, archive, plan, { onProgress, signal }, (parts) =>
-          request("POST", `${path}/complete`, { parts }, { mode }),
+          request("POST", `${path}/complete`, { parts }, Object.fromEntries(query)),
         );
       }
 
       // `request()` sends JSON only.
-      const res = await fetchFn(`${baseUrl}${API_BASE}/import${mode ? `?mode=${enc(mode)}` : ""}`, {
+      const res = await fetchFn(`${baseUrl}${API_BASE}/import${query.size ? `?${query}` : ""}`, {
         method: "POST",
         headers: { ...auth, "content-type": "application/zip" },
         body: archive,

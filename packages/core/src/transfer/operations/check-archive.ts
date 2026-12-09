@@ -1,5 +1,6 @@
 import type { Db } from "../../db/types.ts";
 import type { Core } from "../../cms/runtime/types.ts";
+import { hasTarget, targetOfKey } from "../../content/targets.ts";
 import { migrationNames } from "../../db/migrations/cms.ts";
 import { mediaIdsByKey } from "../../db/queries/media/media-by-key.query.ts";
 import { cleanFolder, cleanName, keyOf } from "../../media/library/names.ts";
@@ -13,18 +14,29 @@ import { fullTables } from "./full-tables.ts";
  * @param targets The `collection:<name>` and `global:<name>` the rows use. `undefined` skips the checks that need
  * them, for an archive of format version 1 that is checked from its manifest alone.
  * @param media The media documents of the rows. `undefined` skips the checks of their keys.
- * @returns The errors, what is stored now and what the archive holds. See {@link ArchiveCheck}.
+ * @param skipUnknown Whether the import leaves out the targets the schema does not have. Then they are no error.
+ * @returns The errors, those targets, what is stored now and what the archive holds. See {@link ArchiveCheck}.
  */
 export async function checkArchive(
   core: Core,
   db: Db,
   manifest: ArchiveManifest | undefined,
-  { mode, targets, media }: { mode: ImportMode; targets?: string[]; media?: ArchiveMedia[] },
+  {
+    mode,
+    targets,
+    media,
+    skipUnknown = false,
+  }: { mode: ImportMode; targets?: string[]; media?: ArchiveMedia[]; skipUnknown?: boolean },
 ): Promise<ArchiveCheck> {
   const errors = manifestErrors(manifest);
+  const unknown = unknownTargets(core, targets ?? []);
   if (manifest && !errors.length) {
-    if (targets) errors.push(...unknownTargets(core, targets));
-    if (targets && mode !== "replace") errors.push(...localizedErrors(core, manifest, targets));
+    if (unknown.length && !skipUnknown)
+      errors.push(
+        `The schema has no ${unknown.join(", ")}. Add them, or leave their content out with skipUnknown.`,
+      );
+    const known = targets?.filter((id) => !unknown.includes(id));
+    if (known && mode !== "replace") errors.push(...localizedErrors(core, manifest, known));
     if (manifest.scope === "full") errors.push(...(await fullErrors(core, db, manifest, mode)));
     if (media) errors.push(...(await mediaErrors(db, media, mode)));
   }
@@ -32,7 +44,7 @@ export async function checkArchive(
     scope: manifest?.scope,
     media: manifest?.media,
   });
-  return { errors, deletes, writes: manifest?.counts ?? null };
+  return { errors, unknown, deletes, writes: manifest?.counts ?? null };
 }
 
 type Row = Record<string, unknown>;
@@ -102,15 +114,12 @@ function manifestErrors(manifest: ArchiveManifest | undefined) {
   return [];
 }
 
-function unknownTargets(core: Core, targets: string[]) {
-  const { collections, globals } = core.schema;
-  const unknown = targets.filter((id) => {
-    const i = id.indexOf(":");
-    return !(id.slice(0, i) === "collection" ? collections : globals)[id.slice(i + 1)];
+/** The `collection:<name>` and `global:<name>` among `targets` that the schema does not have. */
+export function unknownTargets(core: Core, targets: string[]) {
+  return targets.filter((id) => {
+    const target = targetOfKey(id);
+    return !target || !hasTarget(core, target);
   });
-  return unknown.length
-    ? [`The schema has no ${unknown.join(", ")}. Add them, or edit the archive.`]
-    : [];
 }
 
 // Only `replace` moves stored values between shared and locale rows, so the other modes need the config's layout.

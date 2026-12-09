@@ -5,6 +5,7 @@ import { backupCommand } from "./commands/backup.command.ts";
 import { loginCommand, logoutCommand } from "./commands/login.command.ts";
 import { mcpCommand } from "./commands/mcp.command.ts";
 import { mediaCommand } from "./commands/media.command.ts";
+import { pruneCommand } from "./commands/prune.command.ts";
 import { restoreCommand } from "./commands/restore.command.ts";
 import { Cancelled, enableVerbose, logDetail } from "./ui.ts";
 import { upgradeCommand } from "./commands/upgrade.command.ts";
@@ -16,6 +17,7 @@ const HELP = `Usage: tenon <command> [options]
 Commands
   backup               Write a backup of all data, users and media included, into a ZIP file
   restore <file>       Replace all data with a backup. It cannot be undone
+  prune                Delete the content of collections and globals that the schema no longer has. Asks first
   upgrade              Install the latest tenoncms
   login [url]          Sign in to a deployed instance, for backup and restore. Asks for the URL without one
   logout <url>         Sign out again
@@ -31,7 +33,7 @@ Commands
   users remove <email> Delete the user. It cannot be undone. Asks first
   media regenerate     Bring stored image variants in line with media.images, after changing it
 
-Where (backup, restore, users create, media regenerate)
+Where (backup, restore, prune, users create, media regenerate)
   --url <url>          A running instance (TENON_URL). Without it, tenon.config.ts is loaded here
   --api-key <key>      An API key (TENON_API_KEY) instead of tenon login. It needs the Backup permission,
                        for media regenerate the permission to update media
@@ -39,11 +41,13 @@ Where (backup, restore, users create, media regenerate)
 
 Options
   --dry-run            Show what would happen, change nothing
-  --yes                Ask nothing; restore, upgrade, users recover, deactivate and remove need it without a terminal
+  --yes                Ask nothing; restore, prune, upgrade, users recover, deactivate and remove need it without a
+                       terminal
   --out <file>         backup: the file name
   --content-only       backup: content and media only, no users or API keys
   --no-media           backup: leave the media files out
   --backup             restore: back up the current data first (--no-backup skips the question)
+  --skip-unknown       restore: leave out the content of collections and globals that the schema there does not have
   --role <role>        users create: the role. Default: admin for the first user, else editor
   --password           users create: create the user with a password instead of an invite, locally only
   --no-open            login: print the link instead of opening the browser
@@ -63,6 +67,7 @@ const OPTIONS = {
   "content-only": { type: "boolean" },
   media: { type: "boolean" },
   backup: { type: "boolean" },
+  "skip-unknown": { type: "boolean" },
   open: { type: "boolean" },
   force: { type: "boolean" },
   verbose: { type: "boolean" },
@@ -100,6 +105,7 @@ async function main() {
   p.intro(styleText("inverse", ` tenon ${command} `));
   if (command === "backup") await backupCommand(flags);
   else if (command === "restore") await restoreCommand(arg, flags);
+  else if (command === "prune") await pruneCommand(flags);
   else if (command === "upgrade") await upgradeCommand(flags);
   else if (command === "login") await loginCommand(arg, flags);
   else if (command === "logout") await logoutCommand(arg, flags);

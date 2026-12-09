@@ -3,7 +3,7 @@ import { useHead } from "@unhead/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
-import type { ImportMode } from "../../../../../core/src/transfer/format";
+import { type ImportMode, readArchiveManifest } from "../../../../../core/src/transfer/format";
 import { client, CmsError, schema } from "@/shared/api";
 import { text } from "@/shared/i18n";
 import { useLocale } from "@/shared";
@@ -80,9 +80,30 @@ const fileInput = ref<HTMLInputElement>();
 const busy = ref(false);
 const progress = ref<number>();
 const confirming = ref(false);
+// The collections and globals of the file that the schema here does not have. The import leaves their content out.
+const unknown = ref<string[]>([]);
+const confirmText = computed(() => {
+  const text = t(`backup.confirm.${mode.value}`);
+  if (!unknown.value.length) return text;
+  return `${t("backup.skipped", { names: unknown.value.join(", ") })} ${text}`;
+});
 
 function pick(event: Event) {
   file.value = (event.target as HTMLInputElement).files?.[0];
+}
+
+// A file without a readable manifest goes on to the import, which says what is wrong with it.
+async function review() {
+  if (!file.value) return;
+  try {
+    const manifest = await readArchiveManifest(file.value);
+    const check =
+      manifest && (await client.checkImport(manifest, { mode: mode.value, skipUnknown: true }));
+    unknown.value = check?.unknown ?? [];
+    confirming.value = true;
+  } catch (e) {
+    toast.error((e as Error).message);
+  }
 }
 
 async function restore() {
@@ -92,6 +113,7 @@ async function restore() {
   try {
     const counts = await client.import(file.value, {
       mode: mode.value,
+      skipUnknown: unknown.value.length > 0,
       onProgress: ({ loaded, total }) => (progress.value = Math.round((loaded / total) * 100)),
     });
     toast.success(t("backup.restored", { documents: counts.cms_documents, media: counts.media }));
@@ -186,7 +208,7 @@ const restoreLabel = computed(() => {
         <CardDescription>{{ t("backup.restoreText") }}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form :aria-busy="busy" @submit.prevent="confirming = true">
+        <form :aria-busy="busy" @submit.prevent="review">
           <FieldGroup class="gap-6">
             <fieldset :disabled="busy" class="contents">
               <Field>
@@ -236,7 +258,7 @@ const restoreLabel = computed(() => {
     <ConfirmDialog
       v-model:open="confirming"
       :title="t('backup.confirmTitle')"
-      :text="t(`backup.confirm.${mode}`)"
+      :text="confirmText"
       :action="t('backup.restoreAction')"
       :destructive="mode === 'replace'"
       @confirm="restore"

@@ -1,6 +1,6 @@
 # cli
 
-The `tenon` bin of `tenoncms` (also `tenoncms`): `backup`, `restore`, `upgrade`, `login`, `logout`, `mcp`, `users` and `media`. The guide is [The CLI](../../../../docs/content/docs/3.cli/1.overview.md). Scaffolding is the separate `create-tenoncms` package.
+The `tenon` bin of `tenoncms` (also `tenoncms`): `backup`, `restore`, `prune`, `upgrade`, `login`, `logout`, `mcp`, `users` and `media`. The guide is [The CLI](../../../../docs/content/docs/3.cli/1.overview.md). Scaffolding is the separate `create-tenoncms` package.
 
 It is its own build entry (`dist/cli/index.mjs`), so no host bundle includes it. It runs the host's `vite`, an optional peer dependency, and imports mostly what the package exports: the client, `readArchiveManifest()` and the archive types from `client/`, and `clientModules()` from `integrations/vite/`. `commands/users.command.ts` also imports two internal files with no server code: `translate()` from [admin/browser/text.ts](../admin/browser/text.ts) and `BUILT_IN_ROLES` from [users/roles.ts](../users/roles.ts).
 
@@ -13,11 +13,19 @@ It is its own build entry (`dist/cli/index.mjs`), so no host bundle includes it.
 - `--url` (or `TENON_URL`): `createClient()` over HTTP. Its `fetch` adds `x-api-key` (`--api-key`, `TENON_API_KEY`) or `Authorization: Bearer` with the session of `tenon login`, only for that origin, so presigned storage URLs get no second credential. It also sends that origin as `Origin`, which the CSRF check needs for a write without a JSON body, like the `DELETE` of a failed upload.
 - Without a URL: Vite's `runnerImport()` loads `tenon.config.ts` like a server build. `clientModules({ server: true })` transforms `.client` modules, `bytesImports()` serves `?bytes` imports, and `astro:env/*` becomes `process.env` over the defaults of `env.schema` in `astro.config.*`. `.env` fills `process.env` first. Next to a `nuxt.config.*`, `nuxt-runtime-config.ts` loads it with `loadNuxtConfig()` of `@nuxt/kit` and sets a global `useRuntimeConfig()`: its `runtimeConfig` with the `NITRO_*` and `NUXT_*` variables over it, by Nitro's rule. A config that imports `cloudflare:*` fails with a hint to use `--url`.
 
-A backup is a `full` archive unless `--content-only`. It writes `<file>.part` and renames it, so a failed download leaves no file.
+A backup is a `full` archive unless `--content-only`. It writes `<file>.part` and renames it, so a failed download leaves no file. After the summary it asks `target.prune({ dryRun: true })` for content that the schema no longer has, and warns with the names. A failure of that call, as on an instance of an older version, is ignored.
 
 ## Follow a restore
 
-`commands/restore.command.ts` reads the manifest locally (`readArchiveManifest()` on `openAsBlob()`), then checks: locally `cms.import(…, { dryRun: true })`, over HTTP `POST /import/check` with the manifest alone. Errors stop it before any question. Then it warns, offers a backup, asks with a default of No, and restores with `mode: "replace"`. Without a terminal it needs `--yes`.
+`commands/restore.command.ts` reads the manifest locally (`readArchiveManifest()` on `openAsBlob()`), then checks: locally `cms.import(…, { dryRun: true })`, over HTTP `POST /import/check` with the manifest alone. Errors stop it before anything else is printed. Then it shows what the restore deletes, writes and skips, warns, offers a backup, asks with a default of No, and restores with `mode: "replace"`. Without a terminal it needs `--yes`.
+
+The check always runs with `skipUnknown`, so the targets that the schema does not have come back as `unknown` and not as an error. The restore passes `skipUnknown` only with `--skip-unknown` or after `confirmSkip()` got a yes. `--yes` does not answer that question: on the wrong config, the skipped content would be lost.
+
+## Follow a prune
+
+`commands/prune.command.ts` → `target.ts` `openTarget()` → `cms.prune()` or `client.prune()`
+
+It lists the rows of `prune({ dryRun: true })`, asks with a default of No, then prunes. `--dry-run` stops after the list. Without a terminal it needs `--yes`.
 
 ## Follow a recovery
 
@@ -59,6 +67,7 @@ The command ends when the agent closes stdin. Requests still running then get no
 | ----------------------------- | --------------------------------------------------------------------------------------- |
 | `index.ts`                    | Node check, flags, help, dispatch, exit codes                                           |
 | `target.ts`                   | `openTarget()`, `loadConfig()`, `remoteClient()`, `originFetch()`, the archive download |
+| `commands/prune.command.ts`   | `tenon prune`                                                                           |
 | `credentials.ts`              | Sessions per origin in `$XDG_CONFIG_HOME/tenon/credentials.json` (mode 600)             |
 | `nuxt-runtime-config.ts`      | `useRuntimeConfig()` for a Nuxt config: `@nuxt/kit`, then `applyEnv()`                  |
 | `ui.ts`                       | Counts, bytes, file names, `answer()`, `spinning()`, `canAsk()`, `logDetail()`          |

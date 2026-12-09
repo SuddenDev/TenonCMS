@@ -16,7 +16,7 @@ import {
 import { readCredential } from "./credentials.ts";
 import { loadNuxtRuntimeConfig } from "./nuxt-runtime-config.ts";
 
-/** Where `tenon backup` reads from and `tenon restore` writes to: a config loaded here, or an instance over HTTP. */
+/** Where `tenon backup`, `tenon restore` and `tenon prune` work: a config loaded here, or an instance over HTTP. */
 export type Target = {
   /** The URL or the config file, for messages. */
   label: string;
@@ -27,9 +27,16 @@ export type Target = {
   summary(options: ExportOptions): Promise<ArchiveCounts>;
   /** Writes the archive into `file`. A failed download leaves no file behind. */
   exportTo(file: string, options: ExportOptions, onBytes: (n: number) => void): Promise<void>;
+  /** Checks a restore. Content the schema there does not have is listed as `unknown`, not as an error. */
   check(archive: Blob, manifest: Manifest): Promise<ArchiveCheck>;
-  /** Restores with `mode: "replace"`. */
-  restore(archive: Blob, onBytes: (n: number) => void): Promise<ImportCounts>;
+  /** Restores with `mode: "replace"`. `skipUnknown` leaves out the content the schema there does not have. */
+  restore(
+    archive: Blob,
+    options: { skipUnknown: boolean },
+    onBytes: (n: number) => void,
+  ): Promise<ImportCounts>;
+  /** The rows of collections and globals that the schema there no longer has. Deletes them unless `dryRun`. */
+  prune(options: { dryRun: boolean }): Promise<Record<string, number>>;
 };
 
 export type TargetFlags = { url?: string; "api-key"?: string; config?: string };
@@ -101,9 +108,15 @@ async function openRemote(url: string, apiKey: string | undefined): Promise<Targ
       if (!res.ok || !res.body) throw new Error(`The download failed with status ${res.status}`);
       await writeArchive(file, res.body, onBytes);
     },
-    check: (_archive, manifest) => client.checkImport(manifest, { mode: "replace" }),
-    restore: (archive, onBytes) =>
-      client.import(archive, { mode: "replace", onProgress: (p) => onBytes(p.loaded) }),
+    check: (_archive, manifest) =>
+      client.checkImport(manifest, { mode: "replace", skipUnknown: true }),
+    restore: (archive, { skipUnknown }, onBytes) =>
+      client.import(archive, {
+        mode: "replace",
+        skipUnknown,
+        onProgress: (p) => onBytes(p.loaded),
+      }),
+    prune: (options) => client.prune(options),
   };
 }
 
@@ -116,8 +129,9 @@ async function openLocal(config = "tenon.config.ts"): Promise<Target> {
     summary: (options) => cms.exportSummary(options),
     exportTo: async (file, options, onBytes) =>
       writeArchive(file, await cms.export(options), onBytes),
-    check: (archive) => cms.import(archive, { mode: "replace", dryRun: true }),
-    restore: (archive) => cms.import(archive, { mode: "replace" }),
+    check: (archive) => cms.import(archive, { mode: "replace", dryRun: true, skipUnknown: true }),
+    restore: (archive, { skipUnknown }) => cms.import(archive, { mode: "replace", skipUnknown }),
+    prune: (options) => cms.prune(options),
   };
 }
 

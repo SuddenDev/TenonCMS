@@ -828,13 +828,21 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
    * Checks an archive's manifest without sending the archive, for a dry run of {@link Client.import}. Rows the
    * manifest does not list (format version 1) are checked by the import itself. `POST /_tenon/import/check`
    */
-  checkImport(manifest: Manifest, options?: { mode?: ImportMode }): Promise<ArchiveCheck>;
+  checkImport(
+    manifest: Manifest,
+    options?: { mode?: ImportMode; skipUnknown?: boolean },
+  ): Promise<ArchiveCheck>;
   /**
-   * Restores an archive of `export()`, for admins. See `cms.import()` for `mode`. With media storage, the archive is
-   * uploaded into it in parts first, like a media file, so a host's request size limit does not apply.
-   * `POST /_tenon/import/uploads`, without media `POST /_tenon/import`
+   * Restores an archive of `export()`, for admins. See `cms.import()` for `mode` and `skipUnknown`. With media
+   * storage, the archive is uploaded into it in parts first, like a media file, so a host's request size limit does
+   * not apply. `POST /_tenon/import/uploads`, without media `POST /_tenon/import`
    */
   import(archive: Blob, options?: ImportOptions): Promise<ImportCounts>;
+  /**
+   * Deletes the stored content of collections and globals that the schema no longer has, for admins. `dryRun` finds
+   * it and deletes nothing. See `cms.prune()`. `POST /_tenon/prune`
+   */
+  prune(options?: { dryRun?: boolean }): Promise<Record<string, number>>;
 
   /**
    * The preview cookie. It holds a {@link Perspective}. While it is `drafts`, reads of the signed-in user see drafts,
