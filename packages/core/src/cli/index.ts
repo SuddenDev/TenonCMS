@@ -29,11 +29,12 @@ Commands
   users reactivate <email>
                        Let a deactivated user sign in again
   users remove <email> Delete the user. It cannot be undone. Asks first
-  media regenerate     Bring stored image variants in line with media.images, after changing it. Local only
+  media regenerate     Bring stored image variants in line with media.images, after changing it
 
-Where (backup, restore, users create)
+Where (backup, restore, users create, media regenerate)
   --url <url>          A running instance (TENON_URL). Without it, tenon.config.ts is loaded here
-  --api-key <key>      An API key with the Backup permission (TENON_API_KEY), instead of tenon login
+  --api-key <key>      An API key (TENON_API_KEY) instead of tenon login. It needs the Backup permission,
+                       for media regenerate the permission to update media
   --config <file>      The config to load without --url. Default: tenon.config.ts
 
 Options

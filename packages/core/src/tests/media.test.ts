@@ -16,6 +16,7 @@ import { jpeg, png, png300, webp } from "./fixtures.ts";
 import { DAY } from "../media/operations/uploads/upload-row.ts";
 import { signPart } from "../media/operations/uploads/part-signature.ts";
 import { withDatabase } from "../cms/create-cms.ts";
+import { regenerateRemote } from "../cli/commands/media.command.ts";
 import {
   admin,
   base,
@@ -1031,6 +1032,76 @@ describe("regenerate", () => {
     expect((await plain.fetchWithSession(`/media/${doc.id}/regenerate`, json({}))).status).toBe(
       404,
     );
+  });
+});
+
+describe("regenerate of a deployed instance", () => {
+  const upload = (m: ReturnType<typeof withMedia>, filename: string) =>
+    m.cms.media.upload(png300, { folder: "a", filename, mimeType: "image/png" });
+  const prerendering = () => {
+    const { provider, renders } = spy();
+    const m = withMedia({ images: { provider: { ...provider, prerender: true }, sizes: [100] } });
+    return { ...m, renders, storage: local({ dir: m.dir }) };
+  };
+
+  it("brings every file in line through the client, and reports each one", async () => {
+    const m = prerendering();
+    await upload(m, "x.png");
+    await upload(m, "y.png");
+    await m.storage.put(".variants/a/x.png/f_webp&q_10&w_999", text("old"), "image/webp");
+    await m.storage.delete(".variants/a/y.png/f_webp&q_85&w_100");
+    await m.client.signUp(admin);
+
+    const progress: [number, number][] = [];
+    const result = await regenerateRemote(m.client, false, (done, total) =>
+      progress.push([done, total]),
+    );
+
+    expect(result).toMatchObject({ rendered: 1, removed: 1 });
+    expect(progress).toEqual([
+      [1, 2],
+      [2, 2],
+    ]);
+    expect(files(m.dir)).toContain(".variants/a/y.png/f_webp&q_85&w_100");
+    expect(files(m.dir)).not.toContain(".variants/a/x.png/f_webp&q_10&w_999");
+  });
+
+  it("renders every variant again with force", async () => {
+    const m = prerendering();
+    await upload(m, "x.png");
+    await m.client.signUp(admin);
+    m.renders.length = 0;
+
+    const result = await regenerateRemote(m.client, true);
+
+    expect(result.rendered).toBe(m.renders.length);
+    expect(m.renders).toContain("f_webp&q_85&w_100/a/x.png");
+  });
+
+  it("has nothing to do in an empty library", async () => {
+    const m = prerendering();
+    await m.client.signUp(admin);
+    expect(await regenerateRemote(m.client, false)).toMatchObject({ rendered: 0, removed: 0 });
+  });
+
+  it("refuses a caller without a session", async () => {
+    const m = prerendering();
+    await upload(m, "x.png");
+    await m.storage.put(".variants/a/x.png/f_webp&q_10&w_999", text("old"), "image/webp");
+
+    await expect(regenerateRemote(m.client, false)).rejects.toMatchObject({ status: 401 });
+    expect(files(m.dir)).toContain(".variants/a/x.png/f_webp&q_10&w_999");
+  });
+
+  it("says so when the provider stores no variants, or the media library is off", async () => {
+    const plain = withMedia({ images: { provider: { getImage: () => ({ url: "" }) } } });
+    await upload(plain, "x.png");
+    await plain.client.signUp(admin);
+    await expect(regenerateRemote(plain.client, false)).rejects.toThrow("stores no variants");
+
+    const off = setup(defineCms({ ...base, media: false, database: testDatabase() }));
+    await off.client.signUp(admin);
+    await expect(regenerateRemote(off.client as never, false)).rejects.toThrow("media: false");
   });
 });
 

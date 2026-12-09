@@ -31,9 +31,13 @@ A backup is a `full` archive unless `--content-only`. It writes `<file>.part` an
 
 ## Follow a regenerate
 
-`commands/media.command.ts` → `target.ts` `loadConfig()` → `cms.media.regenerate()`
+`commands/media.command.ts` → `target.ts` `loadConfig()` → `cms.media.regenerate()`, or `remoteClient()` → `regenerateRemote()`
 
-`media regenerate` refuses `--url`, like the local `users` commands: it renders with the project's provider and storage. `--force` passes `force: true`. `regenerateReport()` turns the counts into the spinner's message, plus a hint when images without a provider lack admin previews.
+Without `--url`, `media regenerate` renders with the project's provider and storage. With `--url`, `regenerateRemote()` lists the media library through the client and calls `client.media.regenerate()` once per file, as the admin does for its previews, so no request runs long on a host with a time limit. The deployed instance renders, which is the only way for a config that runs only on Cloudflare.
+
+- A `404` of the regenerate route is either a file that was deleted since the listing or a provider that stores no variants. Reading the file tells them apart: the first is skipped, the second stops the run.
+- Variants of files that no longer exist are removed by the local run only, because only `cms.media.regenerate()` without an id looks for them.
+- `--force` passes `force: true`. `regenerateReport()` turns the counts into the spinner's message, plus a hint when images without a provider lack admin previews.
 
 ## Follow an agent's tool call
 
@@ -68,4 +72,4 @@ The command ends when the agent closes stdin. Requests still running then get no
 | `mcp/upload-media.ts`         | `upload_media`: `uploader()` and `resolveUpload()`                                      |
 | `commands/upgrade.command.ts` | `tenon upgrade`: npm registry, lockfile, `<pm> add`                                     |
 | `commands/users.command.ts`   | `tenon users create`, `list`, `recover`, `deactivate`, `reactivate`, `remove`           |
-| `commands/media.command.ts`   | `tenon media regenerate`, `regenerateReport()`                                          |
+| `commands/media.command.ts`   | `tenon media regenerate`, `regenerateRemote()`, `regenerateReport()`                    |
