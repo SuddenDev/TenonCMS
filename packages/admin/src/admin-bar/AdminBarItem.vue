@@ -2,7 +2,6 @@
 import { ToolbarButton, ToolbarLink } from "reka-ui";
 import type { AdminBarContext, AdminBarItem } from "../../../core/src/admin/index.d.ts";
 // Deep per-icon import, an exception to the lazy `Icon.vue` rule: the bar MUST NOT load Icon.vue's chunk with every icon for its own glyphs.
-import Box from "@lucide/vue/dist/esm/icons/box.mjs";
 import ChevronDown from "@lucide/vue/dist/esm/icons/chevron-down.mjs";
 import Themed from "@/shared/components/Themed.vue";
 import Icon from "@/shared/components/Icon.vue";
@@ -93,13 +92,13 @@ const label = computed(() => itemLabel(props.item, props.ctx.mode, text));
         :src="(ctx.icon || ctx.logo)!"
         class="size-5 object-contain"
       />
-      <Box v-else-if="isBuiltIn(item, 'dashboard')" />
+      <Themed v-else-if="isBuiltIn(item, 'dashboard')" alt="" />
       <Icon v-else-if="item.icon" :name="item.icon" />
       <span
         :class="
           ctx.mode === 'preview-tab'
-            ? 'max-w-24 whitespace-normal sm:max-w-none'
-            : ['max-w-28 truncate', isBuiltIn(item, 'dashboard') && 'max-sm:hidden']
+            ? 'max-w-24 pl-1 whitespace-normal sm:max-w-none'
+            : ['max-w-28 truncate pl-1', isBuiltIn(item, 'dashboard') && 'max-sm:hidden']
         "
         >{{ isBuiltIn(item, "dashboard") ? (ctx.name ?? "tenoncms") : label }}</span
       >
@@ -118,7 +117,7 @@ const label = computed(() => itemLabel(props.item, props.ctx.mode, text));
         :src="(ctx.icon || ctx.logo)!"
         class="size-5 object-contain"
       />
-      <Box v-else-if="isBuiltIn(item, 'dashboard')" />
+      <Themed v-else-if="isBuiltIn(item, 'dashboard')" alt="" />
       <Icon v-else-if="item.icon" :name="item.icon" />
       <span class="max-w-28 truncate" :class="isBuiltIn(item, 'dashboard') && 'max-sm:hidden'">{{
         isBuiltIn(item, "dashboard") ? (ctx.name ?? "tenoncms") : label
