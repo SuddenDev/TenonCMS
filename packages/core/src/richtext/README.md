@@ -34,7 +34,7 @@ A field's `classes` add `attrs.class` to paragraphs and headings (`block`) and a
 
 ## Relations and URLs
 
-A link mark or image node holds `attrs.reference: { collection, id }`. A manually entered link instead holds `attrs.href`. Link targets support `_self`, `_blank`, `_parent` and `_top`; new-tab links receive `noopener noreferrer`. HTTP(S), email, telephone, relative paths and fragments are supported. Executable schemes are rejected.
+A link mark or image node holds `attrs.reference: { collection, id }`. A manually entered link instead holds `attrs.href`. A link mark with a reference MAY hold `attrs.suffix`, a query or fragment that `isLinkSuffix()` accepts; a read appends it to `href` with `withSuffix()`. A URL link holds its query and fragment in `href`, so a suffix without a reference is rejected. Link targets support `_self`, `_blank`, `_parent` and `_top`; new-tab links receive `noopener noreferrer`. HTTP(S), email, telephone, relative paths and fragments are supported. Executable schemes are rejected.
 
 `populate: false` returns stored JSON. Normal population decorates referenced links with the current collection `permalink` in `attrs.href`, and images with `attrs.src` and `attrs.srcset`. Collection preview URLs are never used as public link destinations. Resolution respects the read's perspective and locale, batches target loads by collection and runs target read hooks. It does not embed target documents or private fields. `attrs.broken` marks an unavailable target. Image alt text remains authored content.
 

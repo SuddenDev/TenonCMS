@@ -39,6 +39,16 @@ const link = (id: string, extra = {}) => ({
   ],
 });
 
+const linkWith = (attrs: Record<string, unknown>) => ({
+  type: "doc" as const,
+  content: [
+    {
+      type: "paragraph",
+      content: [{ type: "text", text: "Read more", marks: [{ type: "link", attrs }] }],
+    },
+  ],
+});
+
 describe("rich text relations", () => {
   it("stores JSON and resolves the current permalink only when populated", async () => {
     const cms = make();
@@ -87,6 +97,40 @@ describe("rich text relations", () => {
       href: null,
       broken: true,
     });
+  });
+
+  it("appends the suffix to the resolved href and keeps it on write", async () => {
+    const cms = make();
+    const page = await cms.create("pages", { title: "About", slug: "about" });
+    const body = linkWith({
+      reference: { collection: "pages", id: page.id },
+      suffix: "?ref=a#team",
+    });
+    const article = await cms.create("articles", { body });
+    const read = await cms.findById("articles", article.id);
+
+    expect(read?.body?.content?.[0].content?.[0].marks?.[0].attrs).toMatchObject({
+      href: "/about?ref=a#team",
+      suffix: "?ref=a#team",
+    });
+
+    await cms.update("articles", article.id, { body: read!.body });
+
+    expect((await cms.findById("articles", article.id, { populate: false }))?.body).toEqual(body);
+  });
+
+  it("rejects an invalid suffix and a suffix on a URL link", async () => {
+    const cms = make();
+    const page = await cms.create("pages", { slug: "about" });
+
+    await expect(
+      cms.create("articles", {
+        body: linkWith({ reference: { collection: "pages", id: page.id }, suffix: "team" }),
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      cms.create("articles", { body: linkWith({ href: "https://example.com", suffix: "#team" }) }),
+    ).rejects.toBeInstanceOf(ValidationError);
   });
 
   it("rejects unknown targets and forged deletion markers, including in drafts", async () => {
