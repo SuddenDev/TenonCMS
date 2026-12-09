@@ -15,7 +15,6 @@ const {
     ({
       where: { path: path.value },
       alternates: true,
-      populate: { seo: { image: true } },
     }) as const,
 );
 watchEffect(() => {

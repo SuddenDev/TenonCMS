@@ -4,7 +4,6 @@ export const findPage = (cms: App.Locals["tenon"], path: string, locale: App.Loc
     where: { path },
     locale,
     alternates: true,
-    populate: { seo: { image: true }, content: true },
     select: {
       title: true,
       path: true,

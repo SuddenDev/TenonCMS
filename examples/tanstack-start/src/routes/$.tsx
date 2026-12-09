@@ -11,10 +11,7 @@ const getPage = createServerFn()
   .handler(async ({ data: path }) => {
     // The request's session and preview cookie, so the admin's preview sees drafts.
     const api = await cms.withSession(getRequest());
-    const page = await api.findOne("pages", {
-      where: { path },
-      populate: { seo: { image: true } },
-    });
+    const page = await api.findOne("pages", { where: { path } });
     if (!page) throw notFound();
     const [general, seo] = await Promise.all([api.getGlobal("general"), api.getGlobal("seo")]);
     return { page, general, seo, site: cms.site.url };
