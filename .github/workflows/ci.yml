@@ -14,8 +14,57 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A formatter or linter update can change files. Renovate's app cannot run commands, so this job fixes its
+  # branches and pushes the result. The other jobs then run once, on the pushed commit.
+  renovate-fix:
+    name: Fix Renovate branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    outputs:
+      pushed: ${{ steps.push.outputs.pushed }}
+    env:
+      RENOVATE: ${{ github.event_name == 'pull_request' && github.actor == 'renovate[bot]' && startsWith(github.head_ref, 'renovate/') }}
+    steps:
+      - if: env.RENOVATE == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.head_ref }}
+      - if: env.RENOVATE == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: env.RENOVATE == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.3
+          cache: pnpm
+      # The job holds a write token, so the updated packages MUST NOT run install scripts.
+      - if: env.RENOVATE == 'true'
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      # Errors without a safe fix are left to the lint job.
+      - if: env.RENOVATE == 'true'
+        run: pnpm lint:fix || true
+      - if: env.RENOVATE == 'true'
+        run: pnpm fmt
+      # A push with GITHUB_TOKEN starts no workflow, so CI is started by hand for the new commit.
+      - id: push
+        if: env.RENOVATE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -am "style: apply the updated formatter and linter"
+          git push
+          gh workflow run ci.yml --ref "$BRANCH"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
   check:
     name: Lint and typecheck
+    needs: renovate-fix
+    if: needs.renovate-fix.outputs.pushed != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,6 +82,8 @@ jobs:
   # The parts of `pnpm test:full`, in parallel. The tests read the sources, so they need no build.
   test:
     name: Test ${{ matrix.name }}
+    needs: renovate-fix
+    if: needs.renovate-fix.outputs.pushed != 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -62,6 +113,8 @@ jobs:
   # See scripts/template-matrix.mjs.
   template-matrix:
     name: List templates
+    needs: renovate-fix
+    if: needs.renovate-fix.outputs.pushed != 'true'
     runs-on: ubuntu-latest
     outputs:
       include: ${{ steps.list.outputs.include }}
