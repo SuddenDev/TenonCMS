@@ -109,6 +109,17 @@ const References = Extension.create({
         },
       },
       { types: ["image"], attributes: { srcset: { default: null } } },
+      {
+        types: ["link"],
+        attributes: {
+          suffix: {
+            default: null,
+            parseHTML: (element: HTMLElement) => element.getAttribute("data-cms-suffix"),
+            renderHTML: (attrs: Record<string, any>) =>
+              attrs.suffix ? { "data-cms-suffix": attrs.suffix } : {},
+          },
+        },
+      },
     ];
   },
 });

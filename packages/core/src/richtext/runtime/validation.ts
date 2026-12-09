@@ -1,7 +1,7 @@
 import type { Schema } from "@tiptap/pm/model";
 import { richtextSchema, RICHTEXT_FEATURES } from "./extensions.ts";
 import { walkRichtext } from "./walk.ts";
-import { safeLinkUrl } from "../../links/runtime/url.ts";
+import { isLinkSuffix, safeLinkUrl } from "../../links/runtime/url.ts";
 import type { RichtextClass, RichtextDocument, RichtextRegistration } from "../config/types.ts";
 
 /** Accepts web URLs, email, telephone, relative paths and fragments. The rules of every link, see `safeLinkUrl()`. */
@@ -56,6 +56,9 @@ function walkAttributes(attrs?: Record<string, any>) {
   if (attrs.class != null && typeof attrs.class !== "string") throw new Error("Invalid class");
   if (attrs.target != null && !["_self", "_blank", "_parent", "_top"].includes(attrs.target))
     throw new Error("Invalid link target");
+  // A URL link holds its query and fragment in `href`. Only a reference has a suffix.
+  if (attrs.suffix != null && (!attrs.reference || !isLinkSuffix(attrs.suffix)))
+    throw new Error("Invalid link suffix");
   if (attrs.level != null && ![1, 2, 3, 4, 5, 6].includes(attrs.level))
     throw new Error("Invalid heading level");
   if (attrs.textAlign != null && !["left", "center", "right", "justify"].includes(attrs.textAlign))

@@ -1,11 +1,14 @@
 import type { Core, Inner } from "../../cms/runtime/types.ts";
 import { resolveLinkTargets } from "../../links/reads/resolve-targets.ts";
 import { linkKey } from "../../links/runtime/value.ts";
-import { safeLinkUrl } from "../../links/runtime/url.ts";
+import { safeLinkUrl, withSuffix } from "../../links/runtime/url.ts";
 import { richtextReferences } from "../runtime/walk.ts";
 import type { RichtextDocument } from "../config/types.ts";
 
-/** Decorates the links and images of rich text values in place, with one load per target collection. */
+/**
+ * Decorates the links and images of rich text values in place, with one load per target collection. A link's `suffix`
+ * is appended to its `href`.
+ */
 export async function resolveRichtext(core: Core, scope: Inner, values: RichtextDocument[]) {
   const refs = values.flatMap(richtextReferences);
   const targets = await resolveLinkTargets(
@@ -24,7 +27,7 @@ export async function resolveRichtext(core: Core, scope: Inner, values: Richtext
       node.attrs!.src = safe && safeLinkUrl(src) ? src : null;
       node.attrs!.srcset = safe ? (target?.doc.srcset ?? null) : null;
     } else {
-      node.attrs!.href = safe;
+      node.attrs!.href = safe && withSuffix(safe, node.attrs!.suffix ?? undefined);
       if (node.attrs!.target === "_blank") node.attrs!.rel = "noopener noreferrer";
     }
   }
