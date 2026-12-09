@@ -1,7 +1,20 @@
 import tailwindcss from "@tailwindcss/vite";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vitest/config";
+import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "path";
+
+const { version } = JSON.parse(
+  readFileSync(new URL("../core/package.json", import.meta.url), "utf8"),
+);
+// A build outside a git checkout has no commit.
+let commit = "";
+try {
+  commit = execSync("git rev-parse --short HEAD", { stdio: ["ignore", "pipe", "ignore"] })
+    .toString()
+    .trim();
+} catch {}
 
 // The example dev server serves the API. `pnpm dev:<example>` sets CMS_URL.
 const target = process.env.CMS_URL ?? "http://localhost:4321";
@@ -14,6 +27,8 @@ export default defineConfig(({ command }) => ({
     __VUE_I18N_FULL_INSTALL__: false,
     __VUE_I18N_LEGACY_API__: false,
     __INTLIFY_PROD_DEVTOOLS__: false,
+    __TENON_VERSION__: JSON.stringify(version),
+    __TENON_COMMIT__: JSON.stringify(commit),
     // The build MUST bundle Vue's production code. The admin bar runs on the host's pages, and a dev copy of Vue there
     // replaces the host's `__VUE_HMR_RUNTIME__`, so the host's components stop updating in its dev server.
     ...(command === "build" && { "process.env.NODE_ENV": JSON.stringify("production") }),
