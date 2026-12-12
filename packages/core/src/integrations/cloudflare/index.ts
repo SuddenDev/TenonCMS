@@ -1,15 +1,21 @@
 import { consola } from "consola";
 import { withDatabase } from "../../cms/create-cms.ts";
 import type { RunResult } from "../../jobs/types.ts";
-import type { DatabaseOptions } from "../../db/create-db.ts";
 import {
   durableObjectDialect,
   type DurableObjectStorage,
 } from "../../db/adapters/durable-object.ts";
 import { armAlarm, type AlarmStorage } from "./arm-alarm.ts";
+import type { ObjectDatabase, ObjectPlacement } from "./object-stub.ts";
 
 export { durableObjectDialect, type DurableObjectStorage };
 export { createObjectClient, type DurableObjectStub } from "./object-client.ts";
+export {
+  cmsObjectStub,
+  type DurableObjectNamespace,
+  type ObjectDatabase,
+  type ObjectPlacement,
+} from "./object-stub.ts";
 // For a dev server that cannot run the object, such as Nuxt's: it runs a copy of the CMS on a local file.
 export { withDatabase };
 
@@ -17,10 +23,13 @@ export { withDatabase };
  * The `database` of a CMS that runs inside a Durable Object. Each object made by {@link tenonObject} binds its own
  * storage. The instance of the config itself has no database: its schema and `localization` work, but every read or
  * write throws. Code outside the object reads and writes through `createClient()` over the object's `fetch`.
+ * @param placement Where Cloudflare creates the object, which never moves afterwards. `cmsObjectStub()` applies it.
+ * A new `jurisdiction` addresses another object, so the CMS starts empty there. A `locationHint` has no effect on an
+ * object that exists.
  * @example
- * export default defineCms({ database: durableObject(), ... })
+ * export default defineCms({ database: durableObject({ jurisdiction: "eu" }), ... })
  */
-export function durableObject(): DatabaseOptions {
+export function durableObject(placement: ObjectPlacement = {}): ObjectDatabase {
   const fail = (): never => {
     throw new Error(
       "tenoncms: this CMS runs inside its Durable Object (`database: durableObject()`). Outside the object, " +
@@ -34,6 +43,7 @@ export function durableObject(): DatabaseOptions {
       createIntrospector: fail,
       createQueryCompiler: fail,
     },
+    placement,
   };
 }
 
@@ -50,7 +60,7 @@ export type DurableObjectState = { storage: DurableObjectStorage & AlarmStorage 
  * @param cms The instance from `defineCms({ database: durableObject() })`.
  * @example
  * export const CmsObject = tenonObject(cms)
- * export default { fetch: (request, env) => env.CMS.getByName("cms").fetch(request) }
+ * export default { fetch: (request, env) => cmsObjectStub(env.CMS, cms).fetch(request) }
  */
 export function tenonObject<
   C extends { fetch(request: Request): Promise<Response>; jobs: { run(): Promise<RunResult> } },

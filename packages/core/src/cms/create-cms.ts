@@ -380,7 +380,7 @@ export function defineCms<
   const root = (database: DatabaseOptions, wake?: (at: number) => void) =>
     createInstance(bindDatabase(database, wake), { user: null, perspective: "published" }, true);
   const cms = root(database);
-  copies.set(cms, root);
+  roots.set(cms, { database, copy: root });
   return cms as ReturnType<typeof createInstance> & MediaOf<M>;
 }
 
@@ -397,11 +397,32 @@ export type Cms<T extends Schema> = ReturnType<
   >
 >;
 
-// The instance of each `defineCms()` call, mapped to how it builds a copy on another database.
-const copies = new WeakMap<
+// The instance of each `defineCms()` call, mapped to its `database` option and to how it builds a copy on another one.
+const roots = new WeakMap<
   object,
-  (database: DatabaseOptions, wake?: (at: number) => void) => object
+  {
+    database: DatabaseOptions;
+    copy: (database: DatabaseOptions, wake?: (at: number) => void) => object;
+  }
 >();
+
+function requireRoot(cms: object) {
+  const root = roots.get(cms);
+  if (!root)
+    throw new Error(
+      "tenoncms: expected the instance that `defineCms()` returns, not a copy from `withSession()`, " +
+        "`withDrafts()` or `withDatabase()`",
+    );
+  return root;
+}
+
+/**
+ * The `database` option of `cms`. An adapter reads its own settings from it.
+ * @param cms The instance that `defineCms()` returns, not one from `withSession()`, `withDrafts()` or `withDatabase()`.
+ */
+export function databaseOf(cms: object): DatabaseOptions {
+  return requireRoot(cms).database;
+}
 
 /**
  * A copy of `cms` on another database, with its own connection, migrations and auth. Schema and options stay shared.
@@ -416,7 +437,5 @@ export function withDatabase<C extends object>(
   database: DatabaseOptions,
   { wake }: { wake?: (at: number) => void } = {},
 ): C {
-  const copy = copies.get(cms);
-  if (!copy) throw new Error("tenoncms: `withDatabase()` takes the instance from `defineCms()`");
-  return copy(database, wake) as C;
+  return requireRoot(cms).copy(database, wake) as C;
 }

@@ -21,7 +21,7 @@ Databases. Each returns `{ dialect }` and imports its driver, an optional peer d
 
 Runtime adapter:
 
-- `tenoncms/cloudflare`: runs the CMS inside a SQLite-backed Durable Object that is also the job clock. `durableObject()` is the config's `database`. `tenonObject(cms)` returns the object class. `createObjectClient(request, stub)` is the HTTP client for code outside the object. Each object gets its own copy of the instance through `withDatabase()` (`src/cms/`), bound to its storage by `durableObjectDialect()` (`src/db/adapters/`). The config's own instance keeps its schema and `localization`, but every database call throws. The entry also exports `withDatabase()` for the Nuxt dev server.
+- `tenoncms/cloudflare`: runs the CMS inside a SQLite-backed Durable Object that is also the job clock. `durableObject()` is the config's `database`, and its options (`jurisdiction`, `locationHint`) place the object. `tenonObject(cms)` returns the object class. `cmsObjectStub(env.CMS, cms)` returns the object's stub: it reads the placement through `databaseOf()` (`src/cms/`), so every call to the object MUST go through it. `createObjectClient(request, stub)` is the HTTP client for code outside the object. Each object gets its own copy of the instance through `withDatabase()` (`src/cms/`), bound to its storage by `durableObjectDialect()` (`src/db/adapters/`). The config's own instance keeps its schema and `localization`, but every database call throws. The entry also exports `withDatabase()` for the Nuxt dev server.
 
 Each adapter switches to the object on Cloudflare:
 
@@ -128,6 +128,7 @@ A reference is a _site_ reference when `adminBar` reaches it. The admin bar runs
 | `pglite/index.ts`                          | `pglite()`: the `database` on PGlite.                                                                                                                                                      |
 | `pglite/lock-folder.ts`                    | `lockFolder()`: the `tenon.lock` of a PGlite folder.                                                                                                                                       |
 | `cloudflare/object-client.ts`              | `createObjectClient()`: `createRequestClient()` over the object's stub, on the request's origin.                                                                                           |
+| `cloudflare/object-stub.ts`                | `cmsObjectStub()`: the stub of the CMS object, in the jurisdiction and with the location hint of `durableObject()`.                                                                        |
 | `nuxt/index.ts`                            | The module: aliases, handlers, admin entry and page, preview plugin, types and libsql tracing.                                                                                             |
 | `nuxt/runtime/composables.ts`              | `useTenon()`: the client's read methods in `useAsyncData`, in the route's locale, with preview drafts merged in. `useLocale()`, `useLivePreview()`, `useAlternates()` and `useTenonSeo()`. |
 | `nuxt/runtime/server/site.ts`              | Server middleware: `event.context.tenonSiteUrl = cms.site.url`, which `useTenonSeo()` puts into the payload during SSR.                                                                    |

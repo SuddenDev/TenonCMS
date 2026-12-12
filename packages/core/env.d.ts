@@ -18,11 +18,7 @@ declare module "#tenon/server-cms" {
 // The Workers runtime, with the binding of the CMS object.
 declare module "cloudflare:workers" {
   export const env: {
-    CMS: {
-      getByName(
-        name: string,
-      ): import("./src/integrations/cloudflare/object-client.ts").DurableObjectStub;
-    };
+    CMS: import("./src/integrations/cloudflare/object-stub.ts").DurableObjectNamespace;
   };
 }
 
