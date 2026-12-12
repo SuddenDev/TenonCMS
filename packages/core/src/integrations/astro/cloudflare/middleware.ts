@@ -2,7 +2,7 @@ import { defineMiddleware } from "astro:middleware";
 import { env } from "cloudflare:workers";
 import cms from "#tenon/config";
 import { localeFromPath } from "tenoncms/client";
-import { createObjectClient } from "tenoncms/cloudflare";
+import { cmsObjectStub, createObjectClient } from "tenoncms/cloudflare";
 
 // No object exists at build time.
 const prerendered = {
@@ -21,7 +21,7 @@ const prerendered = {
  * Sets `locals.locale` and `locals.path` like the Node middleware.
  */
 export const onRequest = defineMiddleware((context, next) => {
-  const stub = context.isPrerendered ? prerendered : env.CMS.getByName("cms");
+  const stub = context.isPrerendered ? prerendered : cmsObjectStub(env.CMS, cms);
   context.locals.tenon = createObjectClient(context.request, stub) as never;
   const { pathname } = context.url;
   Object.assign(

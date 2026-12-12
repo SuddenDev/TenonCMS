@@ -1,5 +1,5 @@
 import { defineCms, defineTask } from "../../index.ts";
-import { durableObject, tenonObject } from "../../integrations/cloudflare/index.ts";
+import { cmsObjectStub, durableObject, tenonObject } from "../../integrations/cloudflare/index.ts";
 
 export const cms = defineCms({
   database: durableObject(),
@@ -60,5 +60,5 @@ export const cms = defineCms({
 export const CmsObject = tenonObject(cms);
 
 export default {
-  fetch: (request, env) => env.CMS.getByName("cms").fetch(request),
+  fetch: (request, env) => cmsObjectStub(env.CMS, cms).fetch(request),
 } satisfies ExportedHandler<Cloudflare.Env>;
