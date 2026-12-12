@@ -9,7 +9,7 @@ export type DurableObjectStub = { fetch(request: Request): Promise<Response> };
  * The HTTP client for server code outside the CMS object, for one page request. It sends to the object's `fetch` and
  * forwards the request's cookie, so the session user's access rules and the preview cookie's drafts apply.
  * @param request The page request.
- * @param stub The object's stub, e.g. `env.CMS.getByName("cms")`.
+ * @param stub The object's stub, from `cmsObjectStub(env.CMS, cms)`.
  */
 export function createObjectClient<C extends { schema: Schema } = RegisteredCms>(
   request: Request,

@@ -8,6 +8,8 @@ import {
 import { makeZip } from "client-zip";
 import { createClient } from "../client/index.ts";
 import { migrationNames } from "../db/migrations/cms.ts";
+import { defineCms } from "../index.ts";
+import { cmsObjectStub, durableObject } from "../integrations/cloudflare/index.ts";
 import { readZip } from "../transfer/read-zip.ts";
 import { describe, expect, it, vi } from "vitest";
 import type { CmsObject } from "./workerd/worker.ts";
@@ -51,6 +53,18 @@ describe("objects", () => {
     const [a, b] = [fresh(), fresh()];
     await inCms(a, (cms) => cms.create("authors", { name: "Ada" }));
     await inCms(b, async (cms) => expect(await cms.find("authors")).toEqual([]));
+  });
+
+  // Local workerd has no jurisdictions, so this covers the hint and the fallback to the plain namespace.
+  it("answer with a jurisdiction and a location hint in the config", async () => {
+    const placed = defineCms({
+      database: durableObject({ jurisdiction: "eu", locationHint: "weur" }),
+      secret: "workerd-test-secret-workerd-test-secret",
+    });
+    const response = await cmsObjectStub(env.CMS, placed).fetch(
+      new Request("http://localhost/_tenon/collections/authors"),
+    );
+    expect(response.status).toBe(200);
   });
 });
 

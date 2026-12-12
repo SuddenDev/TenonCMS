@@ -567,7 +567,7 @@ describe("scaffold", () => {
 
     const standalone = await scaffoldFor("standalone");
     expect(read(standalone, "wrangler.jsonc")).toContain('"main": "./server.ts",');
-    expect(read(standalone, "server.ts")).toContain('env.CMS.getByName("cms").fetch(request)');
+    expect(read(standalone, "server.ts")).toContain("cmsObjectStub(env.CMS, cms).fetch(request)");
 
     const nuxt = await scaffoldFor("nuxt");
     expect(read(nuxt, "nuxt.config.ts")).toContain('preset: "cloudflare_module"');
