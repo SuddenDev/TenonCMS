@@ -633,6 +633,29 @@ describe("sessions", () => {
       expect(lookups, String(send)).toHaveBeenCalledTimes(1);
     }
   });
+
+  it("are not looked up for cookies that hold no session", async () => {
+    const lookups = vi.spyOn((await cms.auth()).api, "getSession");
+
+    const res = await cms.fetch(
+      new Request(`${origin}/_tenon/collections/posts`, {
+        headers: { cookie: "_ga=1; consent=yes; tenon-preview=drafts" },
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(lookups).not.toHaveBeenCalled();
+  });
+
+  it("are found under the host's cookie prefix and with secure cookies", async () => {
+    const advanced = { cookiePrefix: "acme", useSecureCookies: true };
+    const { fetch } = setup(defineCms({ ...base, auth: { ...base.auth, advanced } }));
+
+    const signUp = await post(fetch, "/auth/sign-up/email", admin);
+    const names = signUp.headers.getSetCookie().map((cookie) => cookie.split("=")[0]);
+    expect(names).toContain("__Secure-acme.session_token");
+    expect((await fetch(`${origin}/_tenon/schema`)).status).toBe(200);
+  });
 });
 
 describe("device login", () => {

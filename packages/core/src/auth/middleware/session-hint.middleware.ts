@@ -1,4 +1,4 @@
-import { getCookies, parseSetCookieHeader, stripSecureCookiePrefix } from "better-auth/cookies";
+import { parseSetCookieHeader, stripSecureCookiePrefix } from "better-auth/cookies";
 import type { Context, MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Core } from "../../cms/runtime/types.ts";
@@ -20,9 +20,8 @@ export function sessionHint(core: Core): MiddlewareHandler<Env> {
     if (!header) return;
 
     // The secure prefix depends on the request's protocol, so names are compared without it.
-    const name = stripSecureCookiePrefix(getCookies((await core.auth()).options).sessionToken.name);
     const session = [...parseSetCookieHeader(header)].find(
-      ([cookie]) => stripSecureCookiePrefix(cookie) === name,
+      ([cookie]) => stripSecureCookiePrefix(cookie) === core.sessionCookie,
     )?.[1];
     if (!session) return;
 

@@ -47,6 +47,8 @@ export type Core = {
    * have one before such a call. The first origin stays.
    */
   bindOrigin: (origin: string) => void;
+  /** The name of better-auth's session cookie, without the secure prefix. */
+  sessionCookie: string;
   /** The session of a request's headers, or `null`. */
   getSession: (headers: Headers) => Promise<{ user: CmsUser } | null>;
   /** The key of an API key's secret, or `null` for a key that is not valid. */
