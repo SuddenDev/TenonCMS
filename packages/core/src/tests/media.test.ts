@@ -32,6 +32,9 @@ import {
 const bytes = (n: number) => Uint8Array.from({ length: n }, (_, i) => i % 251);
 const text = (s: string) => new TextEncoder().encode(s);
 const PUBLIC = "public, max-age=86400, s-maxage=3600";
+// A URL that tenon serves ends with the version of its media row.
+const served = (path: string) =>
+  expect.stringMatching(new RegExp(`^${path.replaceAll(".", "\\.")}\\?v=[a-z0-9]+$`));
 const anonymous = (m: ReturnType<typeof withMedia>, path: string, headers: HeadersInit = {}) =>
   m.cms.fetch(new Request(`http://localhost/_tenon${path}`, { headers }));
 const files = (dir: string) =>
@@ -90,7 +93,7 @@ describe("cms.media.upload", () => {
       key: "a/b/data.bin",
       mimeType: "application/octet-stream",
       size: 3000,
-      url: "/_tenon/media/files/a/b/data.bin",
+      url: served("/_tenon/media/files/a/b/data.bin"),
     });
     expect(new Uint8Array(readFileSync(join(dir, "a/b/data.bin")))).toEqual(data);
     expect(await cms.findById("media", doc.id)).toMatchObject({ key: "a/b/data.bin" });
@@ -251,7 +254,7 @@ describe("upload routes", () => {
     expect(doc).toMatchObject({
       key: "up/a b.bin",
       size: 3000,
-      url: "/_tenon/media/files/up/a%20b.bin",
+      url: served("/_tenon/media/files/up/a%20b.bin"),
     });
     expect(progress).toHaveLength(3);
     expect(progress).toEqual([...progress].sort((a, b) => a - b));
@@ -506,7 +509,7 @@ describe("image and file fields", () => {
     const read = await cms.findById("posts", post.id);
     expect(read?.hero).toMatchObject({
       id: image.id,
-      url: "/_tenon/media/files/hero.png",
+      url: served("/_tenon/media/files/hero.png"),
       width: 300,
       height: 200,
       src: "/img/f_webp&q_85&w_200/hero.png",
@@ -516,7 +519,7 @@ describe("image and file fields", () => {
       src: "/img/f_webp&q_50&w_150/hero.png",
       srcset: "/img/f_webp&q_50&w_150/hero.png 150w",
     });
-    expect(read?.attachment).toMatchObject({ url: "/_tenon/media/files/a.pdf" });
+    expect(read?.attachment).toMatchObject({ url: served("/_tenon/media/files/a.pdf") });
     expect(read?.attachment).not.toHaveProperty("src");
   });
 
@@ -532,7 +535,7 @@ describe("image and file fields", () => {
       await client.findById("posts", post.id, { populate: { hero: true }, select: { hero: true } }),
     ).toEqual({
       id: post.id,
-      hero: expect.objectContaining({ url: "/_tenon/media/files/hero.png" }),
+      hero: expect.objectContaining({ url: served("/_tenon/media/files/hero.png") }),
     });
   });
 
@@ -543,7 +546,7 @@ describe("image and file fields", () => {
       srcset: expect.stringContaining("100w"),
       url: expect.any(String),
     });
-    expect(pdf).toMatchObject({ url: "/_tenon/media/files/a.pdf" });
+    expect(pdf).toMatchObject({ url: served("/_tenon/media/files/a.pdf") });
     expect((await client.find("media"))[1]).toMatchObject({
       srcset: expect.stringContaining("100w"),
     });
@@ -660,6 +663,24 @@ describe("serving", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("etag")).not.toBe(etag);
     expect(await res.text()).toBe("two");
+  });
+
+  it("gives another file at the same key a new URL, and serves both URLs", async () => {
+    const m = withMedia();
+    const upload = (content: string) =>
+      m.cms.media.upload(text(content), { filename: "x.txt", mimeType: "text/plain" });
+    const first = await upload("one");
+
+    await m.cms.media.delete(first.id);
+    const second = await upload("two");
+    expect(second.key).toBe(first.key);
+    expect(second.url).not.toBe(first.url);
+
+    for (const url of [first.url, second.url]) {
+      const res = await m.fetch(origin + url);
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe("two");
+    }
   });
 
   it("revalidates a variant by its own ETag without rendering or reading it", async () => {
@@ -840,7 +861,7 @@ describe("moves and deletes", () => {
     const doc = await upload(m.cms, "a.png", "x");
     await m.fetchWithSession("/media/img/f_webp&q_85&w_100/x/a.png");
     const moved = await m.cms.media.update(doc.id, { folder: "y/z", filename: "b.png" });
-    expect(moved).toMatchObject({ key: "y/z/b.png", url: "/_tenon/media/files/y/z/b.png" });
+    expect(moved).toMatchObject({ key: "y/z/b.png", url: served("/_tenon/media/files/y/z/b.png") });
     expect(files(m.dir).sort()).toEqual([".variants/y/z/b.png/f_webp&q_85&w_100", "y/z/b.png"]);
     expect(calls).toEqual(["before:x/a.png>y/z/b.png", "after:x/a.png>y/z/b.png:y/z/b.png"]);
   });
@@ -1208,7 +1229,7 @@ describe("admin thumbnails without an image provider", () => {
   it("serves the original until a thumbnail is stored, then the thumbnail", async () => {
     const m = withMedia();
     const doc = await upload(m);
-    expect(doc.thumbnail).toBe("/_tenon/media/thumbnail/a/x.png");
+    expect(doc.thumbnail).toEqual(served("/_tenon/media/thumbnail/a/x.png"));
     const before = await m.fetchWithSession("/media/thumbnail/a/x.png");
     expect(before.status).toBe(302);
     expect(before.headers.get("location")).toBe("/_tenon/media/files/a/x.png");

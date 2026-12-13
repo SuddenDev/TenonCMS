@@ -1,4 +1,5 @@
 import type { Core } from "../../cms/runtime/types.ts";
+import { mediaVersion } from "../images/decorate.ts";
 import type { Storage } from "../storage/types.ts";
 
 /** Headers for every served file. User files MAY be HTML or SVG; they MUST NOT run scripts on the host's origin. */
@@ -23,7 +24,7 @@ const mediaCacheControl = (core: Core) =>
  * modifiers MAY differ in bytes.
  */
 export function mediaCacheHeaders(core: Core, doc: Record<string, any>, variant?: string) {
-  const file = `${doc.id}-${Date.parse(doc.updatedAt).toString(36)}-${doc.size}`;
+  const file = `${doc.id}-${mediaVersion(doc)}-${doc.size}`;
   const etag = variant === undefined ? `"${file}"` : `W/"${file}-${encodeURIComponent(variant)}"`;
   return { "cache-control": mediaCacheControl(core), etag };
 }
