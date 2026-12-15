@@ -11,6 +11,7 @@ import type { MediaOptions } from "../media/config/options.ts";
 import { type Plugin } from "../plugins/index.ts";
 import type { Block, Collection, Global, Schema } from "../schema/index.ts";
 import type { Api } from "./api/types.ts";
+import type { CmsInstance } from "./instance.ts";
 import { createLocalApi } from "./api/create-local-api.ts";
 import type { AuthOptions } from "../auth/config/options.ts";
 import type {
@@ -49,7 +50,6 @@ import { checkMcpOptions } from "../mcp/tool-access.ts";
 import { resolveJobs } from "../jobs/config/resolve-jobs.ts";
 import { scheduleTasks } from "../schedule/tasks.ts";
 import { runJobs } from "../jobs/operations/run-jobs.operation.ts";
-import type { RunResult } from "../jobs/types.ts";
 import { sitemapEntries } from "../seo/sitemap-entries.ts";
 import { resolveWebhooks } from "../webhooks/config/resolve-webhooks.ts";
 import { webhookTasks } from "../webhooks/tasks.ts";
@@ -327,7 +327,7 @@ export function defineCms<
     bound: ReturnType<typeof bindDatabase>,
     visitor: Caller,
     overrideAccess: boolean,
-  ) {
+  ): CmsInstance<T, D, L, A> {
     const { core, auth, app } = bound;
     const api = createLocalApi(core, outerScope({ ...visitor, overrideAccess })) as unknown as Api<
       T,
@@ -338,46 +338,27 @@ export function defineCms<
       schema: schema as unknown as T,
       auth,
       populate: populateOption as { depth: D; maxDepth: number },
-      /** The `localization` option with defaults, or `undefined`. `locales` keeps its literal types. */
       localization,
-      /** The `site` option: `url` as an origin, `undefined` without it; `name` defaults to `tenoncms`. */
-      site: siteConfig as { readonly url?: string; readonly name: string },
-      /** The `admin.path` without a trailing slash, `/admin` by default, or `undefined` with `admin: false`. */
+      site: siteConfig,
       adminPath: adminRuntime?.path,
       // The local API is untyped. `Api` adds the schema's types.
       ...api,
 
-      /**
-       * The job queue, and `run()`: one tick of the clock. Call `run()` from the host's trigger, never from a hook.
-       * Hooks get `queue()` only, because running jobs inside a hook's open transaction blocks a single-connection
-       * database.
-       */
-      jobs: { ...api.jobs, run: (): Promise<RunResult> => runJobs(core) },
-
-      /** Invites, creates and recovers users. Server code only: a `withSession()` copy refuses it. */
+      jobs: { ...api.jobs, run: () => runJobs(core) },
       users: usersApi(core, overrideAccess),
 
-      /** Returns a copy whose reads include drafts. */
+      // `<S>(this: S): S` here and on `withSession` avoids TS2589.
       withDrafts<S>(this: S): S {
-        return createInstance(bound, { ...visitor, perspective: "drafts" }, overrideAccess) as S; // (`<S>(this: S): S` here and on `withSession` avoids TS2589.)
+        return createInstance(bound, { ...visitor, perspective: "drafts" }, overrideAccess) as S;
       },
 
-      /**
-       * Returns a copy for the session user or API key of `request`, which the access rules check. Reads include drafts
-       * with the preview cookie.
-       */
       async withSession<S>(this: S, request: Request): Promise<S> {
         bound.bindRequest(request);
         return createInstance(bound, await caller(core, request), false) as S;
       },
 
-      /**
-       * The entries of `/sitemap.xml`, absolute against `site.url`, else as given. Render them with `sitemapXml()` in a
-       * route of your own.
-       */
       sitemap: () => sitemapEntries(core),
 
-      /** Handles `/_tenon`, `/sitemap.xml`, `/robots.txt` and `/llms.txt`. Mount it in any framework that speaks Request/Response. */
       fetch(request: Request): Promise<Response> {
         bound.bindRequest(request);
         return app.fetch(request) as Promise<Response>;
@@ -389,7 +370,7 @@ export function defineCms<
     createInstance(bindDatabase(database, wake), { user: null, perspective: "published" }, true);
   const cms = root(database);
   roots.set(cms, { database, copy: root, pageCache, sessionCookie });
-  return cms as ReturnType<typeof createInstance> & MediaOf<M>;
+  return cms as CmsInstance<T, D, L, A> & MediaOf<M>;
 }
 
 export type Cms<T extends Schema> = ReturnType<

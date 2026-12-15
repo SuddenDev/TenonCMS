@@ -15,11 +15,6 @@ declare module "#tenon/server-cms" {
   export default cms;
 }
 
-// The build id for the Nuxt module's page cache. See `src/integrations/nuxt/lib/page-cache.ts`.
-declare module "#tenon/page-cache" {
-  export const build: string;
-}
-
 // The Workers runtime, with the binding of the CMS object.
 declare module "cloudflare:workers" {
   export const env: {

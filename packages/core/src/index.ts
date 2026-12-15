@@ -1,4 +1,4 @@
-export { type Api, type Cms, defineCms } from "./cms/index.ts";
+export { type Api, type Cms, type CmsInstance, defineCms } from "./cms/index.ts";
 export type { LocalApi } from "./cms/api/local-api.ts";
 export type {
   CmsOptions,
