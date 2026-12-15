@@ -4,11 +4,13 @@ import type { Db } from "../../db/types.ts";
 import type { Core } from "../../cms/runtime/types.ts";
 import { TABLE_NAMES } from "../format.ts";
 
-// Tenon's tables that a `full` archive leaves out: uploads in progress, edit locks, the schema state and migrations.
+// Tenon's tables that a `full` archive leaves out: uploads in progress, edit locks, the schema state, the content
+// version and migrations.
 const SKIPPED = [
   "cms_uploads",
   "cms_locks",
   "cms_schema_state",
+  "cms_meta",
   "cms_kysely_migration",
   "cms_kysely_migration_lock",
 ];

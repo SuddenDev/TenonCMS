@@ -25,7 +25,7 @@ A joined query reads two tables with the same column names, so conditions and `O
 | Path                           | Responsibility                                                                                                             |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | `index.ts`                     | Entry barrel for connection, types, mapping, dialect and migration helpers.                                                |
-| `types.ts`                     | `Database` (the 11 `cms_*` tables), `Db`, `InviteRow`, `UploadRow`, `JobRow`, `LocaleColumns`, `Row`.                      |
+| `types.ts`                     | `Database` (the 12 `cms_*` tables), `Db`, `InviteRow`, `UploadRow`, `JobRow`, `LocaleColumns`, `Row`.                      |
 | `create-db.ts`                 | Open Kysely on the configured dialect. `isPostgres()` tells the dialects apart.                                            |
 | `adapters/libsql.ts`           | Kysely driver over libsql: one client per driver, interactive transactions.                                                |
 | `adapters/durable-object.ts`   | Kysely driver over Durable Object storage: transactions through `storage.transaction()`.                                   |
@@ -48,6 +48,7 @@ A joined query reads two tables with the same column names, so conditions and `O
 | `queries/jobs/`                | The job queue: insert, claim, finish, requeue, list, delete, next due time.                                                |
 | `queries/uploads/`             | Upload rows: insert, delete, lookup by id (media or one folder), filenames, rows before a time.                            |
 | `queries/locks/`               | Claim and release an edit lock, one statement each.                                                                        |
+| `queries/meta/`                | The content version in `cms_meta`: load and bump.                                                                          |
 | `queries/invites/`             | The `cms_invites` rows; see below.                                                                                         |
 | `queries/users/`               | better-auth's `user` table by name; see below.                                                                             |
 | `queries/api-keys/`            | better-auth's `apikey` table: list with creator, disable, replace the secret, delete. `isApiKey()` keeps agent tokens out. |
@@ -55,6 +56,8 @@ A joined query reads two tables with the same column names, so conditions and `O
 | `queries/connected-agents/`    | better-auth's OAuth consents with client and user; delete an agent's or a user's tokens and consents.                      |
 
 `cms_jobs` is the job queue. `claimJob()` takes a job with one `UPDATE … RETURNING`: SQLite serializes writers, Postgres adds `FOR UPDATE SKIP LOCKED` (`isPostgres(db)`). Times are milliseconds, `payload` and `result` are JSON text. `target`, `doc_id` and `locale` name the document of a scheduled publish. `dedupe_key` is the `key` of `queue()` (`queries/jobs/keyed-job.query.ts`); its index is not unique, because a retry MAY wait under the same key as a newer job. The unique index on `(cron, task, run_at)` lets two instances seed one cron slot once (`insertCronSlots()`). See [jobs](../jobs/README.md).
+
+`cms_meta` holds single values of the CMS itself as `key` and `value`. The row `contentVersion` is the content version: the time and four random characters, so a restored or new database never repeats a value. No row reads as `"0"`. An archive leaves the table out, and an import writes a new version. See [content](../content/README.md).
 
 `cms_documents` holds one JSON row per document; `cms_globals` holds one per global. Both have pending `draft` data and `published_at` (`NULL` before first publication and after an unpublish). Published reads see published rows and `data`. Draft reads see every row and `COALESCE(draft, data)`.
 

@@ -11,6 +11,7 @@ import { runHooks } from "../../schema/runtime/run-hooks.ts";
 import { webhookHooks } from "../../webhooks/emit-webhooks.ts";
 import type { Db } from "../../db/types.ts";
 import { loadDoc } from "../../db/queries/documents/load-document.query.ts";
+import { bumpContentVersion } from "../../db/queries/meta/content-version.query.ts";
 import {
   loadSortOrder,
   nearestSortOrder,
@@ -78,6 +79,7 @@ async function reorderDocument(
   }
   await setSortOrder(db, name.name, id, place);
 
+  await bumpContentVersion(db);
   await queueWebhooks(core, s, name, id);
   return true;
 }

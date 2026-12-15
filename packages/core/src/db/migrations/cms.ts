@@ -215,6 +215,15 @@ const cmsMigrations: Record<string, Migration> = {
       );
     },
   },
+  // Single values of the CMS itself, such as the content version.
+  "014_cms_meta": {
+    async up(db) {
+      await sql`CREATE TABLE IF NOT EXISTS cms_meta (
+        key text PRIMARY KEY,
+        value text NOT NULL
+      )`.execute(db);
+    },
+  },
 };
 
 /**

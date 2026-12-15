@@ -31,6 +31,7 @@ import { globalsRoutes } from "../globals/endpoints/routes.ts";
 import { readEndpoint } from "../schema/endpoints/read.endpoint.ts";
 import { schemaJson } from "../schema/config/schema-json.ts";
 import { localizationEndpoint } from "../schema/endpoints/localization.endpoint.ts";
+import { versionEndpoint } from "../content/endpoints/version.endpoint.ts";
 import { enterEndpoint } from "../preview/endpoints/enter.endpoint.ts";
 import { exitEndpoint } from "../preview/endpoints/exit.endpoint.ts";
 import { adminBarEndpoint } from "../preview/endpoints/admin-bar.endpoint.ts";
@@ -81,6 +82,7 @@ export function createApp(core: Core) {
   open.route("/", acceptEndpoint(core));
   open.route("/", setupEndpoint(core));
   open.route("/", localizationEndpoint(core.localization));
+  open.route("/", versionEndpoint(core));
   mountRoutes(open, plugins, "publicRoutes");
   if (core.jobs.secret) open.route("/", runEndpoint(core, core.jobs.secret));
   if (media) open.route("/media", media.files);

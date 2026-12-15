@@ -18,6 +18,12 @@ transaction -> beforeOperation -> defaults -> slugs -> beforeValidate -> parse
 
 Draft saves check types and run the before hooks, then save the pending version. They skip custom validation, uniqueness, reference checks and `afterChange`. Publishing runs the full pipeline over the pending data.
 
+## Content version
+
+The content version is a string that changes with every change of published content. A cache of rendered pages puts it into its key (`src/page-cache/`), and `GET /content-version` (`endpoints/version.endpoint.ts`) answers it without a caller lookup. `bumpContentVersion()` (`db/queries/meta/`) writes a new value in the transaction of the change, so a rollback keeps the old one.
+
+`runChangeHooks()` (`lifecycle/run-change-hooks.ts`) runs the `afterChange` or `afterDelete` hooks and then bumps. Every stage that changes what published reads return ends there: `persist-document.ts`, `unpublish-document.ts`, `remove-locale.ts` and `remove-document.ts`, for media too. Writes without these hooks bump themselves: a reorder, a structure switch of an entry without drafts, an import and a prune that deletes. Draft saves and discards do not bump. A new write path that changes published data MUST do one of the two, or cached pages stay stale until they expire.
+
 `writeDocument()` builds one internal `WriteState` for preparation and persistence. Callers provide the target, operation, input, optional ID and mode. They do not supply derived fields, hook arguments, loose parsing or locale-row existence. `prepare-data.ts` keeps validation looseness separate from storage mode; `persist-localized.ts` owns shared drafts and empty translations.
 
 ## Follow a read
@@ -38,6 +44,8 @@ Draft saves check types and run the before hooks, then save the pending version.
 | `locale.ts`                                           | `withLocale()`: applies `locale` and `fallback` to a scope and rejects unknown locales.                                                    |
 | `lifecycle/run-operation.ts`                          | Operation hooks, delegation to the transaction owner and `afterError` after rollback.                                                      |
 | `lifecycle/collect-hooks.ts`                          | Hook order: collection or global, then plugins, then root, then the webhook hook. None for media.                                          |
+| `lifecycle/run-change-hooks.ts`                       | `runChangeHooks()`: the `afterChange` or `afterDelete` hooks, then a new content version.                                                  |
+| `endpoints/version.endpoint.ts`                       | `GET /content-version`: the content version.                                                                                               |
 | `lifecycle/hook-args.ts`                              | The arguments every hook gets.                                                                                                             |
 | `lifecycle/run-read-hooks.ts`                         | `beforeRead` and `afterRead`, shared by reads, writes and population.                                                                      |
 | `reads/validate-query.ts`                             | `validateQuery()`: checks `where`, `sort`, `limit` and `offset` against the fields and returns the `Filter`s and `Order`s of the query.    |

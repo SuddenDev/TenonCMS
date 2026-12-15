@@ -5,6 +5,7 @@ import { afterCommit, databaseForScope, transaction } from "../../cms/runtime/tr
 import { hasTarget, targetOfKey } from "../../content/targets.ts";
 import { syncLocalizedIn } from "../../db/migrations/sync-localized.ts";
 import { inIds } from "../../db/queries/document-sql.ts";
+import { bumpContentVersion } from "../../db/queries/meta/content-version.query.ts";
 import { existingIds } from "../../db/queries/references/existing-ids.query.ts";
 import type { Db } from "../../db/types.ts";
 import { ValidationError } from "../../errors.ts";
@@ -122,6 +123,7 @@ export async function importContent(
 
     const synced =
       mode === "replace" ? await syncTo(db, core, manifest!) : { messages: [] as string[] };
+    await bumpContentVersion(db);
 
     afterCommit(inner, async (s) => {
       if (files && core.media?.images?.provider.prerender) await regenerate(core, s);
