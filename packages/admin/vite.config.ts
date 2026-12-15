@@ -4,6 +4,7 @@ import { defineConfig } from "vitest/config";
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "path";
+import { iconGroups } from "./scripts/icon-groups.mjs";
 
 const { version } = JSON.parse(
   readFileSync(new URL("../core/package.json", import.meta.url), "utf8"),
@@ -20,7 +21,7 @@ try {
 const target = process.env.CMS_URL ?? "http://localhost:4321";
 
 export default defineConfig(({ command }) => ({
-  plugins: [vue(), tailwindcss()],
+  plugins: [vue(), tailwindcss(), iconGroups(path.resolve(import.meta.dirname, "src"))],
   test: { css: { include: [/richtext\/style\.css/] } },
   // vue-i18n feature flags: Composition API only, no devtools in production.
   define: {
@@ -42,9 +43,6 @@ export default defineConfig(({ command }) => ({
     },
     outDir: "../core/dist/admin",
     emptyOutDir: false,
-    // Each Lucide icon file builds its component at the top level. `load-icon.ts` takes only the data, so the call
-    // MUST drop out, or every icon chunk imports Vue.
-    rolldownOptions: { treeshake: { manualPureFunctions: ["createLucideIcon"] } },
   },
   css: {
     postcss: {
