@@ -187,5 +187,8 @@ export function checkRichtextField(
     seen.add(`${on}:${name}`);
   }
 
-  richtextSchema(field, registrations);
+  // Each built-in feature is valid without the others. Only an extension can miss a feature or clash with one.
+  const names = field.allowed ?? Object.keys(registrations);
+  if (names.some((name) => Object.hasOwn(registrations, name)))
+    richtextSchema(field, registrations);
 }

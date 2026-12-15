@@ -27,6 +27,8 @@ import type { LifecycleHooks } from "../../lifecycle/types.ts";
 export type Core = {
   /** The host's schema with the plugins' collections and globals. */
   schema: Required<Schema>;
+  /** The JSON of `/schema`, without the permissions of a caller. */
+  schemaJson: Record<string, any>;
   plugins: readonly Plugin[];
   rootHooks: RootHooks;
   /** The `populate` config with defaults. */
