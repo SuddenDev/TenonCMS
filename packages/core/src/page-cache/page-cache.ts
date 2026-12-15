@@ -2,6 +2,7 @@ import { isDevelopment } from "../auth/config/base-url.ts";
 import { isAnonymousRequest } from "../auth/get-caller.ts";
 import { API_BASE } from "../client/constants.ts";
 import { pageCacheOf } from "../cms/create-cms.ts";
+import { htmlCacheControl } from "./html-cache-control.ts";
 import { pageStore, type PageStore } from "./stores.ts";
 
 /** The response header that tells how the page cache answered: `HIT`, `MISS` or `BYPASS`. */
@@ -78,6 +79,8 @@ export async function lookupPage(
 
   const headers = new Headers(stored.headers);
   headers.set(PAGE_CACHE_HEADER, "HIT");
+  if (!headers.has("cache-control"))
+    headers.set("cache-control", htmlCacheControl(request.headers, cms));
   return { response: new Response(stored.body, { headers }) };
 }
 

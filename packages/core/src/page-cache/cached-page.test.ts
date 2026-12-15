@@ -109,6 +109,32 @@ describe("cachedPage", () => {
     expect(state.renders).toBe(2);
   });
 
+  it("keeps a page without `Cache-Control` out of every shared cache, also without `cache`", async () => {
+    const signedIn = request("/about", { cookie: "tenon-session=1" });
+
+    for (const cms of [makeCms(), makeCms(null)]) {
+      const { cacheControl } = site(cms);
+
+      expect(await cacheControl()).toBe("private, no-cache");
+      expect(await cacheControl(), "a second visit").toBe("private, no-cache");
+      expect(await cacheControl(signedIn)).toBe("private, no-store");
+      expect(await cacheControl(request("/about", { cookie: "tenon-preview=drafts" }))).toBe(
+        "private, no-store",
+      );
+    }
+  });
+
+  it("keeps the `Cache-Control` a page sets, and sets none on an answer that is no HTML", async () => {
+    for (const cms of [makeCms(), makeCms(null)]) {
+      const own = site(cms, () => html("<h1>Hi</h1>", { "cache-control": "public, max-age=60" }));
+      const json = site(cms, () => Response.json({ ok: true }));
+
+      expect(await own.cacheControl()).toBe("public, max-age=60");
+      expect(await own.cacheControl(), "a second visit").toBe("public, max-age=60");
+      expect(await json.cacheControl()).toBeNull();
+    }
+  });
+
   it("only renders without `cache`", async () => {
     const { visit, state } = site(makeCms(null));
 

@@ -59,6 +59,8 @@ export function cacheApiStore(open: () => Promise<WebCache>): PageStore {
       const headers = new Headers(response.headers);
       const own = headers.get(OWN_CACHE_CONTROL);
       headers.delete(OWN_CACHE_CONTROL);
+      // Cloudflare marks a match as `HIT`. Sent on, it would read as if Cloudflare cached the visitor's answer.
+      headers.delete("cf-cache-status");
       if (own === null) headers.delete("cache-control");
       else headers.set("cache-control", own);
       return { headers: [...headers], body: await response.text() };

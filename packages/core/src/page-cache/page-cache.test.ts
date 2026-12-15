@@ -103,6 +103,18 @@ describe("lookupPage", () => {
     expect(hit.response!.headers.get("x-tenon-cache")).toBe("HIT");
   });
 
+  it("keeps a hit of a page without `Cache-Control` out of every shared cache", async () => {
+    const cms = makeCms();
+    const api = makeApi();
+    const store = memoryStore();
+
+    const miss = await lookupPage(page(), cms, api, { store });
+    await storePage(miss.key!, html, cms, store);
+    const hit = await lookupPage(page(), cms, api, { store });
+
+    expect(hit.response!.headers.get("cache-control")).toBe("private, no-cache");
+  });
+
   it("misses after the content version, the build or the URL changes", async () => {
     const cms = makeCms();
     const api = makeApi();

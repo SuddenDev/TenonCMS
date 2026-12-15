@@ -70,6 +70,18 @@ describe("cacheApiStore", () => {
     expect(Object.fromEntries(plain.headers)).not.toHaveProperty("cache-control");
     expect(await store.get("https://site.test/none")).toBeUndefined();
   });
+
+  it("leaves out the status header that the Cloudflare cache adds to a match", async () => {
+    const cache = webCache();
+    const store = cacheApiStore(async () => cache);
+    const key = "https://site.test/about?k=1";
+    await store.set(key, page("<p>a</p>"), 600);
+    cache.entries.get(key)!.headers.set("cf-cache-status", "HIT");
+
+    expect(Object.fromEntries((await store.get(key))!.headers)).not.toHaveProperty(
+      "cf-cache-status",
+    );
+  });
 });
 
 describe("vercelStore", () => {

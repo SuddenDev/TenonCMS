@@ -388,7 +388,7 @@ export function defineCms<
   const root = (database: DatabaseOptions, wake?: (at: number) => void) =>
     createInstance(bindDatabase(database, wake), { user: null, perspective: "published" }, true);
   const cms = root(database);
-  roots.set(cms, { database, copy: root, pageCache });
+  roots.set(cms, { database, copy: root, pageCache, sessionCookie });
   return cms as ReturnType<typeof createInstance> & MediaOf<M>;
 }
 
@@ -413,6 +413,7 @@ const roots = new WeakMap<
     database: DatabaseOptions;
     copy: (database: DatabaseOptions, wake?: (at: number) => void) => object;
     pageCache: PageCacheSettings | undefined;
+    sessionCookie: string;
   }
 >();
 
@@ -441,6 +442,14 @@ export function databaseOf(cms: object): DatabaseOptions {
  */
 export function pageCacheOf(cms: object): PageCacheSettings | undefined {
   return requireRoot(cms).pageCache;
+}
+
+/**
+ * The name of the session cookie of `cms`, without the secure prefix, for `isAnonymousRequest()` outside the CMS.
+ * @param cms The instance that `defineCms()` returns, not one from `withSession()`, `withDrafts()` or `withDatabase()`.
+ */
+export function sessionCookieOf(cms: object): string {
+  return requireRoot(cms).sessionCookie;
 }
 
 /**

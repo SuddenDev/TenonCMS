@@ -36,17 +36,20 @@ The build id matters only where the store outlives a deploy. On Cloudflare the b
 
 Both set `x-tenon-cache` on every HTML answer: `HIT`, `MISS` for a page they store, else `BYPASS`. An answer that is no HTML, such as JSON or a file, gets no header.
 
+Both also set `Cache-Control` on every HTML answer that has none, with or without `cache`: `htmlCacheControl()` gives `private, no-cache` for a request that `isAnonymousRequest()` passes and `private, no-store` for every other. A shared cache knows a page by its URL alone, and Cloudflare's Workers Caching keeps a 200 without the header for two hours, so no HTML MAY leave without one. The header is set after the store decision: a stored page never holds it, and a hit gets it in `lookupPage()`.
+
 ## Files
 
-| File                  | Holds                                                                    |
-| --------------------- | ------------------------------------------------------------------------ |
-| `config.ts`           | `CacheOptions`, and `resolvePageCache()`, which checks `maxAge`.         |
-| `page-cache.ts`       | `lookupPage()`, `storePage()`, `isStorablePage()` and the key.           |
-| `cached-page.ts`      | `cachedPage()`: lookup, render and store around one request handler.     |
-| `nitro-page-cache.ts` | `nitroPageCache()`: the Nitro plugin that stores rendered pages.         |
-| `stores.ts`           | `pageStore()`, `cacheApiStore()`, `vercelStore()` and `hostWaitUntil()`. |
-| `memory-store.ts`     | `memoryStore()`.                                                         |
-| `index.ts`            | The exports of `tenoncms/page-cache`.                                    |
+| File                    | Holds                                                                    |
+| ----------------------- | ------------------------------------------------------------------------ |
+| `config.ts`             | `CacheOptions`, and `resolvePageCache()`, which checks `maxAge`.         |
+| `page-cache.ts`         | `lookupPage()`, `storePage()`, `isStorablePage()` and the key.           |
+| `cached-page.ts`        | `cachedPage()`: lookup, render and store around one request handler.     |
+| `nitro-page-cache.ts`   | `nitroPageCache()`: the Nitro plugin that stores rendered pages.         |
+| `html-cache-control.ts` | `htmlCacheControl()`: the `Cache-Control` of HTML that sets none.        |
+| `stores.ts`             | `pageStore()`, `cacheApiStore()`, `vercelStore()` and `hostWaitUntil()`. |
+| `memory-store.ts`       | `memoryStore()`.                                                         |
+| `index.ts`              | The exports of `tenoncms/page-cache`.                                    |
 
 ## Not tested on the real host
 

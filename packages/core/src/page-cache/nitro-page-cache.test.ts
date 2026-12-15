@@ -116,10 +116,41 @@ describe("nitroPageCache", () => {
     expect((await send({ body: hit }, false)).header).toBeUndefined();
   });
 
-  it("listens to nothing without `cache`", () => {
-    let hooked = false;
-    nitroPageCache(makeCms())({ hooks: { hook: () => (hooked = true) } });
+  it("keeps HTML without `Cache-Control` out of every shared cache, also without `cache`", async () => {
+    for (const cms of [makeCms({ maxAge: 600 }), makeCms()]) {
+      const visitor = await send({ key: "https://site.test/a" }, true, cms);
+      const signedIn = await send({ cookie: "tenon-session=1" }, true, cms);
+      const admin = await send({ body: "<div id=app></div>" }, false, cms);
 
-    expect(hooked).toBe(false);
+      expect(visitor.cacheControl).toBe("private, no-cache");
+      expect(signedIn.cacheControl).toBe("private, no-store");
+      expect(admin.cacheControl).toBe("private, no-cache");
+    }
+  });
+
+  it("stores a page although the visitor's answer gets `private`", async () => {
+    const { store, header } = await send({ key: "https://site.test/a" });
+
+    expect(header).toBe("MISS");
+    expect(await store.get("https://site.test/a")).toBeDefined();
+  });
+
+  it("keeps the `Cache-Control` an answer sets, and sets none on an answer that is no HTML", async () => {
+    const own = new Response("<p>Hi</p>", {
+      headers: { "content-type": "text/html", "cache-control": "public, max-age=60" },
+    });
+
+    expect((await send({ cacheControl: "public, max-age=60" })).cacheControl).toBe(
+      "public, max-age=60",
+    );
+    expect((await send({ body: own }, false)).cacheControl).toBeUndefined();
+    expect((await send({ body: { ok: true } }, false)).cacheControl).toBeUndefined();
+  });
+
+  it("stores nothing and sets no `x-tenon-cache` without `cache`", async () => {
+    const { store, header } = await send({ key: "https://site.test/a" }, true, makeCms());
+
+    expect(header).toBeUndefined();
+    expect(await store.get("https://site.test/a")).toBeUndefined();
   });
 });

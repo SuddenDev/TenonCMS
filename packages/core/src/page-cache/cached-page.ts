@@ -8,6 +8,7 @@ import {
   type ContentApi,
   type LookupOptions,
 } from "./page-cache.ts";
+import { htmlCacheControl } from "./html-cache-control.ts";
 import { hostWaitUntil } from "./stores.ts";
 
 export type CachedPageOptions = LookupOptions & {
@@ -24,7 +25,8 @@ export type CachedPageOptions = LookupOptions & {
  * Answers a request from the page cache, or renders the page, answers it and stores it. For a framework whose
  * request handler can be wrapped, such as Astro or TanStack Start. Without `cache` it only renders.
  *
- * The answer of an HTML page carries `x-tenon-cache`: `HIT`, `MISS` for a page it stores, else `BYPASS`.
+ * An HTML answer without a `Cache-Control` gets the one of `htmlCacheControl()`, also without `cache`. With `cache`
+ * it also carries `x-tenon-cache`: `HIT`, `MISS` for a page it stores, else `BYPASS`.
  * @param cms The instance that `defineCms()` returns.
  * @param render Renders the response of `request`. It runs at most once.
  * @example
@@ -37,15 +39,15 @@ export async function cachedPage(
   render: () => Response | Promise<Response>,
   { api = cms as ContentApi, waitUntil = hostWaitUntil, ...lookup }: CachedPageOptions = {},
 ): Promise<Response> {
-  if (!pageCacheOf(cms)) return render();
+  if (!pageCacheOf(cms)) return sent(await render(), request, cms);
 
   const found = await lookupPage(request, cms, api, lookup);
   if (found.response) return found.response;
 
   const response = await render();
-  if (!response.headers.get("content-type")?.startsWith("text/html")) return response;
   const { key } = found;
-  if (!key || !isStorablePage(response.status, response.headers)) return marked(response, "BYPASS");
+  if (!key || !isStorablePage(response.status, response.headers))
+    return sent(response, request, cms, "BYPASS");
 
   // The copy is read after the visitor got the answer, so a streamed page stays streamed.
   const copy = response.clone();
@@ -61,12 +63,27 @@ export async function cachedPage(
     )
     .catch((error: unknown) => consola.withTag("tenon").error(error));
   waitUntil(stored);
-  return marked(response, "MISS");
+  return sent(response, request, cms, "MISS");
 }
 
-function marked(response: Response, state: "MISS" | "BYPASS"): Response {
+/**
+ * The answer as it goes out. HTML gets `x-tenon-cache` for a `state`, and the `Cache-Control` of
+ * `htmlCacheControl()` when it has none. The page is stored without it, because it is the visitor's alone.
+ * @returns `response` itself when nothing is added, such as for an answer that is no HTML.
+ */
+function sent(
+  response: Response,
+  request: Request,
+  cms: object,
+  state?: "MISS" | "BYPASS",
+): Response {
+  if (!response.headers.get("content-type")?.startsWith("text/html")) return response;
+  if (!state && response.headers.has("cache-control")) return response;
+
   const headers = new Headers(response.headers);
-  headers.set(PAGE_CACHE_HEADER, state);
+  if (state) headers.set(PAGE_CACHE_HEADER, state);
+  if (!headers.has("cache-control"))
+    headers.set("cache-control", htmlCacheControl(request.headers, cms));
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
