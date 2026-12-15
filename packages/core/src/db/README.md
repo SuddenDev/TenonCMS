@@ -35,6 +35,7 @@ A joined query reads two tables with the same column names, so conditions and `O
 | `migrations/cms.ts`            | SQLite migrations, `migrationNames` per dialect, the Kysely migrator. Shipped ones MUST NOT change.                        |
 | `migrations/postgres.ts`       | The Postgres migrations. A new migration gets a key here and in `cms.ts`.                                                  |
 | `migrations/migrate.ts`        | Run CMS migrations, then better-auth migrations. On Postgres in one locked transaction.                                    |
+| `migrations/fingerprint.ts`    | What the migrations produce, as text in `cms_meta`. An equal text skips `migrate()` after one read.                        |
 | `migrations/sync-localized.ts` | `syncLocalized()`: moves values between shared data and locale rows when the localized keys change.                        |
 | `queries/document-sql.ts`      | Shared perspective, JSON, row-column and ID expressions, and `holdsAt()` for reference scans.                              |
 | `queries/filter-sql.ts`        | `Filter`, `filterCondition()` and `valueAt()`: the SQL of the keys a find filters and sorts by.                            |
@@ -57,13 +58,31 @@ A joined query reads two tables with the same column names, so conditions and `O
 
 `cms_jobs` is the job queue. `claimJob()` takes a job with one `UPDATE … RETURNING`: SQLite serializes writers, Postgres adds `FOR UPDATE SKIP LOCKED` (`isPostgres(db)`). Times are milliseconds, `payload` and `result` are JSON text. `target`, `doc_id` and `locale` name the document of a scheduled publish. `dedupe_key` is the `key` of `queue()` (`queries/jobs/keyed-job.query.ts`); its index is not unique, because a retry MAY wait under the same key as a newer job. The unique index on `(cron, task, run_at)` lets two instances seed one cron slot once (`insertCronSlots()`). See [jobs](../jobs/README.md).
 
-`cms_meta` holds single values of the CMS itself as `key` and `value`. The row `contentVersion` is the content version: the time and four random characters, so a restored or new database never repeats a value. No row reads as `"0"`. An archive leaves the table out, and an import writes a new version. See [content](../content/README.md).
+`cms_meta` holds single values of the CMS itself as `key` and `value`. The row `contentVersion` is the content version: the time and four random characters, so a restored or new database never repeats a value. No row reads as `"0"`. An archive leaves the table out, and an import writes a new version. See [content](../content/README.md). The row `migrations` is the fingerprint of the last successful `migrate()`; see below.
 
 `cms_documents` holds one JSON row per document; `cms_globals` holds one per global. Both have pending `draft` data and `published_at` (`NULL` before first publication and after an unpublish). Published reads see published rows and `data`. Draft reads see every row and `COALESCE(draft, data)`.
 
 `existingIds()` counts published and unpublished rows. Uniqueness and deletion reference scans use published `data`. `cms_uploads` reserves unfinished upload keys and binds uploads to their users; media and staged imports query it through `queries/uploads/`.
 
 `cms_media_key_idx` is a partial unique index on `json_extract(data, '$.key')` for `collection = 'media'`. Its lookup repeats that expression and filter as literal SQL so SQLite uses the index. Values remain parameters. Field names MUST be checked against the schema before they reach content filter queries.
+
+## Start
+
+The first `db()` call runs `migrate()`, then `syncLocalized()`. On an up-to-date database each is one read, and neither writes.
+
+`migrate()` compares the fingerprint of this version and config (`migrationFingerprint()`) with the row `migrations` in `cms_meta`:
+
+- It holds the CMS migration keys of the dialect, the version of better-auth, and the tables, columns and indexes better-auth expects for the resolved options, plugins and extra fields included.
+- No row, or any difference, runs the full check. That covers a new database, one from a version without fingerprints, and one that a newer version migrated. There is one row, so two versions on one database each run the full check after the other.
+- The row is written after both migration sets, in their transaction where the dialect has one. A failed run stores nothing. Durable Objects and `node:sqlite` have no such transaction, so there it is the last statement.
+- The read runs outside a transaction, because it fails on a new database and a failed statement ends a Postgres transaction.
+- It is not in `cms_schema_state`: 0.32 exports that table and reads its rows as localized keys.
+
+A matching fingerprint means that nobody looks at the tables. So a start does not repair a table, column or index of better-auth that someone removed by hand, and better-auth's warnings about column types appear only when the full check runs. The full check never repairs a `cms_*` table, because Kysely goes by its list of executed migrations. To force the full check on the next start:
+
+```sql
+DELETE FROM cms_meta WHERE key = 'migrations';
+```
 
 ## Locale tables
 
@@ -77,7 +96,7 @@ Migration `005_cms_locales` adds three tables:
 
 A localized collection or global keeps shared fields in `cms_documents` / `cms_globals` and localized fields in the locale row's `data` and `draft`. A locale row is published when its `published_at` is set; the document row's `published_at` tracks the shared fields. Unlocalized entries have no locale rows. A document delete removes its locale rows in the same transaction. A locale removed from the config keeps its rows, and reads ignore them.
 
-`syncLocalized()` runs once per connection, after the migrations (`cms/runtime/create-runtime.ts`). It compares the localized keys per entry with `cms_schema_state` and, in one transaction, moves the changed keys for `data` and `draft`: shared to the default locale's row (a missing row is created with the document's `published_at`), or back to the shared data. Other locales keep their rows. The first run with an empty state only records. The row `kind = 'meta'`, `name = 'defaultLocale'` stores the default locale; a change moves nothing and logs a warning with the number of documents that have no row in the new one. Moves are logged with consola, for example `moved posts.title to locale rows (12 documents)`.
+`syncLocalized()` runs once per connection, after the migrations (`cms/runtime/create-runtime.ts`). It compares the localized keys per entry and the default locale with `cms_schema_state`. Without a change that is one read, so a second start writes nothing and opens no transaction. With one, a transaction reads the state again, writes the rows that differ and moves the changed keys for `data` and `draft`: shared to the default locale's row (a missing row is created with the document's `published_at`), or back to the shared data. Other locales keep their rows. The first run with an empty state only records. The row `kind = 'meta'`, `name = 'defaultLocale'` stores the default locale; a change moves nothing and logs a warning with the number of documents that have no row in the new one. Moves are logged with consola, for example `moved posts.title to locale rows (12 documents)`.
 
 ## Postgres
 
@@ -90,9 +109,9 @@ A localized collection or global keeps shared fields in `cms_documents` / `cms_g
 - Times are milliseconds in `bigint`. Both drivers parse `bigint` as a number; `pg` would return a string.
 - `cms_documents` and `cms_versions` have a `rowid` identity column, so `ORDER BY … rowid` works in both.
 - better-auth's columns are camelCase. Raw SQL MUST quote them (`k."createdAt"`), or Postgres folds them to lowercase. Its booleans are `boolean`: compare with `true` / `false`, and read them as a number or a boolean.
-- `migrate()` runs both migration sets in one transaction that holds `pg_advisory_xact_lock`. A transaction lock, not a session lock: behind PgBouncer in transaction mode (Neon's pooled URL), a session lock can stay on another server connection. `migrate.live.test.ts` checks four instances on one fresh database; it needs `POSTGRES_TEST_URL`.
-- better-auth 1.7 creates an array field (`string[]`, as the OAuth tables have) as `text` on SQLite and then warns on every start that the column is not JSON. `migrate()` drops that one warning and passes every other message to the configured logger.
-- On libSQL, `migrate()` runs in a `write` transaction, which takes the database's write lock at `BEGIN`. `migrate()` first checks, read-only, whether anything is pending, so an instance on a migrated database blocks no writer. A file answers `SQLITE_BUSY` to the other instances. `@libsql/client` 0.18 then keeps the failed `BEGIN` open on that connection, and its next commit fails too, so each retry checks again first. `migrate.test.ts` checks four instances on one fresh file.
+- `migrate()` runs both migration sets in one transaction that holds `pg_advisory_xact_lock`. A transaction lock, not a session lock: behind PgBouncer in transaction mode (Neon's pooled URL), a session lock can stay on another server connection. `syncLocalized()` takes the same lock when it moves values (`lockStart()`), because a second move of the same keys would drop them from the drafts. `migrate.live.test.ts` checks both with four instances on one fresh database; it needs `POSTGRES_TEST_URL`.
+- better-auth 1.7 creates an array field (`string[]`, as the OAuth tables have) as `text` on SQLite and then warns on every full check that the column is not JSON. `migrate()` drops that one warning and passes every other message to the configured logger.
+- On libSQL, `migrate()` runs in a `write` transaction, which takes the database's write lock at `BEGIN`. Without a matching fingerprint, `migrate()` first checks, read-only, whether anything is pending, so an instance on a migrated database writes only the fingerprint. A file answers `SQLITE_BUSY` to the other instances. `@libsql/client` 0.18 then keeps the failed `BEGIN` open on that connection, and its next commit fails too, so each retry checks again first and then writes nothing. `migrate.test.ts` checks four instances on one fresh file, and on a migrated file without a fingerprint.
 - PGlite has one connection. Like `:memory:` libsql, a query outside `trx` during a transaction waits forever.
 
 ## Invite and user queries

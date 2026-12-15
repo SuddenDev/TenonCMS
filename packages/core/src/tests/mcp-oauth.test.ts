@@ -16,7 +16,7 @@ import {
 } from "./agents.ts";
 import { png } from "./fixtures.ts";
 import { CLIENT_NAME, REDIRECT } from "./oauth-client.ts";
-import { admin, origin, post, setup, testDatabase, withAdmin, withMedia } from "./setup.ts";
+import { admin, origin, post, setup, testDatabase, testDb, withAdmin, withMedia } from "./setup.ts";
 
 /** An unsigned JWT with the given claims. */
 const jwt = (claims: object) =>
@@ -89,6 +89,19 @@ describe("the authorization server", () => {
     const { cms } = setup(defineCms(base));
     await cms.users.create({ name: "Admin", email: "a@b.co", password: "password123" });
     expect((await cms.fetch(new Request(`${AUTH}/jwks`))).status).toBe(404);
+  });
+
+  it("has its tables in development on a database that production migrated", async () => {
+    const { database } = testDb();
+    vi.stubEnv("BETTER_AUTH_URL", undefined);
+    vi.stubEnv("__TENON_DEV_ORIGIN", undefined);
+    vi.stubEnv("NODE_ENV", "production");
+    await defineCms({ ...base, database }).users.list();
+
+    vi.stubEnv("NODE_ENV", "development");
+    const { cms } = setup(defineCms({ ...base, database }));
+    const res = await cms.fetch(new Request("http://localhost:4329/_tenon/auth/jwks"));
+    expect(res.status).toBe(200);
   });
 
   it("binds to the first request's origin in development, after a call without a request", async () => {

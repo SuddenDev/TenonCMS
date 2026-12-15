@@ -80,6 +80,14 @@ it("records the first run without moving anything", async () => {
   });
 });
 
+it("records an entry that is new in the config, also one that is not localized", async () => {
+  const db = await tmpDb();
+  await syncLocalized(db, { "collection:posts": ["title"] }, "en");
+  await syncLocalized(db, { "collection:posts": ["title"], "collection:authors": null }, "en");
+  const state = await sql`SELECT kind, name, localized FROM cms_schema_state`.execute(db);
+  expect(state.rows).toContainEqual({ kind: "collection", name: "authors", localized: null });
+});
+
 it("moves a shared field into the default locale row", async () => {
   const db = await tmpDb();
   await doc(db, "a", { title: "Hi", views: 1 }, null, 7);

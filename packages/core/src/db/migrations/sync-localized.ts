@@ -1,8 +1,10 @@
 import { consola } from "consola";
 import { sql } from "kysely";
-import type { Db } from "../types.ts";
+import type { Database, Db } from "../types.ts";
+import { isPostgres } from "../create-db.ts";
 import type { Field, Fields } from "../../schema/index.ts";
 import { withLists } from "../../content/reads/merge-locale.ts";
+import { lockStart } from "./migrate.ts";
 
 type Obj = Record<string, unknown>;
 type Version = { data: Obj; draft: Obj | null };
@@ -121,9 +123,32 @@ function split(id: string): [Kind, string] {
   return [id.slice(0, i) as Kind, id.slice(i + 1)];
 }
 
+type StateRow = Database["cms_schema_state"];
+
+const storedState = (db: Db): Promise<StateRow[]> =>
+  db.selectFrom("cms_schema_state").selectAll().execute();
+
+/** The rows of the new state that are missing in `stored` or differ. `null` is a stored value, not a missing row. */
+function changedState(
+  stored: StateRow[],
+  current: Record<string, string[] | null>,
+  defaultLocale: string,
+): StateRow[] {
+  const before = new Map(stored.map((r) => [`${r.kind}:${r.name}`, r.localized]));
+  const next = [
+    ...Object.entries(current).map(([id, keys]) => {
+      const [kind, name] = split(id);
+      return { kind, name, localized: keys && JSON.stringify(keys) };
+    }),
+    { ...META, localized: JSON.stringify(defaultLocale) },
+  ];
+  return next.filter((r) => before.get(`${r.kind}:${r.name}`) !== r.localized);
+}
+
 /**
  * Moves values between shared data and the default locale's row when the localized
  * keys of a collection or global change, then stores the new state.
+ * Without a change it is one read, with no transaction.
  * The first run, with an empty state, records only. Other locales keep their rows.
  * A changed `defaultLocale` moves nothing and warns about documents without a row in it.
  * @param current `collection:<name>` / `global:<name>` to the top-level localized keys, or `null` when not localized.
@@ -136,9 +161,14 @@ export async function syncLocalized(
   defaultLocale: string,
   fields: Record<string, Fields> = {},
 ) {
-  const { messages, previousDefault } = await db
-    .transaction()
-    .execute((trx) => syncLocalizedIn(trx, current, defaultLocale, fields));
+  if (!changedState(await storedState(db), current, defaultLocale).length) return;
+
+  // Another instance MAY sync at the same time. So the transaction reads the state again, on Postgres behind a lock:
+  // a second move of the same keys would drop them from the drafts.
+  const { messages, previousDefault } = await db.transaction().execute(async (trx) => {
+    if (isPostgres(db)) await lockStart(trx);
+    return syncLocalizedIn(trx, current, defaultLocale, fields);
+  });
 
   const log = consola.withTag("tenon");
   for (const m of messages) log.info(m);
@@ -162,7 +192,7 @@ export async function syncLocalizedIn(
   defaultLocale: string,
   fields: Record<string, Fields> = {},
 ) {
-  const stored = await trx.selectFrom("cms_schema_state").selectAll().execute();
+  const stored = await storedState(trx);
   const prev = new Map<string, string[] | null>();
   let previousDefault: string | undefined;
   for (const r of stored) {
@@ -189,14 +219,8 @@ export async function syncLocalizedIn(
             );
       }
     }
-  const rows = [
-    ...Object.entries(current).map(([id, keys]) => {
-      const [kind, name] = split(id);
-      return { kind, name, localized: keys && JSON.stringify(keys) };
-    }),
-    { ...META, localized: JSON.stringify(defaultLocale) },
-  ];
-  for (const row of rows)
+
+  for (const row of changedState(stored, current, defaultLocale))
     await trx
       .insertInto("cms_schema_state")
       .values(row)
