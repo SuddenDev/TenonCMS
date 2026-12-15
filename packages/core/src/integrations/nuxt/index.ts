@@ -22,6 +22,7 @@ import type { AdapterOptions } from "../admin/types.ts";
 import { configResolver, readAdminPath } from "../admin/read-admin-path.ts";
 import { setupAdmin } from "./lib/setup-admin.ts";
 import { libsqlBinaries } from "./lib/libsql.ts";
+import { onDemandChunks } from "./lib/on-demand-chunks.ts";
 import { SERVER_CMS, setupCloudflare } from "./lib/cloudflare.ts";
 import { setupPageCache } from "./lib/page-cache.ts";
 import { siteRoutes } from "../admin/seo-routes.ts";
@@ -44,7 +45,8 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
   meta: { name: "tenoncms", configKey: "tenonCms" },
   defaults: { entry: "./tenon.config.ts" },
   async setup(options, nuxt) {
-    const runtime = createResolver(import.meta.url).resolve("./runtime");
+    const resolver = createResolver(import.meta.url);
+    const runtime = resolver.resolve("./runtime");
     if (nuxt.options.dev)
       nuxt.hook("listen", (_server, listener: { url: string }) => {
         process.env.__TENON_DEV_ORIGIN = new URL(listener.url).origin;
@@ -110,6 +112,9 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
     // The preview runtime reads the admin path for the bars' links; `false` renders no admin bar.
     nuxt.options.runtimeConfig.public.tenon = { admin: path };
     addPlugin(`${runtime}/plugin`);
+    const { plugin, unlink } = onDemandChunks(resolver.resolve("../.."));
+    addVitePlugin(plugin as Parameters<typeof addVitePlugin>[0], { server: false });
+    nuxt.hook("build:manifest", unlink);
     addServerHandler({ middleware: true, handler: `${runtime}/server/site` });
 
     // Types `createClient()` from `tenoncms/client` without a type argument.
