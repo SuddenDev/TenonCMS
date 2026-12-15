@@ -72,7 +72,8 @@ export async function lookupPage(
   if (version === undefined) return {};
 
   const url = new URL(request.url);
-  url.searchParams.set(KEY_PARAM, `${build}.${version}`);
+  // `append()` keeps a `tenon-page` that the visitor sends, so `/a?tenon-page=x` never shares the key of `/a`.
+  url.searchParams.append(KEY_PARAM, `${build}.${version}`);
   const key = url.href;
   const stored = await store.get(key).catch(() => undefined);
   if (!stored) return { key };

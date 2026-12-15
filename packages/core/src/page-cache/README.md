@@ -4,7 +4,7 @@ The opt-in cache of rendered HTML (`cache` in `defineCms()`), for every framewor
 
 ## How it works
 
-A page is stored under its URL, the build id and the content version (`GET /_tenon/content-version`, see `src/content/`). So a publish or a deploy makes the old pages unreachable, and nothing is ever purged. The stores drop a page after `maxAge` seconds.
+A page is stored under its URL, the build id and the content version (`GET /_tenon/content-version`, see `src/content/`). So a publish or a deploy makes the old pages unreachable, and nothing is ever purged. The build and the version are appended to the query as `tenon-page`. A `tenon-page` that the visitor sends MUST stay in the key, because the page renders with it. The stores drop a page after `maxAge` seconds.
 
 `lookupPage(request, cms, api)` decides everything before the render:
 

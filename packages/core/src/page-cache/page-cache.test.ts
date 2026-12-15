@@ -133,6 +133,21 @@ describe("lookupPage", () => {
     }
   });
 
+  it("keeps a URL apart from the same URL with the parameter of the key", async () => {
+    const cms = makeCms();
+    const api = makeApi();
+    const store = memoryStore();
+    const lookup = (path: string) => lookupPage(page(path), cms, api, { store, build: "b1" });
+
+    for (const path of ["/about?tenon-page=x", "/about?tenon-page=b1.v1"]) {
+      const { key } = await lookup(path);
+      await storePage(key!, html, cms, store);
+      expect((await lookup(path)).response, path).toBeDefined();
+    }
+
+    expect((await lookup("/about")).response).toBeUndefined();
+  });
+
   it("puts the deployment id of Vercel into the key when no build id is given", async () => {
     const store = memoryStore();
     const plain = await lookupPage(page(), makeCms(), makeApi(), { store });
