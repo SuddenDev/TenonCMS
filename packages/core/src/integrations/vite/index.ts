@@ -4,6 +4,7 @@ import { loadEnv, type Plugin, type ViteDevServer } from "vite";
 import { adminChunk, adminInput } from "../admin/build.ts";
 import { clientModules } from "../admin/client-refs/client-modules.ts";
 import { clientReferences } from "../admin/client-refs/client-references.ts";
+import { buildIdDefine } from "../build-id.ts";
 import { bytesImports } from "../bytes-imports.ts";
 import { faviconDefine } from "../admin/favicon.ts";
 import { adminHtml } from "../admin/html.ts";
@@ -106,6 +107,8 @@ export function tenonAdmin({
 }: TenonAdminOptions = {}): Plugin[] {
   let path = "";
   let server: ViteDevServer | undefined;
+  // One id for every environment of the build.
+  const buildId = buildIdDefine();
   let html = "";
   let cloudflare = false;
   const plugins: (Plugin | NitroPlugin)[] = [
@@ -141,6 +144,7 @@ export function tenonAdmin({
             define: {
               ...admin.define,
               ...faviconDefine(resolve(root, config.publicDir || "public")),
+              ...buildId,
             },
             // Bundling core breaks libsql's native binding. Dev does not bundle, so Vite reloads core when `dist/`
             // changes. Workers have no native bindings and MUST bundle core.

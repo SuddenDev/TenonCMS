@@ -1,0 +1,162 @@
+import { isDevelopment } from "../auth/config/base-url.ts";
+import { isAnonymousRequest } from "../auth/get-caller.ts";
+import { API_BASE } from "../client/constants.ts";
+import { pageCacheOf } from "../cms/create-cms.ts";
+import { pageStore, type PageStore } from "./stores.ts";
+
+/** The response header that tells how the page cache answered: `HIT`, `MISS` or `BYPASS`. */
+export const PAGE_CACHE_HEADER = "x-tenon-cache";
+
+// The query parameter of a key that holds the build and the content version.
+const KEY_PARAM = "tenon-page";
+// How long a process trusts the content version it read. A publish shows after at most this long.
+const VERSION_FRESH_MS = 5000;
+// Headers that describe the bytes of one response. A stored page is sent again as a new body.
+const BODY_HEADERS = ["content-length", "content-encoding", "transfer-encoding"];
+
+// The Astro integration and `tenonAdmin()` define it where the bundler compiles core, which is the case on
+// Cloudflare. See `integrations/build-id.ts`.
+declare const __TENON_BUILD_ID__: string | undefined;
+
+/** What answers `/_tenon`: the instance itself, or on Cloudflare the stub of the CMS object. */
+export type ContentApi = { fetch(request: Request): Promise<Response> };
+
+/** A rendered page, as the framework hands it over. Header names MAY have any case. */
+export type RenderedPage = {
+  status: number;
+  headers: Record<string, string | readonly string[] | number | undefined>;
+  body: string;
+};
+
+/**
+ * What {@link lookupPage} found. `response` is the stored page. Only `key`: nothing is stored, so render the page
+ * and pass it to {@link storePage} under this key. Neither: the request skips the cache.
+ */
+export type PageLookup = { response?: Response; key?: string };
+
+export type LookupOptions = {
+  /**
+   * The id of the build. Pages of another build point at files that are gone, so they are never served. Default:
+   * the id the adapter gave the build, or the deployment id on Vercel.
+   */
+  build?: string;
+  /** Default: the store of the host, from `pageStore()`. */
+  store?: PageStore;
+  /** The time in milliseconds. A test passes its own. */
+  now?: number;
+};
+
+const versions = new WeakMap<object, { version: string; until: number }>();
+
+/**
+ * Looks up the rendered page of a request in the page cache. The key holds the URL, the build and the content
+ * version, so a publish or a deploy makes the old pages unreachable without a purge.
+ *
+ * A request skips the cache unless it is an anonymous `GET` of a page: one with a session, the session hint, the
+ * preview cookie, an API key or an `Authorization` header always renders, and so do `/_tenon`, the admin and a path
+ * with a file extension. Everything skips the cache without `cache`, in development, and when `api` does not
+ * answer the content version. A store that fails counts as a miss: the cache MUST NOT take the site down.
+ * @param cms The instance that `defineCms()` returns. It holds the settings of the page cache.
+ * @param api What answers `/_tenon/content-version`: `cms`, or on Cloudflare the stub of the CMS object.
+ */
+export async function lookupPage(
+  request: Request,
+  cms: object,
+  api: ContentApi,
+  { build = buildId(), store = pageStore(), now = Date.now() }: LookupOptions = {},
+): Promise<PageLookup> {
+  // A dev server renders code that changes, so a stored page would hide the change.
+  if (isDevelopment(env()) || !isAnonymousPageRead(request, cms)) return {};
+  const version = await contentVersion(cms, api, new URL(request.url).origin, now);
+  if (version === undefined) return {};
+
+  const url = new URL(request.url);
+  url.searchParams.set(KEY_PARAM, `${build}.${version}`);
+  const key = url.href;
+  const stored = await store.get(key).catch(() => undefined);
+  if (!stored) return { key };
+
+  const headers = new Headers(stored.headers);
+  headers.set(PAGE_CACHE_HEADER, "HIT");
+  return { response: new Response(stored.body, { headers }) };
+}
+
+/**
+ * Whether a rendered page MAY be stored: a 200 with HTML that sets no cookie and does not forbid caching with
+ * `private`, `no-store` or `no-cache`. Anything else is personal, temporary or no page.
+ */
+export function isStorablePage(status: number, headers: Headers): boolean {
+  if (status !== 200 || headers.has("set-cookie")) return false;
+  if (!headers.get("content-type")?.startsWith("text/html")) return false;
+  return !/\b(private|no-store|no-cache)\b/i.test(headers.get("cache-control") ?? "");
+}
+
+/**
+ * Stores a rendered page under the key of {@link lookupPage}, for `cache.maxAge` seconds.
+ * @returns The write, to hand to `waitUntil()`, or `undefined` when the page is not stored, see
+ * {@link isStorablePage}.
+ */
+export function storePage(
+  key: string,
+  page: RenderedPage,
+  cms: object,
+  store: PageStore = pageStore(),
+): Promise<void> | undefined {
+  const settings = pageCacheOf(cms);
+  if (!settings) return undefined;
+
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(page.headers))
+    if (value !== undefined) headers.set(name, ([] as unknown[]).concat(value).join(", "));
+  if (!isStorablePage(page.status, headers)) return undefined;
+
+  for (const name of [PAGE_CACHE_HEADER, ...BODY_HEADERS]) headers.delete(name);
+  return store.set(key, { headers: [...headers], body: page.body }, settings.maxAge);
+}
+
+function isAnonymousPageRead(request: Request, cms: object): boolean {
+  const settings = pageCacheOf(cms);
+  if (!settings || request.method !== "GET") return false;
+
+  const { pathname } = new URL(request.url);
+  if (isUnder(pathname, API_BASE) || (settings.admin && isUnder(pathname, settings.admin)))
+    return false;
+  // A file of the site, such as `/app.js` or `/feed.xml`, is no rendered page.
+  if (/\.[a-z0-9]+$/i.test(pathname) && !pathname.endsWith(".html")) return false;
+  return isAnonymousRequest(request.headers, settings.sessionCookie);
+}
+
+const isUnder = (pathname: string, base: string) =>
+  pathname === base || pathname.startsWith(`${base}/`);
+
+/**
+ * The content version, read from `api` at most once in {@link VERSION_FRESH_MS} per process.
+ * @returns `undefined` when `api` does not answer it.
+ */
+async function contentVersion(cms: object, api: ContentApi, origin: string, now: number) {
+  const known = versions.get(cms);
+  if (known && now < known.until) return known.version;
+
+  try {
+    const response = await api.fetch(new Request(`${origin}${API_BASE}/content-version`));
+    if (!response.ok) return undefined;
+    const { version }: { version?: unknown } = await response.json();
+    if (typeof version !== "string") return undefined;
+    versions.set(cms, { version, until: now + VERSION_FRESH_MS });
+    return version;
+  } catch {
+    return undefined;
+  }
+}
+
+const env = () =>
+  (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
+
+/**
+ * The id of the build: the one the adapter defined, else the deployment id of Vercel. Elsewhere the store starts
+ * empty with each deploy, so no id is needed.
+ */
+function buildId(): string {
+  if (typeof __TENON_BUILD_ID__ === "string") return __TENON_BUILD_ID__;
+  return env().VERCEL_DEPLOYMENT_ID ?? "";
+}

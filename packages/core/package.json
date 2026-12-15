@@ -51,6 +51,10 @@
       "types": "./dist/integrations/cloudflare/index.d.mts",
       "default": "./dist/integrations/cloudflare/index.mjs"
     },
+    "./page-cache": {
+      "types": "./dist/page-cache/index.d.mts",
+      "default": "./dist/page-cache/index.mjs"
+    },
     "./libsql": {
       "types": "./dist/integrations/libsql/index.d.mts",
       "default": "./dist/integrations/libsql/index.mjs"

@@ -4,6 +4,8 @@ import { mergeAdmin } from "../admin/merge/merge-options.ts";
 import { consola } from "consola";
 import { createApp } from "../http/index.ts";
 import { caller } from "../auth/get-caller.ts";
+import { sessionCookieName } from "../auth/session-cookie.ts";
+import { resolvePageCache, type PageCacheSettings } from "../page-cache/config.ts";
 import { createMediaCore } from "../media/runtime/create-media-core.ts";
 import type { MediaOptions } from "../media/config/options.ts";
 import { type Plugin } from "../plugins/index.ts";
@@ -103,6 +105,7 @@ export function defineCms<
   mcp: mcpOption,
   jobs: jobsOption,
   webhooks: webhooksOption,
+  cache: cacheOption,
   seed,
   onInit,
   afterImport,
@@ -176,6 +179,8 @@ export function defineCms<
   checkRichtextConfig(schema, richtext);
   const adminRuntime =
     admin === false ? undefined : mergeAdmin(plugins, admin, siteConfig.name, richtext);
+  const sessionCookie = sessionCookieName(host.advanced);
+  const pageCache = resolvePageCache(cacheOption, adminRuntime?.path ?? false, sessionCookie);
   const knownRoles = new Set(roles.map((r) => r.name));
   for (const [key, { access }] of adminRuntime?.actions ?? [])
     checkRoles(knownRoles, `admin action "${key}"`, { run: access });
@@ -382,7 +387,7 @@ export function defineCms<
   const root = (database: DatabaseOptions, wake?: (at: number) => void) =>
     createInstance(bindDatabase(database, wake), { user: null, perspective: "published" }, true);
   const cms = root(database);
-  roots.set(cms, { database, copy: root });
+  roots.set(cms, { database, copy: root, pageCache });
   return cms as ReturnType<typeof createInstance> & MediaOf<M>;
 }
 
@@ -399,12 +404,14 @@ export type Cms<T extends Schema> = ReturnType<
   >
 >;
 
-// The instance of each `defineCms()` call, mapped to its `database` option and to how it builds a copy on another one.
+// The instance of each `defineCms()` call, mapped to its `database` option, to how it builds a copy on another one and
+// to the settings of its page cache.
 const roots = new WeakMap<
   object,
   {
     database: DatabaseOptions;
     copy: (database: DatabaseOptions, wake?: (at: number) => void) => object;
+    pageCache: PageCacheSettings | undefined;
   }
 >();
 
@@ -424,6 +431,15 @@ function requireRoot(cms: object) {
  */
 export function databaseOf(cms: object): DatabaseOptions {
   return requireRoot(cms).database;
+}
+
+/**
+ * The settings of the page cache of `cms`, for the code that caches rendered pages outside the CMS.
+ * @param cms The instance that `defineCms()` returns, not one from `withSession()`, `withDrafts()` or `withDatabase()`.
+ * @returns `undefined` without `cache`: the page cache is off.
+ */
+export function pageCacheOf(cms: object): PageCacheSettings | undefined {
+  return requireRoot(cms).pageCache;
 }
 
 /**

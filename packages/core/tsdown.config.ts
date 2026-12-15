@@ -12,6 +12,7 @@ export default defineConfig({
     "src/client/index.ts",
     "src/integrations/astro/index.ts",
     "src/integrations/cloudflare/index.ts",
+    "src/page-cache/index.ts",
     // Own entries, so libsql, `node:sqlite`, `pg` and PGlite load only for the database that uses them.
     "src/integrations/libsql/index.ts",
     "src/integrations/sqlite/index.ts",
@@ -66,6 +67,7 @@ export default defineConfig({
     { from: "src/integrations/astro/components", to: "dist/integrations/astro" },
     { from: "src/integrations/astro/route.ts", to: "dist/integrations/astro" },
     { from: "src/integrations/astro/middleware.ts", to: "dist/integrations/astro" },
+    { from: "src/integrations/astro/page-cache.ts", to: "dist/integrations/astro" },
     { from: "src/integrations/astro/jobs-interval.ts", to: "dist/integrations/astro" },
     { from: "src/integrations/astro/admin.astro", to: "dist/integrations/astro" },
     { from: "src/integrations/astro/cloudflare", to: "dist/integrations/astro" },

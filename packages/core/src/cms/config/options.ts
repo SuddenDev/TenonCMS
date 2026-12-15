@@ -6,6 +6,7 @@ import type { mediaCollection } from "../../media/config/collection.ts";
 import type { MediaOptions } from "../../media/config/options.ts";
 import type { JobsOptions } from "../../jobs/config/define-task.ts";
 import type { WebhooksOptions } from "../../webhooks/types.ts";
+import type { CacheOptions } from "../../page-cache/config.ts";
 import type { LifecycleHooks } from "../../lifecycle/types.ts";
 import type { Plugin } from "../../plugins/index.ts";
 import type { settings } from "../../presets/settings.ts";
@@ -266,4 +267,6 @@ export type CmsOptions<
   jobs?: JobsOptions;
   /** Outgoing webhooks by name: a POST to each after a matching change of published content, sent by the jobs clock. */
   webhooks?: WebhooksOptions;
+  /** Keeps rendered HTML in the cache of the host until published content changes. Off by default. */
+  cache?: CacheOptions;
 } & LifecycleHooks;

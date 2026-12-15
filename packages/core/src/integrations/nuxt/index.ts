@@ -23,6 +23,7 @@ import { configResolver, readAdminPath } from "../admin/read-admin-path.ts";
 import { setupAdmin } from "./lib/setup-admin.ts";
 import { libsqlBinaries } from "./lib/libsql.ts";
 import { SERVER_CMS, setupCloudflare } from "./lib/cloudflare.ts";
+import { setupPageCache } from "./lib/page-cache.ts";
 import { siteRoutes } from "../admin/seo-routes.ts";
 import { JOBS_TASK, withJobsTask } from "../nitro-jobs.ts";
 
@@ -148,6 +149,7 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
     // The preset is known only now: Nitro reads it from the config, the environment or the CI provider.
     nuxt.hook("nitro:init", (nitro) => {
       const { preset } = nitro.options;
+      setupPageCache(nitro, `${runtime}/server`, nuxt.options.buildId);
       if (preset.startsWith("cloudflare")) setupCloudflare(nitro, `${runtime}/server`);
       // Nitro 2 makes no Vercel Cron Job of a scheduled task, so the jobs would never run there.
       else if (options.jobs !== false && preset.startsWith("vercel"))

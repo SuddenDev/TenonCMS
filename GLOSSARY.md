@@ -20,6 +20,10 @@ An instance manages documents, globals and media. The same content can have publ
 
 **Custom order**: The order editors give the documents of an `orderable` collection by hand. A reorder puts one document directly before or after another. Documents that no reorder has placed come first, newest first. It is not content: it has no draft, no version and no locale.
 
+**Content version**: A string that changes with every change of published content: a publish, an unpublish, a delete, a reorder or a media change. A draft save keeps it. A cache of rendered pages puts it into its key.
+
+**Page cache**: The opt-in cache of rendered HTML (the `cache` option), kept in the cache of the host. A page here is the HTML of one URL, whatever collection it shows. It belongs to one URL, one build and one content version, and a signed-in request never gets one. The docs call it the cache.
+
 **Media**: Managed files and the content records describing them. A media move changes a file's location and its describing record together.
 
 **Agent token**: A secret a user creates in the admin, so an AI agent acts as that user on the MCP endpoint and nowhere else.
