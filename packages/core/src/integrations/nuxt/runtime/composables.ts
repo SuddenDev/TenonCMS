@@ -85,10 +85,20 @@ const useSiteUrl = () =>
 /** The localization config in the payload. The plugin loads it before the first page renders. */
 const useLocalization = () => useState<Config>("tenon:localization");
 
-/** Loads the localization config once per request, or once in the browser without SSR. */
+/**
+ * Puts the localization config into the payload. During SSR it comes from the request's `event.context`, which the
+ * server middleware `server/site.ts` sets. Without SSR, the browser fetches it once.
+ */
 export async function loadLocalization() {
   const config = useLocalization();
-  if (config.value === undefined) config.value = (await useClient().localization()) as Config;
+  if (config.value !== undefined) return;
+
+  const fromServer = useRequestEvent()?.context.tenonLocalization as Config | undefined;
+  // A copy, because every request shares the config object and the page's state is writable.
+  config.value =
+    fromServer === undefined
+      ? ((await useClient().localization()) as Config)
+      : structuredClone(fromServer);
 }
 
 // Merges the admin's unsaved changes into `data` while the page runs in the live preview, and lists the documents
