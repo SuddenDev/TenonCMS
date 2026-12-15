@@ -17,8 +17,8 @@ export const SERVER_CMS = "#tenon/server-cms";
 const ENTRY = "#tenon/cloudflare-entry";
 
 /**
- * Runs the CMS in a Durable Object on Nitro's Cloudflare presets. `/_tenon` goes to the object, and the Worker entry
- * exports its class as `CmsObject`. Its alarm runs the jobs, so the Nitro task is dropped.
+ * Runs the CMS in a Durable Object on Nitro's Cloudflare presets. `/_tenon` and the page cache go to the object, and
+ * the Worker entry exports its class as `CmsObject`. Its alarm runs the jobs, so the Nitro task is dropped.
  * `nuxt dev` cannot run a Durable Object, so there the dev server runs the CMS itself on a SQLite file.
  * @param server Absolute path of the module's `runtime/server/` folder.
  * @throws On Cloudflare Pages, which cannot export a Durable Object class.
@@ -34,8 +34,10 @@ export function setupCloudflare(nitro: Nitro, server: string) {
       "tenoncms: Cloudflare Pages cannot run the CMS object. Use the `cloudflare_module` preset.",
     );
 
-  for (const handler of options.handlers)
+  for (const handler of options.handlers) {
     if (handler.handler === `${server}/handler`) handler.handler = `${server}/object-handler`;
+    if (handler.handler === `${server}/page-cache`) handler.handler = `${server}/object-page-cache`;
+  }
   delete options.tasks[JOBS_TASK];
   options.scheduledTasks = withoutJobsTask(options.scheduledTasks);
 

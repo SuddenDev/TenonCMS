@@ -162,4 +162,13 @@ export const postgresMigrations: Record<string, Migration> = {
       );
     },
   },
+  // The Postgres twin of `014_cms_meta`.
+  "006_cms_meta": {
+    async up(db: Kysely<any>) {
+      await sql`CREATE TABLE cms_meta (
+        key text PRIMARY KEY,
+        value text NOT NULL
+      )`.execute(db);
+    },
+  },
 };

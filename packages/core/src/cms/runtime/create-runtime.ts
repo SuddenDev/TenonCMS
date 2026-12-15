@@ -5,6 +5,7 @@ import { agentTokenUser } from "../../auth/agent-token-caller.ts";
 import { oauthUser } from "../../auth/oauth-caller.ts";
 import { apiKeyCaller } from "../../auth/api-key-caller.ts";
 import { createAuth } from "../../auth/create-auth.ts";
+import { sessionCookieName } from "../../auth/session-cookie.ts";
 import { developmentRequestOrigin } from "../../auth/config/base-url.ts";
 import { oauthOrigin } from "../../auth/config/oauth.ts";
 import { oauthBinding } from "../../auth/oauth-binding.ts";
@@ -29,6 +30,7 @@ type Session = {
  * default locale, with the fields of each entry. After the migrations, the stored state is synced to them.
  * @param coreAuth Email delivery, the default app name and the roles.
  * @returns `db()` connects and migrates on its first call. `auth()` creates better-auth on its first call.
+ * `sessionCookie` is the name of the session cookie, known without better-auth.
  * `getSession()` reads the session of a request's headers. `getApiKey()` verifies an API key. `getAgentUser()`
  * verifies an agent token and loads its user. `getOAuthUser()` does the same for an OAuth access token.
  * `oauth()` gives the issuer and the resource of core's OAuth server, or `undefined` without one.
@@ -114,6 +116,7 @@ export function createRuntime<A extends AuthOptions>(
     db,
     auth,
     oauth,
+    sessionCookie: sessionCookieName(host.advanced),
     getSession,
     getApiKey,
     getAgentUser,

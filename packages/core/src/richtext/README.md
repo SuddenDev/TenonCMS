@@ -103,6 +103,8 @@ Use populated content for current media and internal-link URLs. The components d
 
 `renderRichtext(content, extensions?)` from `tenoncms/richtext` returns the same HTML for other templates. It uses Tiptap's static renderer, escapes text and attributes, validates URLs and rejects unsupported content rather than dropping it. Custom extensions MUST be trusted, work without a DOM and supply `renderHTML`; editor node views are not used. Pass their schema extensions as `{ featureName: [Extension] }`. The renderer does not change the input JSON.
 
+Building the Tiptap schema costs more than rendering a document, so `renderRichtext()` keeps one setup (the extension list and its schema) per list of feature names. A call reuses it while it passes the same extension instances, in a new `extensions` object or not. Create custom extensions once, at module level: an extension created inside a render, such as `Notice.configure()`, builds the schema again on every call. The content check still runs on every call, because the function also takes JSON that no write validated.
+
 `richtextExtensions()` remains available for hosts that use Tiptap's rendering tools directly.
 
 ## Files

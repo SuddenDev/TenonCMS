@@ -21,6 +21,7 @@ A feature-first modular monolith. Each module owns a capability; collections and
 | `lifecycle/`        | `seed`, `onInit`, `afterImport` and `afterError`.                 | [README](lifecycle/README.md)               |
 | `schedule/`         | Scheduled publish and unpublish, the `tenon:` tasks.              | [README](schedule/README.md)                |
 | `webhooks/`         | Outgoing webhooks: matching, the `tenon:webhook` task, signing.   | [README](webhooks/README.md)                |
+| `page-cache/`       | The opt-in cache of rendered pages, for every framework and host. | [README](page-cache/README.md)              |
 | `http/`             | Hono application assembly, parsing and errors.                    | [app.ts](http/app.ts)                       |
 | `mcp/`              | `/mcp`: tools for AI agents on the caller's local API.            | [README](mcp/README.md)                     |
 | `access/`           | Access rules: decisions, field stripping, `/schema` permissions.  | [README](access/README.md)                  |

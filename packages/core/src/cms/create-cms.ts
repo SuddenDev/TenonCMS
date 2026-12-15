@@ -4,11 +4,14 @@ import { mergeAdmin } from "../admin/merge/merge-options.ts";
 import { consola } from "consola";
 import { createApp } from "../http/index.ts";
 import { caller } from "../auth/get-caller.ts";
+import { sessionCookieName } from "../auth/session-cookie.ts";
+import { resolvePageCache, type PageCacheSettings } from "../page-cache/config.ts";
 import { createMediaCore } from "../media/runtime/create-media-core.ts";
 import type { MediaOptions } from "../media/config/options.ts";
 import { type Plugin } from "../plugins/index.ts";
 import type { Block, Collection, Global, Schema } from "../schema/index.ts";
 import type { Api } from "./api/types.ts";
+import type { CmsInstance } from "./instance.ts";
 import { createLocalApi } from "./api/create-local-api.ts";
 import type { AuthOptions } from "../auth/config/options.ts";
 import type {
@@ -47,7 +50,6 @@ import { checkMcpOptions } from "../mcp/tool-access.ts";
 import { resolveJobs } from "../jobs/config/resolve-jobs.ts";
 import { scheduleTasks } from "../schedule/tasks.ts";
 import { runJobs } from "../jobs/operations/run-jobs.operation.ts";
-import type { RunResult } from "../jobs/types.ts";
 import { sitemapEntries } from "../seo/sitemap-entries.ts";
 import { resolveWebhooks } from "../webhooks/config/resolve-webhooks.ts";
 import { webhookTasks } from "../webhooks/tasks.ts";
@@ -103,6 +105,7 @@ export function defineCms<
   mcp: mcpOption,
   jobs: jobsOption,
   webhooks: webhooksOption,
+  cache: cacheOption,
   seed,
   onInit,
   afterImport,
@@ -176,6 +179,8 @@ export function defineCms<
   checkRichtextConfig(schema, richtext);
   const adminRuntime =
     admin === false ? undefined : mergeAdmin(plugins, admin, siteConfig.name, richtext);
+  const sessionCookie = sessionCookieName(host.advanced);
+  const pageCache = resolvePageCache(cacheOption, adminRuntime?.path ?? false, sessionCookie);
   const knownRoles = new Set(roles.map((r) => r.name));
   for (const [key, { access }] of adminRuntime?.actions ?? [])
     checkRoles(knownRoles, `admin action "${key}"`, { run: access });
@@ -232,6 +237,7 @@ export function defineCms<
       db: connect,
       auth,
       oauth,
+      sessionCookie,
       getSession,
       getApiKey,
       getAgentUser,
@@ -275,6 +281,7 @@ export function defineCms<
       auth,
       oauth,
       secret,
+      sessionCookie,
       getSession,
       getApiKey,
       getAgentUser,
@@ -292,6 +299,7 @@ export function defineCms<
       webhooks,
       localApi: (scope) => createLocalApi(core, scope),
       site: siteConfig,
+      cacheMaxAge: pageCache?.maxAge,
       cors,
       media,
       richtext,
@@ -319,7 +327,7 @@ export function defineCms<
     bound: ReturnType<typeof bindDatabase>,
     visitor: Caller,
     overrideAccess: boolean,
-  ) {
+  ): CmsInstance<T, D, L, A> {
     const { core, auth, app } = bound;
     const api = createLocalApi(core, outerScope({ ...visitor, overrideAccess })) as unknown as Api<
       T,
@@ -330,46 +338,27 @@ export function defineCms<
       schema: schema as unknown as T,
       auth,
       populate: populateOption as { depth: D; maxDepth: number },
-      /** The `localization` option with defaults, or `undefined`. `locales` keeps its literal types. */
       localization,
-      /** The `site` option: `url` as an origin, `undefined` without it; `name` defaults to `tenoncms`. */
-      site: siteConfig as { readonly url?: string; readonly name: string },
-      /** The `admin.path` without a trailing slash, `/admin` by default, or `undefined` with `admin: false`. */
+      site: siteConfig,
       adminPath: adminRuntime?.path,
       // The local API is untyped. `Api` adds the schema's types.
       ...api,
 
-      /**
-       * The job queue, and `run()`: one tick of the clock. Call `run()` from the host's trigger, never from a hook.
-       * Hooks get `queue()` only, because running jobs inside a hook's open transaction blocks a single-connection
-       * database.
-       */
-      jobs: { ...api.jobs, run: (): Promise<RunResult> => runJobs(core) },
-
-      /** Invites, creates and recovers users. Server code only: a `withSession()` copy refuses it. */
+      jobs: { ...api.jobs, run: () => runJobs(core) },
       users: usersApi(core, overrideAccess),
 
-      /** Returns a copy whose reads include drafts. */
+      // `<S>(this: S): S` here and on `withSession` avoids TS2589.
       withDrafts<S>(this: S): S {
-        return createInstance(bound, { ...visitor, perspective: "drafts" }, overrideAccess) as S; // (`<S>(this: S): S` here and on `withSession` avoids TS2589.)
+        return createInstance(bound, { ...visitor, perspective: "drafts" }, overrideAccess) as S;
       },
 
-      /**
-       * Returns a copy for the session user or API key of `request`, which the access rules check. Reads include drafts
-       * with the preview cookie.
-       */
       async withSession<S>(this: S, request: Request): Promise<S> {
         bound.bindRequest(request);
         return createInstance(bound, await caller(core, request), false) as S;
       },
 
-      /**
-       * The entries of `/sitemap.xml`, absolute against `site.url`, else as given. Render them with `sitemapXml()` in a
-       * route of your own.
-       */
       sitemap: () => sitemapEntries(core),
 
-      /** Handles `/_tenon`, `/sitemap.xml`, `/robots.txt` and `/llms.txt`. Mount it in any framework that speaks Request/Response. */
       fetch(request: Request): Promise<Response> {
         bound.bindRequest(request);
         return app.fetch(request) as Promise<Response>;
@@ -380,8 +369,8 @@ export function defineCms<
   const root = (database: DatabaseOptions, wake?: (at: number) => void) =>
     createInstance(bindDatabase(database, wake), { user: null, perspective: "published" }, true);
   const cms = root(database);
-  copies.set(cms, root);
-  return cms as ReturnType<typeof createInstance> & MediaOf<M>;
+  roots.set(cms, { database, copy: root, pageCache, sessionCookie });
+  return cms as CmsInstance<T, D, L, A> & MediaOf<M>;
 }
 
 export type Cms<T extends Schema> = ReturnType<
@@ -397,11 +386,52 @@ export type Cms<T extends Schema> = ReturnType<
   >
 >;
 
-// The instance of each `defineCms()` call, mapped to how it builds a copy on another database.
-const copies = new WeakMap<
+// The instance of each `defineCms()` call, mapped to its `database` option, to how it builds a copy on another one and
+// to the settings of its page cache.
+const roots = new WeakMap<
   object,
-  (database: DatabaseOptions, wake?: (at: number) => void) => object
+  {
+    database: DatabaseOptions;
+    copy: (database: DatabaseOptions, wake?: (at: number) => void) => object;
+    pageCache: PageCacheSettings | undefined;
+    sessionCookie: string;
+  }
 >();
+
+function requireRoot(cms: object) {
+  const root = roots.get(cms);
+  if (!root)
+    throw new Error(
+      "tenoncms: expected the instance that `defineCms()` returns, not a copy from `withSession()`, " +
+        "`withDrafts()` or `withDatabase()`",
+    );
+  return root;
+}
+
+/**
+ * The `database` option of `cms`. An adapter reads its own settings from it.
+ * @param cms The instance that `defineCms()` returns, not one from `withSession()`, `withDrafts()` or `withDatabase()`.
+ */
+export function databaseOf(cms: object): DatabaseOptions {
+  return requireRoot(cms).database;
+}
+
+/**
+ * The settings of the page cache of `cms`, for the code that caches rendered pages outside the CMS.
+ * @param cms The instance that `defineCms()` returns, not one from `withSession()`, `withDrafts()` or `withDatabase()`.
+ * @returns `undefined` without `cache`: the page cache is off.
+ */
+export function pageCacheOf(cms: object): PageCacheSettings | undefined {
+  return requireRoot(cms).pageCache;
+}
+
+/**
+ * The name of the session cookie of `cms`, without the secure prefix, for `isAnonymousRequest()` outside the CMS.
+ * @param cms The instance that `defineCms()` returns, not one from `withSession()`, `withDrafts()` or `withDatabase()`.
+ */
+export function sessionCookieOf(cms: object): string {
+  return requireRoot(cms).sessionCookie;
+}
 
 /**
  * A copy of `cms` on another database, with its own connection, migrations and auth. Schema and options stay shared.
@@ -416,7 +446,5 @@ export function withDatabase<C extends object>(
   database: DatabaseOptions,
   { wake }: { wake?: (at: number) => void } = {},
 ): C {
-  const copy = copies.get(cms);
-  if (!copy) throw new Error("tenoncms: `withDatabase()` takes the instance from `defineCms()`");
-  return copy(database, wake) as C;
+  return requireRoot(cms).copy(database, wake) as C;
 }

@@ -15,6 +15,7 @@ import { API_BASE, API_KEY_HEADER, DEVICE_CLIENT_ID } from "./constants.ts";
 import { CmsError } from "./errors.ts";
 import { createRequest, readReply } from "./create-request.ts";
 import { readQuery, type ReadQuery, whereQuery } from "./read-query.ts";
+import { sharedReads } from "./shared-reads.ts";
 import type {
   Client,
   ClientOptions,
@@ -57,9 +58,11 @@ type Discard = DiscardOption<{ localization: { locales: string[] } }>;
  */
 export function createClient<C extends { schema: Schema } = RegisteredCms>({
   baseUrl = "",
-  fetch: fetchFn = fetch,
+  fetch: hostFetch = fetch,
   apiKey,
+  shareReads = false,
 }: ClientOptions = {}): Client<C> {
+  const fetchFn = shareReads ? sharedReads(hostFetch) : hostFetch;
   const auth: Record<string, string> = apiKey ? { [API_KEY_HEADER]: apiKey } : {};
   const request = createRequest(baseUrl, fetchFn, auth);
   const uploader = { request, baseUrl, fetchFn, auth };

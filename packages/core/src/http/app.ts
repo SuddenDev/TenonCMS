@@ -31,12 +31,14 @@ import { globalsRoutes } from "../globals/endpoints/routes.ts";
 import { readEndpoint } from "../schema/endpoints/read.endpoint.ts";
 import { schemaJson } from "../schema/config/schema-json.ts";
 import { localizationEndpoint } from "../schema/endpoints/localization.endpoint.ts";
+import { versionEndpoint } from "../content/endpoints/version.endpoint.ts";
 import { enterEndpoint } from "../preview/endpoints/enter.endpoint.ts";
 import { exitEndpoint } from "../preview/endpoints/exit.endpoint.ts";
 import { adminBarEndpoint } from "../preview/endpoints/admin-bar.endpoint.ts";
 import { loadEndpoint } from "../admin/endpoints/load.endpoint.ts";
 import { actionEndpoint } from "../admin/endpoints/action.endpoint.ts";
 import { noStore } from "./middleware/no-store.middleware.ts";
+import { notModifiedRead, readCacheControl } from "./middleware/read-cache.middleware.ts";
 import { errorHandler } from "./errors.ts";
 import { transferEndpoint } from "../transfer/endpoints/transfer.endpoint.ts";
 import { withPermissions } from "../access/permissions.ts";
@@ -54,6 +56,7 @@ import { mcpEndpoint } from "../mcp/endpoints/mcp.endpoint.ts";
  * an admin (`admin: false`), the admin routes are not mounted and `/schema` has no `admin`. `/mcp`, `/agent-tokens`
  * and `/connected-agents` mount with the routes that need a session, with `mcp` only.
  * `/sitemap.xml`, `/robots.txt`, `/llms.txt` and the two OAuth discovery documents sit at the root, outside `API_BASE`.
+ * `readCacheControl()` wraps every route, so each `GET` answer carries `Cache-Control`.
  * @returns The app.
  */
 export function createApp(core: Core) {
@@ -81,6 +84,7 @@ export function createApp(core: Core) {
   open.route("/", acceptEndpoint(core));
   open.route("/", setupEndpoint(core));
   open.route("/", localizationEndpoint(core.localization));
+  open.route("/", versionEndpoint(core));
   mountRoutes(open, plugins, "publicRoutes");
   if (core.jobs.secret) open.route("/", runEndpoint(core, core.jobs.secret));
   if (media) open.route("/media", media.files);
@@ -154,7 +158,7 @@ export function createApp(core: Core) {
   // Tool results hold drafts and private fields. A 401 tells an agent where its OAuth sign-in starts.
   api.use("/mcp", noStore, oauthChallenge(core));
   // CSRF lets reads through.
-  api.use(csrfUnlessApiKey(), optionalSession(core));
+  api.use(csrfUnlessApiKey(), optionalSession(core), notModifiedRead(core));
   api.route("/", reads);
   // `use()` MUST get a path when the list MAY be empty.
   api.use("*", ...pluginMiddleware(plugins, "middleware").map(withSession));
@@ -165,6 +169,7 @@ export function createApp(core: Core) {
   const app = new Hono<Env>();
   app.onError(errorHandler(core));
   app.notFound((c) => c.json({ message: "Not Found" }, 404));
+  app.use(readCacheControl(core));
   app.route("/", seoRoutes(core));
   if (core.mcp && admin) app.route("/", discoveryEndpoint(core));
   app.route("/", api);

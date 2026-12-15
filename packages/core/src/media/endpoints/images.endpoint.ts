@@ -8,10 +8,11 @@ import { hasVariants } from "../images/decorate.ts";
 import { parseImgPath } from "../images/parse-image-path.ts";
 import { variantKey } from "../variants/keys.ts";
 import { renderVariant } from "../variants/render-variants.ts";
-import { mediaCacheControl, SAFE } from "./serve-file.ts";
+import { mediaCacheHeaders, notModified, SAFE } from "./serve-file.ts";
 
 /**
- * Public `GET /img/<modifiers>/<key>`: a stored variant, or one rendered and stored on first request.
+ * Public `GET /img/<modifiers>/<key>`: a stored variant, or one rendered and stored on first request, or a 304 for a
+ * copy the caller holds.
  * Mounted only for a provider with `render`. Accepts only modifiers of the allowlist.
  */
 export function imagesEndpoints(core: Core) {
@@ -20,22 +21,19 @@ export function imagesEndpoints(core: Core) {
   const api = new Hono<Env>();
   if (!images?.provider.render) return api;
 
-  const variantResponse = (body: BodyInit, type: string, length: number) =>
-    new Response(body, {
-      headers: {
-        ...SAFE,
-        "content-type": type,
-        "content-length": String(length),
-        "cache-control": mediaCacheControl(core),
-      },
-    });
-
   api.get("/img/:path{.+}", async (c) => {
     const parsed = parseImgPath(c.req.param("path"));
     if (!parsed || !allowlist.has(parsed.id)) return c.json({ message: "Invalid modifiers" }, 400);
     const doc = await publishedMedia(core, c.req.raw, parsed.key);
     if (!doc || !hasVariants(images, doc)) throw notFound();
+    const caching = mediaCacheHeaders(core, doc, parsed.id);
+    const unchanged = notModified(c.req.header("if-none-match"), caching);
+    if (unchanged) return unchanged;
 
+    const variantResponse = (body: BodyInit, type: string, length: number) =>
+      new Response(body, {
+        headers: { ...SAFE, ...caching, "content-type": type, "content-length": String(length) },
+      });
     const stored = await storage.get(variantKey(doc.key, parsed.id));
     if (stored) {
       const type = parsed.modifiers.format ? `image/${parsed.modifiers.format}` : doc.mimeType;

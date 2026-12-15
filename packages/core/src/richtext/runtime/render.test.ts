@@ -105,3 +105,60 @@ it("renders block and text classes", () => {
   expect(html).toContain('<p class="lead">');
   expect(html).toContain('<span class="brand">Hi</span>');
 });
+
+const note = (text: string): RichtextDocument => ({
+  type: "doc",
+  content: [
+    { type: "notice", content: [{ type: "paragraph", content: [{ type: "text", text }] }] },
+  ],
+});
+
+it("builds the schema once for the same extensions, also in a new object per call", () => {
+  let schemaBuilds = 0;
+  const Notice = Node.create({
+    name: "notice",
+    group: "block",
+    content: "block+",
+    // Tiptap reads the parse rules only while it builds a schema.
+    parseHTML: () => {
+      schemaBuilds++;
+      return [{ tag: "aside" }];
+    },
+    renderHTML: () => ["aside", { role: "note" }, 0],
+  });
+
+  const first = renderRichtext(note("A note"), { notice: [Notice] });
+  const buildsOfFirstRender = schemaBuilds;
+
+  expect(renderRichtext(note("A note"), { notice: [Notice] })).toBe(first);
+  expect(renderRichtext(note("Another"), { notice: [Notice] })).toBe(
+    '<aside role="note"><p>Another</p></aside>',
+  );
+  expect(schemaBuilds).toBe(buildsOfFirstRender);
+});
+
+it("renders with the extension of the call when another one had the same feature name", () => {
+  const notice = (tag: string) =>
+    Node.create({
+      name: "notice",
+      group: "block",
+      content: "block+",
+      renderHTML: () => [tag, 0],
+    });
+  const extensions = { notice: [notice("aside")] };
+
+  expect(renderRichtext(note("A"), extensions)).toBe("<aside><p>A</p></aside>");
+  expect(renderRichtext(note("A"), { notice: [notice("section")] })).toBe(
+    "<section><p>A</p></section>",
+  );
+
+  extensions.notice[0] = notice("article");
+  expect(renderRichtext(note("A"), extensions)).toBe("<article><p>A</p></article>");
+});
+
+it("renders the same HTML on repeated calls without custom extensions", () => {
+  const first = renderRichtext(document);
+
+  expect(renderRichtext(document)).toBe(first);
+  expect(renderRichtext({ type: "doc", content: [{ type: "paragraph" }] })).toBe("<p></p>");
+});

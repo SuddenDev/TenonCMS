@@ -1,10 +1,8 @@
 import { checkLinkTargets } from "../../links/integrity/check-links.ts";
-import { hookArgs } from "../lifecycle/hook-args.ts";
-import { slot } from "../lifecycle/collect-hooks.ts";
+import { runChangeHooks } from "../lifecycle/run-change-hooks.ts";
 import { afterRead } from "../lifecycle/run-read-hooks.ts";
 import { checkRefs } from "../integrity/check-references.ts";
 import { checkUnique } from "../integrity/check-unique.ts";
-import { runHooks } from "../../schema/runtime/run-hooks.ts";
 import { runFieldHooks } from "../../schema/runtime/run-field-hooks.ts";
 import { loadGlobal } from "../../db/queries/globals/load-global.query.ts";
 import { saveGlobalDraft } from "../../db/queries/drafts/save-global-draft.query.ts";
@@ -84,11 +82,9 @@ export async function persistDocument(state: WriteState, data: Record<string, an
   if (isDraft) return (await afterRead(core, scope, name, [stored], operation, { draft: true }))[0];
 
   await runFieldHooks("afterChange", fields, stored, { ...args, data: stored });
-  const doc = await runHooks(
-    slot(core, name, "afterChange"),
-    "doc",
-    stored,
-    hookArgs(scope, name, { operation, previousDoc: originalDoc }),
-  );
+  const doc = await runChangeHooks(core, scope, name, "afterChange", stored, {
+    operation,
+    previousDoc: originalDoc,
+  });
   return (await afterRead(core, scope, name, [doc], operation))[0];
 }

@@ -42,6 +42,7 @@ export function developmentRequestOrigin(request: Request): string | undefined {
     return url.origin;
 }
 
-function isDevelopment(env: Record<string, string | undefined>): boolean {
+/** Whether the process runs a dev server. A worker without `NODE_ENV` takes the bundler's word. */
+export function isDevelopment(env: Record<string, string | undefined>): boolean {
   return env.NODE_ENV === "development" || (!env.NODE_ENV && import.meta.env?.DEV === true);
 }

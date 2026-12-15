@@ -1,7 +1,7 @@
 # CMS construction and runtime
 
 It assembles the schema, prepares database and authentication access, and binds the local API used by server code, HTTP endpoints and hooks.
-Start with [create-cms.ts](create-cms.ts): `defineCms()` connects these pieces. The actual document operations live in [collections](../collections/README.md) and [globals](../globals/README.md), with shared reads, writes and hooks in [content](../content/README.md).
+Start with [create-cms.ts](create-cms.ts): `defineCms()` connects these pieces. [instance.ts](instance.ts) is the type of what it returns. The actual document operations live in [collections](../collections/README.md) and [globals](../globals/README.md), with shared reads, writes and hooks in [content](../content/README.md).
 
 Application code imports `defineCms`, `Cms` and `Api` from `tenoncms`. See the [project README](../../../../README.md) for application setup and the [core overview](../README.md) for the surrounding modules.
 

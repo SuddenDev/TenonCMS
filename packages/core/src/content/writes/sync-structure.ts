@@ -11,6 +11,7 @@ import { saveDraft } from "../../db/queries/drafts/save-draft.query.ts";
 import { saveGlobalDraft } from "../../db/queries/drafts/save-global-draft.query.ts";
 import { saveGlobal } from "../../db/queries/globals/save-global.query.ts";
 import { updateDoc } from "../../db/queries/documents/update-document.query.ts";
+import { bumpContentVersion } from "../../db/queries/meta/content-version.query.ts";
 import { recordVersion } from "../../db/queries/versions/record-version.query.ts";
 import { afterRead } from "../lifecycle/run-read-hooks.ts";
 import { locOf } from "../reads/loc-of.ts";
@@ -89,6 +90,8 @@ export async function setSyncStructure(
     else await saveGlobal(db, name.name, written);
   } else if (drafts) await saveDraft(db, name.name, owner, written, by);
   else await updateDoc(db, name.name, owner, written, false, by);
+  // Without drafts the switch is saved at once, so published reads change.
+  if (!drafts) await bumpContentVersion(db);
 
   const doc = (await loadLocaleDoc(db, name, owner, "drafts", loc))!;
   const { locale, locales, sharedDraft, syncStructure: _, syncStructureDefault, ...data } = doc;

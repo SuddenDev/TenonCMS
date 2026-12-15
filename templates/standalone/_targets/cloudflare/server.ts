@@ -1,6 +1,6 @@
 import html from "#tenon/admin-html";
 import { env } from "cloudflare:workers";
-import { tenonObject } from "tenoncms/cloudflare";
+import { cmsObjectStub, tenonObject } from "tenoncms/cloudflare";
 import cms from "./tenon.config";
 
 // wrangler.jsonc binds the CMS object as `CMS`.
@@ -17,6 +17,6 @@ export default {
     if (pathname === admin || pathname.startsWith(`${admin}/`)) {
       return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
     }
-    return env.CMS.getByName("cms").fetch(request);
+    return cmsObjectStub(env.CMS, cms).fetch(request);
   },
 } satisfies ExportedHandler<Env>;

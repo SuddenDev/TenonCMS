@@ -47,6 +47,8 @@ export type Core = {
    * have one before such a call. The first origin stays.
    */
   bindOrigin: (origin: string) => void;
+  /** The name of better-auth's session cookie, without the secure prefix. */
+  sessionCookie: string;
   /** The session of a request's headers, or `null`. */
   getSession: (headers: Headers) => Promise<{ user: CmsUser } | null>;
   /** The key of an API key's secret, or `null` for a key that is not valid. */
@@ -65,6 +67,8 @@ export type Core = {
   localApi: (scope: Scope) => LocalApi;
   /** The `site` option: `url` as an origin, missing without it; `name` defaults to `tenoncms`. */
   site: { url?: string; name: string };
+  /** `cache.maxAge`: the seconds a cache MAY reuse an answer while published content stays the same. Missing without `cache`. */
+  cacheMaxAge?: number;
   /** The `cors` option: Hono's `cors()` options over core's defaults. Missing without it. */
   cors?: CorsOptions;
   /** The `localization` option with defaults. Missing without it. */

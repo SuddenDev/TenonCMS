@@ -1,5 +1,7 @@
 import {
+  type AsyncData,
   navigateTo,
+  type NuxtError,
   onNuxtReady,
   useAsyncData,
   useNuxtApp,
@@ -14,7 +16,9 @@ import {
   type Collections as HttpCollections,
   type CountOptions,
   createClient,
+  type DocumentOf,
   type FindOptions,
+  type GlobalOf,
   type Globals as HttpGlobals,
   localeFromPath,
   localizePath,
@@ -38,8 +42,7 @@ import {
   watchEffect,
 } from "vue";
 
-// The client's types, so the options check the same way. The collection methods cast `options` when they pass it on:
-// TypeScript cannot match the two generic `select` checks, and the composable's own parameter already checks it.
+// The client's types, so the options check the same way.
 type Collections = HttpCollections<typeof cms>;
 type Globals = HttpGlobals<typeof cms>;
 type Fields<K extends keyof Collections> = Collections[K]["fields"];
@@ -52,7 +55,8 @@ type Client = ReturnType<typeof createClient<typeof cms>>;
 type Config = Localization<string> | null;
 type Alternates = Record<string, string> | null;
 
-// One client per Nuxt app. During SSR it reads in-process through the request.
+// One client per Nuxt app. During SSR the app lives for one request: the client reads in-process through it, and shares
+// equal reads, because `useAsyncData` runs a read again for every component that calls it.
 const clients = new WeakMap<object, Client>();
 function useClient(): Client {
   const nuxtApp = useNuxtApp();
@@ -61,6 +65,7 @@ function useClient(): Client {
   if (!client) {
     client = createClient<typeof cms>({
       fetch: event && ((input, init) => event.fetch(String(input), init)),
+      shareReads: !!event,
     });
     clients.set(nuxtApp, client);
   }
@@ -80,10 +85,20 @@ const useSiteUrl = () =>
 /** The localization config in the payload. The plugin loads it before the first page renders. */
 const useLocalization = () => useState<Config>("tenon:localization");
 
-/** Loads the localization config once per request, or once in the browser without SSR. */
+/**
+ * Puts the localization config into the payload. During SSR it comes from the request's `event.context`, which the
+ * server middleware `server/site.ts` sets. Without SSR, the browser fetches it once.
+ */
 export async function loadLocalization() {
   const config = useLocalization();
-  if (config.value === undefined) config.value = (await useClient().localization()) as Config;
+  if (config.value !== undefined) return;
+
+  const fromServer = useRequestEvent()?.context.tenonLocalization as Config | undefined;
+  // A copy, because every request shares the config object and the page's state is writable.
+  config.value =
+    fromServer === undefined
+      ? ((await useClient().localization()) as Config)
+      : structuredClone(fromServer);
 }
 
 // Merges the admin's unsaved changes into `data` while the page runs in the live preview, and lists the documents
@@ -132,13 +147,58 @@ function load<T>(name: string, key: () => string, read: () => Promise<T>) {
   );
 }
 
+/** What a read of {@link useTenon} returns: the result of `useAsyncData`. */
+type Reading<T> = AsyncData<T | undefined, NuxtError | undefined>;
+
+/**
+ * The read methods of {@link useTenon}. It MUST stay an interface that the function names as its return type.
+ * TypeScript writes an inferred type out in full into declarations, with the schema in every method, and
+ * `nuxt typecheck` runs out of memory.
+ */
+export interface TenonReads {
+  find<K extends keyof Collections & string, const O extends FindOptions<typeof cms, K> = {}>(
+    collection: K,
+    options?: MaybeRefOrGetter<O> & MaybeRefOrGetter<Checked<O, Collections, Fields<K>, Depth>>,
+  ): Reading<DocumentOf<K, O, typeof cms>[]>;
+
+  findOne<K extends keyof Collections & string, const O extends FindOptions<typeof cms, K>>(
+    collection: K,
+    options: MaybeRefOrGetter<O> & MaybeRefOrGetter<Checked<O, Collections, Fields<K>, Depth>>,
+  ): Reading<DocumentOf<K, O, typeof cms> | null>;
+
+  /** The number of documents that match `where`. A count holds no document, so the live preview does not change it. */
+  count<K extends keyof Collections & string>(
+    collection: K,
+    options?: MaybeRefOrGetter<CountOptions<Fields<K>, L>>,
+  ): Reading<number>;
+
+  findById<
+    K extends keyof Collections & string,
+    const O extends ReadOptions<Collections, Fields<K>, true, L> = {},
+  >(
+    collection: K,
+    id: MaybeRefOrGetter<string>,
+    options?: MaybeRefOrGetter<O> &
+      MaybeRefOrGetter<Checked<O, Collections, Fields<K>, Depth, true, L>>,
+  ): Reading<DocumentOf<K, O, typeof cms>>;
+
+  getGlobal<
+    K extends keyof Globals & string,
+    const O extends ReadOptions<Collections, Globals[K]["fields"], false, L> = {},
+  >(
+    name: K,
+    options?: MaybeRefOrGetter<O> &
+      MaybeRefOrGetter<Checked<O, Collections, Globals[K]["fields"], Depth, false, L>>,
+  ): Reading<GlobalOf<K, O, typeof cms>>;
+}
+
 /**
  * The client's read methods for pages, each wrapped in `useAsyncData`. During SSR the request stays in-process;
  * on client-side navigation it hits the public read API. In the admin's live preview, `data` shows unsaved changes.
  * @example
  * const { data: post } = await useTenon().findOne('posts', { where: { slug } })
  */
-export function useTenon() {
+export function useTenon(): TenonReads {
   const client = useClient();
   const route = useRoute();
   const config = useLocalization();
@@ -150,78 +210,49 @@ export function useTenon() {
   }
   const keyOf = (key: string, options: object) => `${key}:${JSON.stringify(withLocale(options))}`;
 
-  return {
-    find<K extends keyof Collections & string, const O extends FindOptions<typeof cms, K> = {}>(
-      collection: K,
-      options: MaybeRefOrGetter<O> &
-        MaybeRefOrGetter<Checked<O, Collections, Fields<K>, Depth>> = {} as never,
-    ) {
-      return load(
+  type Options = MaybeRefOrGetter<object>;
+  // Untyped, because TypeScript cannot match the client's generic checks to these. `TenonReads` types it for the host.
+  const untyped = client as unknown as Record<
+    keyof TenonReads,
+    (name: string, ...args: unknown[]) => Promise<unknown>
+  >;
+
+  const reads = {
+    find: (collection: string, options: Options = {}) =>
+      load(
         collection,
         () => keyOf(collection, toValue(options)),
-        async () => client.find<K, O>(collection, withLocale(toValue(options)) as never),
-      );
-    },
+        () => untyped.find(collection, withLocale(toValue(options))),
+      ),
 
-    findOne<K extends keyof Collections & string, const O extends FindOptions<typeof cms, K>>(
-      collection: K,
-      options: MaybeRefOrGetter<O> & MaybeRefOrGetter<Checked<O, Collections, Fields<K>, Depth>>,
-    ) {
-      return load(
+    findOne: (collection: string, options: Options) =>
+      load(
         collection,
         () => keyOf(`${collection}:one`, toValue(options)),
-        async () =>
-          (await client.findOne<K, O>(collection, withLocale(toValue(options)) as never)) ?? null,
-      );
-    },
+        async () => (await untyped.findOne(collection, withLocale(toValue(options)))) ?? null,
+      ),
 
-    /** The number of documents that match `where`. A count holds no document, so the live preview does not change it. */
-    count<K extends keyof Collections & string>(
-      collection: K,
-      options: MaybeRefOrGetter<CountOptions<Fields<K>, L>> = {},
-    ) {
-      return useAsyncData(
+    count: (collection: string, options: Options = {}) =>
+      useAsyncData(
         () => `tenon:${keyOf(`${collection}:count`, toValue(options))}`,
-        () => client.count(collection, withLocale(toValue(options))),
-      );
-    },
+        () => untyped.count(collection, withLocale(toValue(options))),
+      ),
 
-    findById<
-      K extends keyof Collections & string,
-      const O extends ReadOptions<Collections, Fields<K>, true, L> = {},
-    >(
-      collection: K,
-      id: MaybeRefOrGetter<string>,
-      options: MaybeRefOrGetter<O> &
-        MaybeRefOrGetter<Checked<O, Collections, Fields<K>, Depth, true, L>> = {} as never,
-    ) {
-      return load(
+    findById: (collection: string, id: MaybeRefOrGetter<string>, options: Options = {}) =>
+      load(
         collection,
         () => keyOf(`${collection}:${toValue(id)}`, toValue(options)),
-        async () => {
-          const value = toValue(id);
-          return client.findById<K, O>(collection, value, withLocale(toValue(options)) as never);
-        },
-      );
-    },
+        () => untyped.findById(collection, toValue(id), withLocale(toValue(options))),
+      ),
 
-    getGlobal<
-      K extends keyof Globals & string,
-      const O extends ReadOptions<Collections, Globals[K]["fields"], false, L> = {},
-    >(
-      name: K,
-      options: MaybeRefOrGetter<O> &
-        MaybeRefOrGetter<
-          Checked<O, Collections, Globals[K]["fields"], Depth, false, L>
-        > = {} as never,
-    ) {
-      return load(
+    getGlobal: (name: string, options: Options = {}) =>
+      load(
         name,
         () => keyOf(`global:${name}`, toValue(options)),
-        async () => client.getGlobal<K, O>(name, withLocale(toValue(options)) as never),
-      );
-    },
+        () => untyped.getGlobal(name, withLocale(toValue(options))),
+      ),
   };
+  return reads as unknown as TenonReads;
 }
 
 /**

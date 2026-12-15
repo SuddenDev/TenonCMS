@@ -12,7 +12,7 @@ The rows of the five content tables in `format.ts` (`TABLES`) are read in one tr
 
 ## Full archives
 
-`scope: "full"` adds the tables of `fullTables()` under `tables/<table>.ndjson`: Tenon's `cms_*` tables and better-auth's tables (`getAuthTables()`, plugin tables included), the user table first. Left out: sessions, verification tokens, rate limits, device codes, every OAuth table (signing keys, clients, tokens and consents), uploads in progress, locks, the schema state and the migrations. The signing keys are encrypted with the site's secret, and the clients and consents belong to tokens that stay behind. Tables of the host are never included. The manifest records the dialect, the migrations and the columns of each extra table.
+`scope: "full"` adds the tables of `fullTables()` under `tables/<table>.ndjson`: Tenon's `cms_*` tables and better-auth's tables (`getAuthTables()`, plugin tables included), the user table first. Left out: sessions, verification tokens, rate limits, device codes, every OAuth table (signing keys, clients, tokens and consents), uploads in progress, locks, the schema state, `cms_meta` and the migrations. The signing keys are encrypted with the site's secret, and the clients and consents belong to tokens that stay behind. Tables of the host are never included. The manifest records the dialect, the migrations and the columns of each extra table.
 
 A full import empties the tables bound to a user (`userBoundTables()`: sessions, device codes and the OAuth tokens and consents) and the extra tables, inserts the extra rows, then runs the `replace` import of the content. So everyone is signed out, every connected agent is disconnected, and `created_by` keeps the restored users.
 
@@ -37,6 +37,7 @@ Since format version 2, every manifest also holds `targets` and `counts`. Versio
    - Then the rows are inserted with `ON CONFLICT` (`DO UPDATE` for `merge`, `DO NOTHING` otherwise), as many per insert as fit into 100 bound parameters. Id lists go in as one parameter (`inIds()`).
    - `created_by` / `updated_by` become `NULL` unless the id is a user or `key:<id>` of an API key here.
    - `replace` writes the archive's localized keys to `cms_schema_state`, for the targets the schema has, and runs `syncLocalizedIn()`, which moves values to the config's keys.
+   - Every mode gives the content a new version (`bumpContentVersion()`), so cached pages are rendered again.
 5. After the commit: `cms.media.regenerate()` when the image provider prerenders, then `afterImport`.
 
 No hooks, validation or webhooks run. The rows of the archive are held in memory.
@@ -47,7 +48,7 @@ No hooks, validation or webhooks run. The rows of the archive are held in memory
 
 `local/transfer.local.ts` → `operations/prune.operation.ts`
 
-`unknownRows()` groups `cms_documents` by collection, `cms_globals` by name and `cms_versions` by target, and keeps the targets that `unknownTargets()` returns: the same rule as the import, so what an import would skip is what a prune deletes. `dryRun` returns these counts. Otherwise one `transaction()` deletes, per target, the documents or the global, their locale rows, versions, locks and queued jobs, then the `cms_schema_state` rows of every target the schema does not have. No hooks run, and the files of a removed media library stay in storage.
+`unknownRows()` groups `cms_documents` by collection, `cms_globals` by name and `cms_versions` by target, and keeps the targets that `unknownTargets()` returns: the same rule as the import, so what an import would skip is what a prune deletes. `dryRun` returns these counts. Otherwise one `transaction()` deletes, per target, the documents or the global, their locale rows, versions, locks and queued jobs, then the `cms_schema_state` rows of every target the schema does not have, and gives the content a new version when it deleted something. No hooks run, and the files of a removed media library stay in storage.
 
 `syncLocalizedIn()` never deletes a state row on its own. A target that leaves the schema and comes back, as on a switch between branches, still has its rows. Without the recorded keys, the next sync would treat every localized key as new and split rows that are split already, which drops the pending draft values of those keys.
 

@@ -1,4 +1,4 @@
-export { type Api, type Cms, defineCms } from "./cms/index.ts";
+export { type Api, type Cms, type CmsInstance, defineCms } from "./cms/index.ts";
 export type { LocalApi } from "./cms/api/local-api.ts";
 export type {
   CmsOptions,
@@ -55,6 +55,7 @@ export type {
   WebhooksOptions,
 } from "./webhooks/types.ts";
 
+export type { CacheOptions } from "./page-cache/config.ts";
 export type { AuthOptions } from "./auth/config/options.ts";
 export type { Role, RoleOptions } from "./users/roles.ts";
 export type { SignInLinkResult, UserSummary, UsersApi } from "./users/types.ts";

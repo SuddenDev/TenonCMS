@@ -9,6 +9,7 @@ import { faviconDefine } from "../admin/favicon.ts";
 import type { AdapterOptions } from "../admin/types.ts";
 import { configResolver, readAdminPath } from "../admin/read-admin-path.ts";
 import { siteRoutes } from "../admin/seo-routes.ts";
+import { buildIdDefine } from "../build-id.ts";
 import { developmentAuth, developmentOrigin } from "../dev-auth.ts";
 
 /** Options of the Astro integration. */
@@ -108,6 +109,11 @@ export default function tenonCms({
           entrypoint: new URL(`${runtime}middleware.ts`, import.meta.url),
           order: "pre",
         });
+        // After the host's middleware, so that runs before a stored page is served.
+        addMiddleware({
+          entrypoint: new URL(`${runtime}page-cache.ts`, import.meta.url),
+          order: "post",
+        });
 
         updateConfig({
           vite: {
@@ -122,6 +128,7 @@ export default function tenonCms({
               ...admin.define,
               ...faviconDefine(fileURLToPath(config.publicDir)),
               __TENON_JOBS__: JSON.stringify(jobs && (command === "dev" || nodeAdapter)),
+              ...buildIdDefine(),
             },
             // Linked workspace packages get bundled by default, which breaks libsql's native binding.
             // Dev does not bundle. Keeping core internal there lets Vite reload it when `dist/` changes.

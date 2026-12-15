@@ -3,9 +3,8 @@ import { type ContentTarget, target } from "../targets.ts";
 import { databaseForScope } from "../../cms/runtime/transaction.ts";
 import { ValidationError } from "../../errors.ts";
 import { hookArgs } from "../lifecycle/hook-args.ts";
-import { slot } from "../lifecycle/collect-hooks.ts";
+import { runChangeHooks } from "../lifecycle/run-change-hooks.ts";
 import { afterRead } from "../lifecycle/run-read-hooks.ts";
-import { runHooks } from "../../schema/runtime/run-hooks.ts";
 import { runFieldHooks } from "../../schema/runtime/run-field-hooks.ts";
 import { DOCUMENT_LOCALES, GLOBAL_LOCALES } from "../../db/queries/document-sql.ts";
 import { loadLocaleDoc } from "../../db/queries/locales/load-locale-doc.query.ts";
@@ -57,11 +56,9 @@ export async function removeLocalized(
   const operation = global ? "setGlobal" : "update";
   const args = hookArgs(s, name, { operation, id, originalDoc: before });
   await runFieldHooks("afterChange", entry.fields, stored, { ...args, data: stored });
-  const doc = await runHooks(
-    slot(core, name, "afterChange"),
-    "doc",
-    stored,
-    hookArgs(s, name, { operation, previousDoc: before }),
-  );
+  const doc = await runChangeHooks(core, s, name, "afterChange", stored, {
+    operation,
+    previousDoc: before,
+  });
   return (await afterRead(core, s, name, [doc], operation))[0];
 }

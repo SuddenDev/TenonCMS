@@ -56,6 +56,14 @@ describe("setupCloudflare", () => {
     expect(options.virtual).toEqual({});
   });
 
+  it("sends the page cache to the object too", () => {
+    const { options } = nitro("cloudflare-module");
+    options.handlers.push({ middleware: true, handler: `${server}/page-cache` } as never);
+    setupCloudflare({ options }, server);
+
+    expect(options.handlers.at(-1)!.handler).toBe(`${server}/object-page-cache`);
+  });
+
   it("refuses Cloudflare Pages, which cannot export the object", () => {
     const { options } = nitro("cloudflare-pages");
     expect(() => setupCloudflare({ options }, server)).toThrow(/cloudflare_module/);
