@@ -25,6 +25,7 @@
 | `create-client.ts`         | `createClient()`: binds content, global, auth, preview and media methods.                                                                 |
 | `create-request-client.ts` | `createRequestClient()`: the client of one page request on another server, with its cookie.                                               |
 | `create-request.ts`        | `createRequest()`: binds origin and `fetch`, serializes requests, parses replies.                                                         |
+| `shared-reads.ts`          | `sharedReads()`: the `fetch` of a client with `shareReads`.                                                                               |
 | `read-query.ts`            | `readQuery()`: serializes `populate`, `depth`, `select`, `locale`, `fallback`, `alternates`. `whereQuery()`: `where` as query parameters. |
 | `upload.ts`                | `createUpload()` and `sendFile()`: multipart upload with parallel parts, retries and progress.                                            |
 | `errors.ts`                | `CmsError`, with status and parsed body.                                                                                                  |
@@ -36,6 +37,8 @@ Each client keeps its own closures, so two clients with different origins or `fe
 ## Request client
 
 `createRequestClient(request, { baseUrl })` is for server code that renders one page, such as a site on another origin than the CMS. It wraps `fetch` so that every call to the origin of `baseUrl` carries the page request's `cookie` header, and no other header of it. Direct storage URLs (S3 parts) never get the cookie. Without a cookie it reads as a visitor. It belongs to one request and MUST NOT be shared. Calls to the CMS also carry its origin as `Origin`. Hono's `csrf()` treats a missing content type as a form, so `publish()` and `delete()` need it, and a server sends none. `createObjectClient()` of `tenoncms/cloudflare` is this client over a Durable Object stub.
+
+It sets `shareReads`, and so does `useTenon()` during SSR. `sharedReads()` wraps the client's `fetch`: equal `GET`s under `/collections/` and `/globals/` send one request, and each caller parses its own copy. Other `GET`s, such as jobs, always go out. A write drops every kept answer when it starts and when it ends. The local API shares nothing: a repeated read there costs a query, not a call.
 
 `requestPasswordReset({ email, redirectTo })` asks Better Auth to send a reset link. Its response does not reveal whether an account exists. `resetPassword({ token, newPassword })` consumes that link's single-use token and does not sign in. Both methods use the existing auth endpoints; the host must configure email delivery or its own `sendResetPassword` callback.
 

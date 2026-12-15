@@ -55,7 +55,8 @@ type Client = ReturnType<typeof createClient<typeof cms>>;
 type Config = Localization<string> | null;
 type Alternates = Record<string, string> | null;
 
-// One client per Nuxt app. During SSR it reads in-process through the request.
+// One client per Nuxt app. During SSR the app lives for one request: the client reads in-process through it, and shares
+// equal reads, because `useAsyncData` runs a read again for every component that calls it.
 const clients = new WeakMap<object, Client>();
 function useClient(): Client {
   const nuxtApp = useNuxtApp();
@@ -64,6 +65,7 @@ function useClient(): Client {
   if (!client) {
     client = createClient<typeof cms>({
       fetch: event && ((input, init) => event.fetch(String(input), init)),
+      shareReads: !!event,
     });
     clients.set(nuxtApp, client);
   }

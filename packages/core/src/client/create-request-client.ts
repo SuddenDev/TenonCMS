@@ -9,7 +9,8 @@ import type { Client, ClientOptions, RegisteredCms } from "./types/index.ts";
  * origin. Calls to the CMS also carry its own origin as `Origin`, so the CSRF check passes writes without a JSON body.
  * Without a cookie it reads as a visitor.
  *
- * It belongs to one request. It MUST NOT be shared between requests, or one visitor reads as another.
+ * It belongs to one request. It MUST NOT be shared between requests, or one visitor reads as another. Equal reads of
+ * collections and globals send one request, see {@link ClientOptions.shareReads}.
  * @param request The page request, or anything with its `headers`.
  * @example
  * const client = createRequestClient(request, { baseUrl: "https://cms.example.com" })
@@ -23,6 +24,7 @@ export function createRequestClient<C extends { schema: Schema } = RegisteredCms
   const origin = new URL(options.baseUrl).origin;
 
   return createClient<C>({
+    shareReads: true,
     ...options,
     fetch: (input, init) => {
       const forwarded = new Request(input, init);
