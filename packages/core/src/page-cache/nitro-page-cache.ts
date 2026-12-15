@@ -43,7 +43,7 @@ type NitroApp = {
  *
  * With `cache`, it also stores each rendered page whose request got a key from `lookupPage()`, after the response
  * went out, and marks it with `x-tenon-cache: MISS`. Every other HTML answer that is no stored page gets `BYPASS`.
- * Nuxt leaves `set-cookie` out of the hook's headers, so it is read from the event.
+ * Nuxt leaves `set-cookie` out of the hook's headers, so it is read from the event, like `cache-control` and `vary`.
  * @param cms The instance that `defineCms()` returns.
  */
 export function nitroPageCache(cms: object, store?: PageStore) {
@@ -54,9 +54,16 @@ export function nitroPageCache(cms: object, store?: PageStore) {
       nitroApp.hooks.hook("render:response", (response, { event }) => {
         const key = event.context.tenonPageKey;
         if (!key || typeof response.body !== "string") return;
+        const { res } = event.node;
         const page = {
           status: response.statusCode ?? 200,
-          headers: { ...response.headers, "set-cookie": event.node.res.getHeader("set-cookie") },
+          // An older Nuxt leaves the headers of the event out of the hook's, such as the ones of a route rule.
+          headers: {
+            "cache-control": res.getHeader("cache-control"),
+            vary: res.getHeader("vary"),
+            ...response.headers,
+            "set-cookie": res.getHeader("set-cookie"),
+          },
           body: response.body,
         };
         const stored = storePage(key, page, cms, store);

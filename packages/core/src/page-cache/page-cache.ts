@@ -85,13 +85,17 @@ export async function lookupPage(
 }
 
 /**
- * Whether a rendered page MAY be stored: a 200 with HTML that sets no cookie and does not forbid caching with
- * `private`, `no-store` or `no-cache`. Anything else is personal, temporary or no page.
+ * Whether a rendered page MAY be stored: a 200 with HTML that sets no cookie, does not forbid caching with
+ * `private`, `no-store` or `no-cache` and varies by no request header but the encoding. The key holds the URL
+ * alone, so anything else is personal, temporary or no page.
  */
 export function isStorablePage(status: number, headers: Headers): boolean {
   if (status !== 200 || headers.has("set-cookie")) return false;
   if (!headers.get("content-type")?.startsWith("text/html")) return false;
-  return !/\b(private|no-store|no-cache)\b/i.test(headers.get("cache-control") ?? "");
+  if (/\b(private|no-store|no-cache)\b/i.test(headers.get("cache-control") ?? "")) return false;
+
+  const varies = (headers.get("vary") ?? "").split(",").map((name) => name.trim().toLowerCase());
+  return varies.every((name) => name === "" || name === "accept-encoding");
 }
 
 /**

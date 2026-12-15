@@ -19,6 +19,11 @@ export type CachedPageOptions = LookupOptions & {
    * `waitUntil` of the request on Vercel.
    */
   waitUntil?(promise: Promise<unknown>): void;
+  /**
+   * Whether the framework holds a cookie for the answer that is not in its headers yet. It runs after `render`.
+   * Astro needs it: it adds the cookies of `Astro.cookies` after its middleware. Such a page is never stored.
+   */
+  setsCookie?(): boolean;
 };
 
 /**
@@ -37,7 +42,12 @@ export async function cachedPage(
   cms: object,
   request: Request,
   render: () => Response | Promise<Response>,
-  { api = cms as ContentApi, waitUntil = hostWaitUntil, ...lookup }: CachedPageOptions = {},
+  {
+    api = cms as ContentApi,
+    waitUntil = hostWaitUntil,
+    setsCookie,
+    ...lookup
+  }: CachedPageOptions = {},
 ): Promise<Response> {
   if (!pageCacheOf(cms)) return sent(await render(), request, cms);
 
@@ -46,7 +56,7 @@ export async function cachedPage(
 
   const response = await render();
   const { key } = found;
-  if (!key || !isStorablePage(response.status, response.headers))
+  if (!key || setsCookie?.() || !isStorablePage(response.status, response.headers))
     return sent(response, request, cms, "BYPASS");
 
   // The copy is read after the visitor got the answer, so a streamed page stays streamed.

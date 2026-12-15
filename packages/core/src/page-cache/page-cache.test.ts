@@ -199,9 +199,21 @@ describe("storePage", () => {
       withHeaders({ "cache-control": "private" }),
       withHeaders({ "Cache-Control": "no-store" }),
       withHeaders({ "cache-control": "no-cache" }),
+      withHeaders({ vary: "Cookie" }),
+      withHeaders({ Vary: "Accept-Encoding, Accept-Language" }),
+      withHeaders({ vary: "*" }),
     ])
       expect(storePage("https://site.test/about", rendered, cms, store)).toBeUndefined();
     expect(await store.get("https://site.test/about")).toBeUndefined();
+  });
+
+  it("stores a page that only varies by the encoding", async () => {
+    const store = memoryStore();
+    const rendered = { ...html, headers: { ...html.headers, vary: "Accept-Encoding" } };
+
+    await storePage("https://site.test/about", rendered, makeCms(), store);
+
+    expect(await store.get("https://site.test/about")).toBeDefined();
   });
 
   it("stores nothing without `cache`", () => {

@@ -97,6 +97,21 @@ describe("cachedPage", () => {
     }
   });
 
+  it("stores no page while the framework holds a cookie that is not in the headers yet", async () => {
+    const cms = makeCms();
+    const store = memoryStore();
+    const visit = async () =>
+      (
+        await cachedPage(cms, request(), () => html("<h1>Cart</h1>"), {
+          store,
+          setsCookie: () => true,
+        })
+      ).headers.get("x-tenon-cache");
+
+    expect(await visit()).toBe("BYPASS");
+    expect(await visit()).toBe("BYPASS");
+  });
+
   it("leaves an answer that is no HTML as it is", async () => {
     const { visit, state } = site(makeCms(), () => Response.json({ ok: true }));
 

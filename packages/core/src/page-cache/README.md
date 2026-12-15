@@ -12,7 +12,7 @@ A page is stored under its URL, the build id and the content version (`GET /_ten
 2. It reads the content version from `api` (`cms` itself, or the stub of the CMS object on Cloudflare) at most once in five seconds per process. Without an answer it skips the cache.
 3. It returns the stored page as `response` (a hit), or only the `key` (a miss).
 
-`storePage(key, page, cms)` stores after the render. `isStorablePage()` refuses a page that is not a 200, is not HTML, sets a cookie or sends `private`, `no-store` or `no-cache`, which is how a host keeps a personal page out. A store that fails counts as a miss.
+`storePage(key, page, cms)` stores after the render. `isStorablePage()` refuses a page that is not a 200, is not HTML, sets a cookie, sends `private`, `no-store` or `no-cache`, which is how a host keeps a personal page out, or has a `Vary` that names more than `Accept-Encoding`. A framework can hold such a header outside the response it hands over, and a page MUST NOT be stored without it: Astro adds the cookies of `Astro.cookies` after its middleware, so its glue passes `setsCookie` to `cachedPage()`, and an older Nuxt leaves the headers of the event out of `render:response`, so `nitroPageCache()` reads `set-cookie`, `cache-control` and `vary` from the event. A store that fails counts as a miss.
 
 The settings (`maxAge`, the admin path, the name of the session cookie) come from the instance through `pageCacheOf()` (`src/cms/create-cms.ts`). So the glue of each adapter is always installed and does nothing without the option.
 

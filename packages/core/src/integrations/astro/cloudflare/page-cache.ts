@@ -11,5 +11,9 @@ import { cachedPage } from "tenoncms/page-cache";
 export const onRequest = defineMiddleware((context, next) =>
   context.isPrerendered
     ? next()
-    : cachedPage(cms, context.request, next, { api: cmsObjectStub(env.CMS, cms), waitUntil }),
+    : cachedPage(cms, context.request, next, {
+        api: cmsObjectStub(env.CMS, cms),
+        waitUntil,
+        setsCookie: () => !context.cookies.headers().next().done,
+      }),
 );

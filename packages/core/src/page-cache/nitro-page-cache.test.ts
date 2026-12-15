@@ -29,6 +29,7 @@ async function send(
     setCookie?: string;
     contentType?: string;
     cacheControl?: string;
+    vary?: string;
     cookie?: string;
   },
   rendered = true,
@@ -45,6 +46,7 @@ async function send(
     "set-cookie": answer.setCookie,
     "content-type": answer.contentType,
     "cache-control": answer.cacheControl,
+    vary: answer.vary,
   };
   const waited: Promise<unknown>[] = [];
   const event = {
@@ -89,6 +91,16 @@ describe("nitroPageCache", () => {
     for (const sent of [
       await send({ key: "https://site.test/a", setCookie: "cart=1" }),
       await send({ key: "https://site.test/a", body: new Uint8Array(1) }),
+    ]) {
+      expect(sent.header).toBe("BYPASS");
+      expect(await sent.store.get("https://site.test/a")).toBeUndefined();
+    }
+  });
+
+  it("stores no page that forbids caching or varies, by a header that is only on the event", async () => {
+    for (const sent of [
+      await send({ key: "https://site.test/a", cacheControl: "private" }),
+      await send({ key: "https://site.test/a", vary: "Cookie" }),
     ]) {
       expect(sent.header).toBe("BYPASS");
       expect(await sent.store.get("https://site.test/a")).toBeUndefined();
