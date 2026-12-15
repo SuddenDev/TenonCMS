@@ -299,6 +299,7 @@ export function defineCms<
       webhooks,
       localApi: (scope) => createLocalApi(core, scope),
       site: siteConfig,
+      cacheMaxAge: pageCache?.maxAge,
       cors,
       media,
       richtext,

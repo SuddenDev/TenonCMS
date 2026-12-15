@@ -20,7 +20,7 @@ Draft saves check types and run the before hooks, then save the pending version.
 
 ## Content version
 
-The content version is a string that changes with every change of published content. A cache of rendered pages puts it into its key (`src/page-cache/`), and `GET /content-version` (`endpoints/version.endpoint.ts`) answers it without a caller lookup. `bumpContentVersion()` (`db/queries/meta/`) writes a new value in the transaction of the change, so a rollback keeps the old one.
+The content version is a string that changes with every change of published content. A cache of rendered pages puts it into its key (`src/page-cache/`), and `GET /content-version` (`endpoints/version.endpoint.ts`) answers it without a caller lookup. With the `cache` option, it is also the weak `ETag` of a published read that every visitor gets, together with the current `maxAge` window (`../http/middleware/read-cache.middleware.ts`). `bumpContentVersion()` (`db/queries/meta/`) writes a new value in the transaction of the change, so a rollback keeps the old one.
 
 `runChangeHooks()` (`lifecycle/run-change-hooks.ts`) runs the `afterChange` or `afterDelete` hooks and then bumps. Every stage that changes what published reads return ends there: `persist-document.ts`, `unpublish-document.ts`, `remove-locale.ts` and `remove-document.ts`, for media too. Writes without these hooks bump themselves: a reorder, a structure switch of an entry without drafts, an import and a prune that deletes. Draft saves and discards do not bump. A new write path that changes published data MUST do one of the two, or cached pages stay stale until they expire.
 
