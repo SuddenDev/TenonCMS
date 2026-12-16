@@ -34,7 +34,10 @@ function makeApi(version = "v1") {
 const page = (path = "/about", headers: Record<string, string> = {}, method = "GET") =>
   new Request(`https://site.test${path}`, { method, headers });
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe("lookupPage", () => {
   it("skips the cache for requests that are not anonymous page reads", async () => {
@@ -192,6 +195,98 @@ describe("lookupPage", () => {
 
     expect(await lookupPage(page(), makeCms(), down, { store })).toEqual({});
     expect(await lookupPage(page(), makeCms(), broken, { store })).toEqual({});
+  });
+});
+
+describe("a content version that is slow to arrive", () => {
+  /** A CMS object that sleeps: it answers the version only once `wake()` runs. */
+  function sleepingApi(version: string) {
+    const awake = Promise.withResolvers<void>();
+    return {
+      wake: () => awake.resolve(),
+      fetch: () => awake.promise.then(() => Response.json({ version })),
+    };
+  }
+
+  /** Collects what a request leaves to run after its answer. */
+  function background() {
+    const work: Promise<unknown>[] = [];
+    return { waitUntil: (p: Promise<unknown>) => void work.push(p), done: () => Promise.all(work) };
+  }
+
+  /** A store that holds `/about` under the version `v1`, as an earlier process left it. */
+  async function storedPage(store = memoryStore()) {
+    const cms = makeCms();
+    const { waitUntil, done } = background();
+    const { key } = await lookupPage(page(), cms, makeApi("v1"), { store, now: 0, waitUntil });
+    await storePage(key!, html, cms, store);
+    await done();
+    return { cms, store };
+  }
+
+  it("serves the stored page without the answer, also in a new process", async () => {
+    const { cms, store } = await storedPage();
+    const asleep = sleepingApi("v1");
+    const { waitUntil } = background();
+
+    for (const instance of [cms, makeCms()]) {
+      const hit = await lookupPage(page(), instance, asleep, { store, now: 60_000, waitUntil });
+      expect(hit.response?.headers.get("x-tenon-cache")).toBe("HIT");
+    }
+  });
+
+  it("renders again once the new version arrived in the background", async () => {
+    const { store } = await storedPage();
+    const cms = makeCms();
+    const asleep = sleepingApi("v2");
+    const { waitUntil, done } = background();
+    const lookup = () => lookupPage(page(), cms, asleep, { store, now: 60_000, waitUntil });
+
+    expect((await lookup()).response).toBeDefined();
+    asleep.wake();
+    await done();
+
+    expect((await lookup()).response).toBeUndefined();
+    const otherProcess = await lookupPage(page(), makeCms(), sleepingApi("v2"), {
+      store,
+      waitUntil,
+    });
+    expect(otherProcess.response).toBeUndefined();
+  });
+
+  it("uses an answer that arrives at once, so a publish shows on the next request", async () => {
+    const { cms, store } = await storedPage();
+    const { waitUntil } = background();
+
+    const next = await lookupPage(page(), cms, makeApi("v2"), { store, now: 60_000, waitUntil });
+
+    expect(next.response).toBeUndefined();
+  });
+
+  it("waits for the answer on a host that MAY stop work after the response", async () => {
+    const { cms, store } = await storedPage();
+    vi.stubGlobal("caches", {});
+    const asleep = sleepingApi("v2");
+
+    const lookup = lookupPage(page(), cms, asleep, { store, now: 60_000 });
+    setTimeout(asleep.wake, 100);
+
+    expect((await lookup).response).toBeUndefined();
+  });
+
+  it("skips the cache after the background read failed", async () => {
+    const { cms, store } = await storedPage();
+    const { waitUntil, done } = background();
+    const failing = {
+      fetch: () =>
+        new Promise<Response>((_, fail) => setTimeout(() => fail(new Error("down")), 80)),
+    };
+    const lookup = () => lookupPage(page(), cms, failing, { store, now: 60_000, waitUntil });
+
+    expect((await lookup()).response).toBeDefined();
+    await done();
+
+    expect(await lookup()).toEqual({});
   });
 });
 

@@ -111,7 +111,15 @@ function vercelContext(): VercelContext | undefined {
 
 const vercelCache = () => vercelContext()?.cache;
 
-/** Keeps a Vercel function alive until `promise` settles. Does nothing on another host. */
-export function hostWaitUntil(promise: Promise<unknown>): void {
-  vercelContext()?.waitUntil?.(promise);
+/**
+ * Keeps the host alive for work after an answer: the `waitUntil` of the request on Vercel. A server process keeps
+ * running, so there it has nothing to do.
+ * @returns `undefined` on a host with the web's `caches`, such as Cloudflare and Netlify. It MAY stop such work, so
+ * the caller passes the host's own `waitUntil`.
+ */
+export function hostWaitUntil(): ((promise: Promise<unknown>) => void) | undefined {
+  const vercel = vercelContext();
+  if (vercel) return vercel.waitUntil && ((promise) => vercel.waitUntil!(promise));
+  if ((globalThis as { caches?: WebCaches }).caches) return undefined;
+  return () => {};
 }

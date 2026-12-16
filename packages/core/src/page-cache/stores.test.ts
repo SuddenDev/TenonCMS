@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { memoryStore } from "./memory-store.ts";
-import { cacheApiStore, vercelStore } from "./stores.ts";
+import { cacheApiStore, hostWaitUntil, vercelStore } from "./stores.ts";
 
 const page = (body: string, headers: [string, string][] = [["content-type", "text/html"]]) => ({
   headers,
@@ -120,5 +120,23 @@ describe("vercelStore", () => {
     cache.entries.set(hash!, { key: "https://site.test/b", ...page("<p>b</p>") });
 
     expect(await store.get("https://site.test/a")).toBeUndefined();
+  });
+});
+
+describe("hostWaitUntil", () => {
+  afterEach(() => void vi.unstubAllGlobals());
+
+  it("hands the work to Vercel, lets a server process run, and gives nothing on an edge host", () => {
+    const work = Promise.resolve();
+    expect(() => hostWaitUntil()!(work)).not.toThrow();
+
+    vi.stubGlobal("caches", {});
+    expect(hostWaitUntil()).toBeUndefined();
+
+    const waitUntil = vi.fn();
+    const symbol = Symbol.for("@vercel/request-context");
+    vi.stubGlobal(symbol as unknown as string, { get: () => ({ waitUntil }) });
+    hostWaitUntil()!(work);
+    expect(waitUntil).toHaveBeenCalledWith(work);
   });
 });
