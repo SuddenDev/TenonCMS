@@ -34,7 +34,8 @@ Deletion registers `deleteWithVariants()` and `afterDelete` with the same transa
 | `runtime/create-media-core.ts`                    | Resolves the option with defaults, checks presets and providers, builds the allowlist and the origin; `mediaOf()`.                             |
 | `runtime/read-media.ts`                           | `loadMedia()` and `readMedia()`, which adds URLs with the global image options.                                                                |
 | `runtime/run-media-hooks.ts`                      | Runs host hooks, then plugin hooks in registration order.                                                                                      |
-| `runtime/image-attrs.ts`                          | `imageAttrs()` and `pictureAttrs()`: `<img>` and `<picture>` attributes of a populated image. Type imports only.                               |
+| `runtime/image-attrs.ts`                          | `imageAttrs()` and `pictureAttrs()`: attributes of `<img>` and `<picture>`. High priority turns off lazy loading. Type imports only.           |
+| `runtime/main-image.ts`                           | `findMainImage()`: the first large image of the first block. `createMainImages()`: its store for renderers without a context.                  |
 | `operations/uploads/*.operation.ts`               | The upload steps `create`, `putPart`, `complete` and `abort` (with `discard()`), and `upload()` for the local API.                             |
 | `operations/uploads/check-file.ts`                | Checks the announced size and type.                                                                                                            |
 | `operations/uploads/place-file.ts`                | Runs `beforeUpload` and picks a free filename.                                                                                                 |

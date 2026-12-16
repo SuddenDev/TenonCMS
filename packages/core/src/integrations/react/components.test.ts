@@ -66,6 +66,77 @@ describe("Blocks", () => {
       html(h(Blocks, { blocks, components: { hero: Hero }, edit, asChild: true }, h("section"))),
     ).toBe('<section><h1 data-cms="pages:p1:content.0.title">Hi</h1></section>');
   });
+
+  describe("picks the main image", () => {
+    const photo = (src: string, width = 1600, height = 900) => ({
+      id: src,
+      mimeType: "image/webp",
+      src,
+      srcset: "",
+      width,
+      height,
+    });
+    const block = (id: string, image: object, extra = {}) => ({
+      id,
+      blockType: "photo",
+      image,
+      ...extra,
+    });
+    const Photo = ({ block }: BlockProps<{ image: any; logo?: any; loading?: "lazy" }>) =>
+      h(
+        "div",
+        null,
+        h(Image, { image: block.logo }),
+        h(Image, { image: block.image, ...(block.loading && { loading: block.loading }) }),
+      );
+    const Section = ({ block }: BlockProps<{ blocks: any[] }>) =>
+      h(Blocks, { blocks: block.blocks, components });
+    const components = { photo: Photo, section: Section };
+    // Photos that load eagerly with high priority. Checks that all others are lazy.
+    const eager = (blocks: { blockType: string }[]) => {
+      const images = html(h(Blocks, { blocks, components })).match(/<img[^>]*>/g) ?? [];
+      const high = images.filter((img) => img.includes('fetchPriority="high"'));
+      for (const img of images)
+        expect(img).toContain(high.includes(img) ? 'loading="eager"' : 'loading="lazy"');
+      return high.map((img) => img.match(/src="([^"]*)"/)![1]);
+    };
+
+    it("loads only the first large image of the first block eagerly", () => {
+      const logo = photo("/logo.webp", 200, 80);
+      expect(eager([block("1", photo("/a"), { logo }), block("2", photo("/b"))])).toEqual(["/a"]);
+    });
+
+    it("picks none without a large image in the first block, or without blocks", () => {
+      const small = photo("/icon.webp", 64, 64);
+      expect(eager([block("1", small), block("2", photo("/b"))])).toEqual([]);
+      expect(eager([])).toEqual([]);
+    });
+
+    it("skips a block type without a component", () => {
+      const missing = { blockType: "missing", image: photo("/x") };
+      expect(eager([missing, block("2", photo("/b"))])).toEqual(["/b"]);
+    });
+
+    it("keeps an explicit lazy loading", () => {
+      expect(eager([block("1", photo("/a"), { loading: "lazy" })])).toEqual([]);
+    });
+
+    it("picks one image with nested blocks", () => {
+      const section = (id: string, src: string) => ({
+        id,
+        blockType: "section",
+        blocks: [block(`${id}.1`, photo(src))],
+      });
+      expect(eager([section("1", "/a"), section("2", "/b")])).toEqual(["/a"]);
+    });
+
+    it("picks the new first block on a later render with the same images", () => {
+      const blocks = [block("1", photo("/a")), block("2", photo("/b"))];
+      expect(eager(blocks)).toEqual(["/a"]);
+      expect(eager(blocks)).toEqual(["/a"]);
+      expect(eager(blocks.toReversed())).toEqual(["/b"]);
+    });
+  });
 });
 
 describe("Richtext", () => {
