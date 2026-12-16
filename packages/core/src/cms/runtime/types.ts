@@ -2,6 +2,7 @@ import type { CmsUser } from "../../admin/index.d.ts";
 import type { ApiKeyCaller } from "../../api-keys/types.ts";
 import type { OAuthBinding } from "../../auth/oauth-binding.ts";
 import type { AdminRuntime } from "../../admin/merge/merge-options.ts";
+import type { RichtextOutput } from "../../richtext/config/output.ts";
 import type { RichtextRegistration } from "../../richtext/config/types.ts";
 import type { Localization } from "../config/options.ts";
 import type { MediaCore } from "../../media/runtime/create-media-core.ts";
@@ -79,6 +80,8 @@ export type Core = {
   media?: MediaCore;
   /** The rich text extensions of the plugins and the host, by feature name. Writes validate against them. */
   richtext: Record<string, RichtextRegistration>;
+  /** What a read without its own `richtext` option returns for rich text. */
+  richtextOutput: RichtextOutput;
   /** Instance-owned server-side delivery. Rejects without email configuration. */
   email: EmailApi;
   /** The built-in email templates with the host's replacements. Missing without email configuration. */

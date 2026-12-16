@@ -1360,7 +1360,7 @@ describe("URLs for a site on another origin", () => {
     };
     const download = { reference: { collection: "media", id: pdf.id } };
     const post = await cms.create("posts", { hero: image.id, body, download } as never);
-    const read = (await cms.findById("posts", post.id)) as any;
+    const read = (await cms.findById("posts", post.id, { richtext: "json" })) as any;
 
     const urlsOf = (doc: any) => [
       ...[doc.url, doc.src, doc.thumbnail].filter(Boolean),

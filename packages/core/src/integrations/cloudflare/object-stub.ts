@@ -1,5 +1,6 @@
 import { databaseOf } from "../../cms/create-cms.ts";
 import type { DatabaseOptions } from "../../db/create-db.ts";
+import { withMediaCache } from "./media-cache.ts";
 import type { DurableObjectStub } from "./object-client.ts";
 
 /** Where Cloudflare creates the CMS object. Without it, the object is created near the first request it ever gets. */
@@ -35,7 +36,7 @@ export type DurableObjectNamespace = {
 
 /**
  * The stub of the CMS object. Every request to the CMS MUST go through it, so the Worker reads the object that the
- * config places.
+ * config places. Public media files come from the cache of the data center, see {@link withMediaCache}.
  * @param namespace The binding of the object, `env.CMS`.
  * @param cms The instance that `defineCms()` returns. Its `durableObject()` options place the object.
  * @throws For an instance from `withSession()`, `withDrafts()` or `withDatabase()`.
@@ -45,7 +46,8 @@ export function cmsObjectStub(namespace: DurableObjectNamespace, cms: object): D
   const { jurisdiction, locationHint } = placement;
 
   const placed = jurisdiction ? inJurisdiction(namespace, jurisdiction) : namespace;
-  return placed.getByName("cms", locationHint && { locationHint });
+  const stub = placed.getByName("cms", locationHint && { locationHint });
+  return withMediaCache(stub, cms);
 }
 
 /**

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminBarContext } from "../../admin/index.d.ts";
-import { isLivePreview, preview, type Unsubscribe } from "../index.ts";
+import { getDrafts, isLivePreview, merge, preview, type Unsubscribe } from "../index.ts";
 import { builtIns } from "./admin-bar-items.ts";
 import { setReadDocuments } from "./store.ts";
 
@@ -107,8 +107,35 @@ describe("preview", () => {
       });
     window.dispatchEvent(message());
     window.dispatchEvent(message("de"));
-    const { getDrafts } = await import("./store.ts");
     expect(getDrafts()["posts:9"]).toEqual({ title: "N", locale: "de" });
+  });
+
+  it("gives the page the HTML the admin rendered, and none that the content holds", async () => {
+    window.name = "tenon-preview-posts:8";
+    const opener = { postMessage: vi.fn() };
+    vi.stubGlobal("opener", opener);
+    stop = preview({ admin: "https://admin.test/admin" });
+    await vi.dynamicImportSettled();
+    const text = { type: "doc", content: [], html: "<b>content</b>", output: "html" };
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: {
+          type: "draft",
+          collection: "posts",
+          id: "8",
+          data: { items: [{ id: "i1", body: text }], other: { ...text } },
+          richtext: { output: "html", html: { "items.0.body": "<p>admin</p>" } },
+        },
+        origin: "https://admin.test",
+        source: opener as never,
+      }),
+    );
+    const page = { id: "8", items: [{ id: "i1", body: "<p>old</p>" }], other: "<p>old</p>" };
+    expect(merge("posts", page, getDrafts())).toEqual({
+      id: "8",
+      items: [{ id: "i1", body: "<p>admin</p>" }],
+      other: "<p>old</p>",
+    });
   });
 
   it("patches only drafts in the language of the page", async () => {

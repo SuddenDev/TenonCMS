@@ -14,6 +14,7 @@ import type { RoleOptions } from "../../users/roles.ts";
 import type { McpOptions } from "../../mcp/tool-access.ts";
 import type { DatabaseOptions } from "../../db/create-db.ts";
 import type { LlmsOptions, RobotsOptions, SitemapOptions } from "../../seo/config/types.ts";
+import type { RichtextOutput } from "../../richtext/config/output.ts";
 import type { RichtextOptions } from "../../richtext/config/types.ts";
 import type {
   Block,
@@ -154,6 +155,7 @@ export type CmsOptions<
   L extends string = string,
   B extends Record<string, Block> = {},
   PR extends readonly Preset[] = [],
+  R extends RichtextOutput = RichtextOutput,
 > = {
   /**
    * Blocks that `blocks` fields name instead of defining them: `blocks: { section: "section" }`. A shared block MAY
@@ -183,7 +185,13 @@ export type CmsOptions<
    * Tiptap extensions for `richtext` fields, keyed by the feature name a field's `allowed` lists. Each has a `schema`
    * that validates writes on the server and a `clientRef()` to the editor's browser code. Plugins add their own.
    */
-  richtext?: RichtextOptions;
+  richtext?: RichtextOptions & {
+    /**
+     * What reads return for rich text: `html`, the rendered HTML, or `json`, the stored Tiptap document. A read
+     * overrides it with its `richtext` option. Default: `html`.
+     */
+    output?: R;
+  };
   /**
    * The admin's path, branding, custom fields, custom pages and the admin bar. Inline or imported from your own
    * module; check an extracted object with `satisfies AdminOptions` from `tenoncms/admin`. Plugins add their own.

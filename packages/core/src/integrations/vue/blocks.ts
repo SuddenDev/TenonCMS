@@ -10,12 +10,12 @@ import {
   toRaw,
 } from "vue";
 import { findMainImage, type IsMainImage } from "../../media/runtime/main-image.ts";
-import { type BlocksEdit, editBlock } from "../../preview/runtime/bind-elements.ts";
+import { type BlocksEdit, editBlock } from "../../preview/runtime/binding.ts";
 import { primitiveProps, renderPrimitive } from "./primitive.ts";
 
 type Block = { id?: string; blockType: string };
 
-export type { BlocksEdit } from "../../preview/runtime/bind-elements.ts";
+export type { BlocksEdit } from "../../preview/runtime/binding.ts";
 
 const editKey: InjectionKey<(block: { id?: string }, path?: string) => string | undefined> =
   Symbol("tenon-blocks");

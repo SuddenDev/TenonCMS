@@ -15,7 +15,7 @@ import {
   type Checked,
   type Collections as HttpCollections,
   type CountOptions,
-  createClient,
+  createReadClient,
   type DocumentOf,
   type FindOptions,
   type GlobalOf,
@@ -24,6 +24,7 @@ import {
   localizePath,
   type Locale,
   type Localization,
+  type ReadClient,
   type ReadOptions,
   type SeoTemplates,
   seoHead,
@@ -50,7 +51,7 @@ type Depth = (typeof cms)["populate"]["depth"];
 
 type L = Locale<typeof cms>;
 
-type Client = ReturnType<typeof createClient<typeof cms>>;
+type Client = ReadClient<typeof cms>;
 // Untyped by locale, so the helpers work for every instance; `null` without `localization`.
 type Config = Localization<string> | null;
 type Alternates = Record<string, string> | null;
@@ -63,7 +64,7 @@ function useClient(): Client {
   const event = useRequestEvent();
   let client = clients.get(nuxtApp);
   if (!client) {
-    client = createClient<typeof cms>({
+    client = createReadClient<typeof cms>({
       fetch: event && ((input, init) => event.fetch(String(input), init)),
       shareReads: !!event,
     });

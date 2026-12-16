@@ -1,5 +1,6 @@
 import type { AuthOptions } from "../auth/config/options.ts";
 import type { JobsApi, RunResult } from "../jobs/types.ts";
+import type { RichtextOutput } from "../richtext/config/output.ts";
 import type { Schema } from "../schema/index.ts";
 import type { sitemapEntries } from "../seo/sitemap-entries.ts";
 import type { UsersApi } from "../users/types.ts";
@@ -9,7 +10,7 @@ import type { createRuntime } from "./runtime/create-runtime.ts";
 
 /**
  * What `defineCms()` returns: the local API of schema `T` and the entry points of the host. `D` is the default populate
- * depth, `L` the union of the configured locales and `A` the `auth` option.
+ * depth, `L` the union of the configured locales, `A` the `auth` option and `R` the default output of rich text.
  *
  * It MUST stay an interface. TypeScript writes an interface by name into declarations. It writes an inferred or aliased
  * object type out in full, with the schema in every method, and runs out of memory.
@@ -19,10 +20,13 @@ export interface CmsInstance<
   D extends number,
   L extends string,
   A extends AuthOptions,
-> extends Api<T, D, L> {
+  R extends RichtextOutput = "html",
+> extends Api<T, D, L, R> {
   schema: T;
   auth: ReturnType<typeof createRuntime<A>>["auth"];
   populate: { depth: D; maxDepth: number };
+  /** The `richtext.output` option with its default. */
+  richtext: { output: R };
   /** The `localization` option with defaults, or `undefined`. `locales` keeps its literal types. */
   localization: Localization<L> | undefined;
   /** The `site` option: `url` as an origin, `undefined` without it; `name` defaults to `tenoncms`. */

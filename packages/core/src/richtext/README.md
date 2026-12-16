@@ -10,9 +10,17 @@ Owns the Tiptap document format, feature policy and rendering. Embedded CMS refe
 
 ## Follow a read
 
-`content/reads/read-results.ts` → `reads/resolve-richtext.ts` → `runtime/walk.ts`
+`content/reads/read-results.ts` → `reads/resolve-richtext.ts` → `runtime/walk.ts`, then `reads/render-fields.ts` → `runtime/render.ts`
 
-`resolveRichtext()` loads the targets through `resolveLinkTargets()` from links, using the caller's locale and perspective, then decorates the nodes. `runtime/render.ts` turns validated JSON into HTML without fetching references or mounting an editor. Deletion goes through `links/integrity/break-links.ts` in the deletion transaction.
+`resolveRichtext()` loads the targets through `resolveLinkTargets()` from links, using the caller's locale and perspective, then decorates the nodes. `runtime/render.ts` turns validated JSON into HTML without fetching references or mounting an editor.
+
+`renderRichtextFields()` is the last stage of a read with the output `html`. It replaces every rich text value with HTML, also in groups, arrays, blocks and populated documents, with the `schema` of the registered extensions. It resolves the values that population skipped, so `populate: false` has links too. A value that cannot render becomes `""` and logs an error, so one document does not fail a list.
+
+The output is the read's `richtext` option, else `core.richtextOutput` from `richtext.output` (`config/output.ts`), else `html`. What needs JSON MUST ask for it: the admin's client (`shared/api.ts`), the MCP tools (`readsOf()`) and code that writes a value back. Write results do not pass `readDocs()` and stay JSON. A write of HTML fails with a hint.
+
+The live preview gets both outputs of a draft, and `merge()` picks the one the page reads. See [preview](../preview/README.md).
+
+Deletion goes through `links/integrity/break-links.ts` in the deletion transaction.
 
 ## Field configuration
 
@@ -36,7 +44,7 @@ A field's `classes` add `attrs.class` to paragraphs and headings (`block`) and a
 
 A link mark or image node holds `attrs.reference: { collection, id }`. A manually entered link instead holds `attrs.href`. A link mark with a reference MAY hold `attrs.suffix`, a query or fragment that `isLinkSuffix()` accepts; a read appends it to `href` with `withSuffix()`. A URL link holds its query and fragment in `href`, so a suffix without a reference is rejected. Link targets support `_self`, `_blank`, `_parent` and `_top`; new-tab links receive `noopener noreferrer`. HTTP(S), email, telephone, relative paths and fragments are supported. Executable schemes are rejected.
 
-`populate: false` returns stored JSON. Normal population decorates referenced links with the current collection `permalink` in `attrs.href`, and images with `attrs.src` and `attrs.srcset`. Collection preview URLs are never used as public link destinations. Resolution respects the read's perspective and locale, batches target loads by collection and runs target read hooks. It does not embed target documents or private fields. `attrs.broken` marks an unavailable target. Image alt text remains authored content.
+`populate: false` with `richtext: 'json'` returns the stored JSON. Normal population decorates referenced links with the current collection `permalink` in `attrs.href`, and images with `attrs.src` and `attrs.srcset`. Collection preview URLs are never used as public link destinations. Resolution respects the read's perspective and locale, batches target loads by collection and runs target read hooks. It does not embed target documents or private fields. `attrs.broken` marks an unavailable target. Image alt text remains authored content.
 
 `storedRichtext()` removes read decoration for saving. The write pipeline also removes it. Reference identities survive HTML clipboard operations through `data-cms-reference` attributes.
 
@@ -73,7 +81,7 @@ The server schema stays on the server; `/schema` sends only the browser referenc
 
 ## Rendering
 
-The frontend components render Tiptap JSON in an unstyled `<div>` (or the `as` element), both on the server and in the browser. They accept `content` (including `null` or `undefined`), optional `extensions` keyed by feature, and normal wrapper attributes. Vue also covers Nuxt. No editor is mounted and no admin typography is included.
+The frontend components put the HTML of a read, or Tiptap JSON, in an unstyled `<div>` (or the `as` element), both on the server and in the browser. They accept `content` (including `null` or `undefined`), optional `extensions` keyed by feature, and normal wrapper attributes. Vue also covers Nuxt. No editor is mounted and no admin typography is included.
 
 ```astro
 ---
@@ -99,7 +107,15 @@ import { Richtext } from "tenoncms/richtext/react";
 <Richtext content={post.body} className="prose" />;
 ```
 
-Use populated content for current media and internal-link URLs. The components do not fetch references themselves. Vue and React re-render when their content changes, including documents returned by the preview helpers.
+HTML content is shown as it is: it needs no renderer, no `extensions` and no populated read. The rest of this section is about JSON. Use populated JSON for current media and internal-link URLs. The components do not fetch references themselves. Vue and React re-render when their content changes, including documents returned by the preview helpers.
+
+The renderer brings Tiptap along, about 130 KB compressed, so the Vue and React components MUST NOT import `render.ts`. They use `richtextRenderer` from the package import `#tenon/richtext-renderer`. A server gets `renderer.ts` and renders at once. A browser gets `renderer.browser.ts`, whose `load()` imports the renderer on demand:
+
+- During hydration the HTML of the server stays, until `content` changes (React: is another object). A change of `extensions` alone does not render again.
+- Changed content shows the old HTML until the renderer is there.
+- New content in the browser, such as after a client navigation, waits for the renderer: a Vue component inside a `Suspense` holds it back, every other one stays empty for that moment.
+
+The `workerd` and `edge-light` conditions come before `browser` in `imports`, because bundlers for these servers set `browser` too. A bundler that still picks the browser file for a server gets a promise: Vue and React's streaming renderers wait for it.
 
 `renderRichtext(content, extensions?)` from `tenoncms/richtext` returns the same HTML for other templates. It uses Tiptap's static renderer, escapes text and attributes, validates URLs and rejects unsupported content rather than dropping it. Custom extensions MUST be trusted, work without a DOM and supply `renderHTML`; editor node views are not used. Pass their schema extensions as `{ featureName: [Extension] }`. The renderer does not change the input JSON.
 
@@ -109,17 +125,21 @@ Building the Tiptap schema costs more than rendering a document, so `renderRicht
 
 ## Files
 
-| Path                         | Responsibility                                                       |
-| ---------------------------- | -------------------------------------------------------------------- |
-| `index.ts`                   | Public exports for `tenoncms/richtext`.                              |
-| `config/types.ts`            | Document, reference, extension registration and editor contracts.    |
-| `config/merge-richtext.ts`   | Merges plugin and host extensions; rejects duplicate names.          |
-| `config/check-config.ts`     | Field feature checks after plugin registrations merge.               |
-| `runtime/extensions.ts`      | Built-in Tiptap features and the shared editor/server schema.        |
-| `runtime/validation.ts`      | JSON shape, URL safety, feature and content checks.                  |
-| `runtime/walk.ts`            | Document traversal, reference extraction and stored JSON.            |
-| `runtime/render.ts`          | Validated HTML rendering for frontend components and direct callers. |
-| `reads/resolve-richtext.ts`  | Link and image URL decoration from the resolved targets.             |
-| `writes/prepare-richtext.ts` | Write normalization, deletion markers and content validation.        |
+| Path                          | Responsibility                                                                    |
+| ----------------------------- | --------------------------------------------------------------------------------- |
+| `index.ts`                    | Public exports for `tenoncms/richtext`.                                           |
+| `config/types.ts`             | Document, reference, extension registration and editor contracts.                 |
+| `config/output.ts`            | The `html` or `json` output of reads: its types and the `richtext.output` option. |
+| `config/merge-richtext.ts`    | Merges plugin and host extensions; rejects duplicate names.                       |
+| `config/check-config.ts`      | Field feature checks after plugin registrations merge.                            |
+| `runtime/extensions.ts`       | Built-in Tiptap features and the shared editor/server schema.                     |
+| `runtime/validation.ts`       | JSON shape, URL safety, feature and content checks.                               |
+| `runtime/walk.ts`             | Document traversal, reference extraction and stored JSON.                         |
+| `runtime/render.ts`           | Validated HTML rendering for frontend components and direct callers.              |
+| `runtime/renderer.ts`         | `richtextRenderer` for servers: `renderRichtext()` at once.                       |
+| `runtime/renderer.browser.ts` | `richtextRenderer` for browsers: loads `render.ts` on demand.                     |
+| `reads/resolve-richtext.ts`   | Link and image URL decoration from the resolved targets.                          |
+| `reads/render-fields.ts`      | The HTML of every rich text value in read documents.                              |
+| `writes/prepare-richtext.ts`  | Write normalization, deletion markers and content validation.                     |
 
 Internal browser code MUST use type-only imports from `config/types.ts` and import runtime functions from their leaves. Runtime files MUST stay free of the CMS runtime and database imports. The public export names and package paths stay independent of this source layout. The admin lazy-loads the rich-text field and its Tiptap dependencies.

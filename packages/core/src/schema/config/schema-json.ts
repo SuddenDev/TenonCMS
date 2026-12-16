@@ -3,6 +3,7 @@ import type { Localization } from "../../cms/config/options.ts";
 import type { Caller } from "../../cms/runtime/types.ts";
 import { isObject } from "../condition.ts";
 import type { Schema } from "../index.ts";
+import type { RichtextOutput } from "../../richtext/config/output.ts";
 import type { Role } from "../../users/roles.ts";
 import { tableColumns } from "../../collections/config/columns.ts";
 
@@ -17,6 +18,8 @@ export type SchemaExtras = {
   roles: Role[];
   /** Whether email is configured. */
   email: boolean;
+  /** What reads return for rich text, so the live preview sends the same. */
+  richtext: RichtextOutput;
   /** Whether `/mcp` is on, so the admin offers agent tokens. */
   mcp?: boolean;
 };
@@ -32,7 +35,7 @@ export type SchemaFor = (visitor: Caller) => Promise<Record<string, any>>;
  */
 export function schemaJson(
   schema: Schema,
-  { media, site, admin, view = "pane", localization, roles, email, mcp }: SchemaExtras,
+  { media, site, admin, view = "pane", localization, roles, email, richtext, mcp }: SchemaExtras,
 ): Record<string, any> {
   const names = new Map(Object.entries(schema.blocks ?? {}).map(([name, b]) => [b, name]));
   const publicSchema = JSON.parse(JSON.stringify(schema, publicValue(names)));
@@ -55,6 +58,7 @@ export function schemaJson(
     };
   publicSchema.roles = roles;
   publicSchema.email = email;
+  publicSchema.richtext = richtext;
   if (mcp) publicSchema.mcp = true;
 
   return publicSchema;

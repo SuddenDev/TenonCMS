@@ -21,7 +21,13 @@
   ],
   "type": "module",
   "imports": {
-    "#tenon/client-registry": "./dist/admin/empty-registry.mjs"
+    "#tenon/client-registry": "./dist/admin/empty-registry.mjs",
+    "#tenon/richtext-renderer": {
+      "workerd": "./dist/richtext/runtime/renderer.mjs",
+      "edge-light": "./dist/richtext/runtime/renderer.mjs",
+      "browser": "./dist/richtext/runtime/renderer.browser.mjs",
+      "default": "./dist/richtext/runtime/renderer.mjs"
+    }
   },
   "exports": {
     ".": {

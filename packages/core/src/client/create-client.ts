@@ -11,11 +11,10 @@ import {
 import type { JobFilter } from "../jobs/types.ts";
 import type { ScheduleOptions } from "../schedule/types.ts";
 import type { Schema } from "../schema/index.ts";
-import { API_BASE, API_KEY_HEADER, DEVICE_CLIENT_ID } from "./constants.ts";
+import { API_BASE, DEVICE_CLIENT_ID } from "./constants.ts";
 import { CmsError } from "./errors.ts";
-import { createRequest, readReply } from "./create-request.ts";
-import { readQuery, type ReadQuery, whereQuery } from "./read-query.ts";
-import { sharedReads } from "./shared-reads.ts";
+import { connect, readReply } from "./create-request.ts";
+import { readMethods } from "./create-read-client.ts";
 import type {
   Client,
   ClientOptions,
@@ -27,12 +26,6 @@ import type {
 } from "./types/index.ts";
 import { createUpload, sendFile } from "./upload.ts";
 
-type FindQuery = ReadQuery & {
-  where?: object;
-  sort?: string | readonly string[];
-  limit?: number;
-  offset?: number;
-};
 const when = (at: ScheduleOptions["at"]) =>
   typeof at === "string" ? at : new Date(at).toISOString();
 
@@ -56,51 +49,22 @@ type Discard = DiscardOption<{ localization: { locales: string[] } }>;
  * const client = createClient()
  * const posts = await client.find('posts', { where: { featured: true } })
  */
-export function createClient<C extends { schema: Schema } = RegisteredCms>({
-  baseUrl = "",
-  fetch: hostFetch = fetch,
-  apiKey,
-  shareReads = false,
-}: ClientOptions = {}): Client<C> {
-  const fetchFn = shareReads ? sharedReads(hostFetch) : hostFetch;
-  const auth: Record<string, string> = apiKey ? { [API_KEY_HEADER]: apiKey } : {};
-  const request = createRequest(baseUrl, fetchFn, auth);
-  const uploader = { request, baseUrl, fetchFn, auth };
-  const upload = createUpload(uploader);
+export function createClient<C extends { schema: Schema } = RegisteredCms>(
+  options: ClientOptions = {},
+): Client<C> {
+  const connection = connect(options);
+  const { request, baseUrl, fetchFn, auth } = connection;
+  const upload = createUpload(connection);
 
   const enc = encodeURIComponent;
   const collection = (name: string) => `/collections/${enc(name)}`;
   const doc = (name: string, id: string) => `${collection(name)}/${enc(id)}`;
   const global = (name: string) => `/globals/${enc(name)}`;
   const user = async (path: string, data: object) => (await request("POST", path, data)).user;
-  // Kept per client, so a language switch asks once.
-  let localization: Promise<unknown> | undefined;
 
   // The implementation is untyped; `Client` types it for the host.
   const client = {
-    find: (name: string, { where, sort, limit, offset, ...read }: FindQuery = {}) =>
-      request("GET", collection(name), undefined, {
-        ...whereQuery(where),
-        sort: typeof sort === "string" ? sort : sort?.join(","),
-        ...(limit && { limit }),
-        offset,
-        ...readQuery(read),
-      }),
-
-    findOne: async (name: string, options: FindQuery) =>
-      (await client.find(name, { ...options, limit: 1 }))[0],
-
-    count: async (name: string, { where, locale, fallback }: FindQuery = {}) =>
-      (
-        await request("GET", `${collection(name)}/count`, undefined, {
-          ...whereQuery(where),
-          locale,
-          fallback,
-        })
-      ).count,
-
-    findById: (name: string, id: string, options: ReadQuery = {}) =>
-      request("GET", doc(name, id), undefined, readQuery(options)),
+    ...readMethods(request),
 
     create: (name: string, data: unknown, { locale }: Write = {}) =>
       request("POST", collection(name), data, { locale }),
@@ -173,9 +137,6 @@ export function createClient<C extends { schema: Schema } = RegisteredCms>({
     delete: (name: string, id: string, options: DeleteOptions = {}) =>
       request("DELETE", doc(name, id), undefined, options),
 
-    getGlobal: (name: string, options: ReadQuery = {}) =>
-      request("GET", global(name), undefined, readQuery(options)),
-
     setGlobal: (name: string, data: unknown, { locale, updatedAt }: Save = {}) =>
       request("PUT", global(name), data, { locale, updatedAt }),
 
@@ -226,12 +187,6 @@ export function createClient<C extends { schema: Schema } = RegisteredCms>({
       (await request("POST", `${global(name)}/preview-url`, data, { locale })).url,
 
     getSchema: () => request("GET", "/schema"),
-
-    localization: () =>
-      (localization ??= request("GET", "/localization").catch((error) => {
-        localization = undefined;
-        throw error;
-      })),
 
     signUp: (data: object) => user("/auth/sign-up/email", data),
 
@@ -406,7 +361,7 @@ export function createClient<C extends { schema: Schema } = RegisteredCms>({
       });
       if (plan) {
         const path = `/import/uploads/${enc(plan.id)}`;
-        return sendFile(uploader, path, archive, plan, { onProgress, signal }, (parts) =>
+        return sendFile(connection, path, archive, plan, { onProgress, signal }, (parts) =>
           request("POST", `${path}/complete`, { parts }, Object.fromEntries(query)),
         );
       }

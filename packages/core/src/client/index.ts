@@ -1,4 +1,5 @@
 export { createClient } from "./create-client.ts";
+export { createReadClient, type ReadClient } from "./create-read-client.ts";
 export { createRequestClient } from "./create-request-client.ts";
 export { CmsError } from "./errors.ts";
 export { API_BASE, API_KEY_HEADER, LOCK_TTL } from "./constants.ts";

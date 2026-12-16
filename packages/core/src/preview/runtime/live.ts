@@ -1,4 +1,5 @@
 import { Idiomorph } from "idiomorph";
+import { isObject } from "../../schema/condition.ts";
 import type { PreviewMessage, Unsubscribe } from "../config/types.ts";
 import { isPreviewMessage } from "./message.ts";
 import { startAdminBar } from "./admin-bar.ts";
@@ -10,8 +11,9 @@ import {
   pageDocuments,
   patchAll,
   pickBound,
+  valueAt,
 } from "./bind-elements.ts";
-import { setDraft } from "./store.ts";
+import { setDraft, setRenderedRichtext } from "./store.ts";
 
 const STYLE =
   "[data-cms-edit] [data-cms]:hover{outline:2px dashed #3b82f6;outline-offset:2px;cursor:pointer}" +
@@ -62,7 +64,11 @@ export const startLive = (name: string, morph: boolean, admin: string | false): 
     if (message.type === "ready") {
       channel.post({ type: "mode", edit: html.hasAttribute("data-cms-edit") });
     } else if (message.type === "draft") {
-      const { collection, id, data, locale } = message;
+      const { collection, id, data, locale, richtext } = message;
+      for (const [path, html] of Object.entries(richtext?.html ?? {})) {
+        const value = valueAt(data, path);
+        if (isObject(value)) setRenderedRichtext(value, { html, output: richtext!.output });
+      }
       setDraft(collection, id, locale ? { ...data, locale } : data);
       patchAll(document);
     } else if (message.type === "mode") {

@@ -3,7 +3,7 @@ import { isAnonymousRequest } from "../auth/get-caller.ts";
 import { API_BASE } from "../client/constants.ts";
 import { pageCacheOf } from "../cms/create-cms.ts";
 import { htmlCacheControl } from "./html-cache-control.ts";
-import { pageStore, type PageStore } from "./stores.ts";
+import { hostWaitUntil, pageStore, type PageStore } from "./stores.ts";
 
 /** The response header that tells how the page cache answered: `HIT`, `MISS` or `BYPASS`. */
 export const PAGE_CACHE_HEADER = "x-tenon-cache";
@@ -12,6 +12,9 @@ export const PAGE_CACHE_HEADER = "x-tenon-cache";
 const KEY_PARAM = "tenon-page";
 // How long a process trusts the content version it read. A publish shows after at most this long.
 const VERSION_FRESH_MS = 5000;
+// How long a visitor waits for a new content version when an older one is known. An awake CMS nearby answers in time.
+// One that sleeps or runs far away does not.
+const VERSION_WAIT_MS = 50;
 // Headers that describe the bytes of one response. A stored page is sent again as a new body.
 const BODY_HEADERS = ["content-length", "content-encoding", "transfer-encoding"];
 
@@ -43,11 +46,18 @@ export type LookupOptions = {
   build?: string;
   /** Default: the store of the host, from `pageStore()`. */
   store?: PageStore;
+  /**
+   * Keeps the host alive for work after the answer. With it, a slow content version does not hold up a stored page:
+   * the last known version stands in, and the new one counts from the next request on. Without it, the lookup waits,
+   * because a host that stops the work would serve old pages until they expire. Default: `hostWaitUntil()`.
+   */
+  waitUntil?(promise: Promise<unknown>): void;
   /** The time in milliseconds. A test passes its own. */
   now?: number;
 };
 
-const versions = new WeakMap<object, { version: string; until: number }>();
+/** The content version a process read last. `version` is `undefined` after a read that failed. */
+const versions = new WeakMap<object, { version: string | undefined; until: number }>();
 
 /**
  * Looks up the rendered page of a request in the page cache. The key holds the URL, the build and the content
@@ -64,11 +74,17 @@ export async function lookupPage(
   request: Request,
   cms: object,
   api: ContentApi,
-  { build = buildId(), store = pageStore(), now = Date.now() }: LookupOptions = {},
+  {
+    build = buildId(),
+    store = pageStore(),
+    waitUntil = hostWaitUntil(),
+    now = Date.now(),
+  }: LookupOptions = {},
 ): Promise<PageLookup> {
   // A dev server renders code that changes, so a stored page would hide the change.
   if (isDevelopment(env()) || !isAnonymousPageRead(request, cms)) return {};
-  const version = await contentVersion(cms, api, new URL(request.url).origin, now);
+  const { origin } = new URL(request.url);
+  const version = await contentVersion(cms, api, origin, { build, store, waitUntil, now });
   if (version === undefined) return {};
 
   const url = new URL(request.url);
@@ -138,22 +154,74 @@ const isUnder = (pathname: string, base: string) =>
   pathname === base || pathname.startsWith(`${base}/`);
 
 /**
- * The content version, read from `api` at most once in {@link VERSION_FRESH_MS} per process.
+ * The content version, read from `api` at most once in {@link VERSION_FRESH_MS} per process. The version is kept in
+ * `store` too, so a new process knows the last one.
+ *
+ * With `waitUntil`, a known version stands in for an answer that takes longer than {@link VERSION_WAIT_MS}. So the
+ * first visitor after a publish MAY get the old page once.
  * @returns `undefined` when `api` does not answer it.
  */
-async function contentVersion(cms: object, api: ContentApi, origin: string, now: number) {
+async function contentVersion(
+  cms: object,
+  api: ContentApi,
+  origin: string,
+  {
+    build,
+    store,
+    waitUntil,
+    now,
+  }: LookupOptions & { build: string; store: PageStore; now: number },
+): Promise<string | undefined> {
   const known = versions.get(cms);
-  if (known && now < known.until) return known.version;
+  if (known?.version !== undefined && now < known.until) return known.version;
 
+  const key = `${origin}${API_BASE}/content-version?${KEY_PARAM}=${encodeURIComponent(build)}`;
+  const stored = await storedVersion(store, key);
+  // After a failed read no old version stands in, so a CMS that is down does not hide behind old pages.
+  const last = known ? known.version && (stored ?? known.version) : stored;
+
+  const answer = readVersion(api, origin).then((version) => {
+    versions.set(cms, { version, until: now + VERSION_FRESH_MS });
+    return version;
+  });
+  const saved = answer.then(async (version) => {
+    if (version === undefined || version === stored) return;
+    await store.set(key, { headers: [], body: version }, pageCacheOf(cms)!.maxAge).catch(() => {});
+  });
+  waitUntil?.(saved);
+
+  if (last === undefined || !waitUntil) return answer;
+  return withinWait(answer, last);
+}
+
+const storedVersion = (store: PageStore, key: string) =>
+  store.get(key).then(
+    (stored) => stored?.body,
+    () => undefined,
+  );
+
+/** Reads the content version from `api`. Never rejects: `undefined` stands for no answer. */
+async function readVersion(api: ContentApi, origin: string): Promise<string | undefined> {
   try {
     const response = await api.fetch(new Request(`${origin}${API_BASE}/content-version`));
     if (!response.ok) return undefined;
     const { version }: { version?: unknown } = await response.json();
-    if (typeof version !== "string") return undefined;
-    versions.set(cms, { version, until: now + VERSION_FRESH_MS });
-    return version;
+    return typeof version === "string" ? version : undefined;
   } catch {
     return undefined;
+  }
+}
+
+/** The value of `answer`, or `fallback` when it takes longer than {@link VERSION_WAIT_MS}. */
+async function withinWait<T>(answer: Promise<T>, fallback: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const wait = new Promise<T>((resolve) => {
+    timer = setTimeout(() => resolve(fallback), VERSION_WAIT_MS);
+  });
+  try {
+    return await Promise.race([answer, wait]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 

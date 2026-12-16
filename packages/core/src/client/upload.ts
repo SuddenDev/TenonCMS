@@ -1,24 +1,15 @@
-import type { Request } from "./create-request.ts";
+import type { Connection } from "./create-request.ts";
 import { CmsError } from "./errors.ts";
 import type { UploadOptions } from "./types/index.ts";
 
 type Part = { n: number; url: string };
 type Plan = { id: string; partSize: number; parts: Part[] };
 
-/** What sending parts needs from one client. */
-export type Uploader = {
-  request: Request;
-  baseUrl: string;
-  fetchFn: typeof fetch;
-  /** Headers for proxied parts. Direct parts (S3) MUST NOT get them. */
-  auth: Record<string, string>;
-};
-
 /**
  * Binds `client.media.upload()` to one client. Retries, progress and cancellation stay within that client.
  * @returns `upload(file, options)`, which resolves to the media document.
  */
-export function createUpload(uploader: Uploader) {
+export function createUpload(uploader: Connection) {
   return async function upload(
     file: Blob & { name?: string },
     { folder, filename, onProgress, signal }: UploadOptions = {},
@@ -42,7 +33,7 @@ export function createUpload(uploader: Uploader) {
  * aborted upload is deleted at `path`, which drops its parts in storage.
  */
 export async function sendFile<T>(
-  uploader: Uploader,
+  uploader: Connection,
   path: string,
   file: Blob,
   plan: Plan,
@@ -75,7 +66,7 @@ export async function sendFile<T>(
 // Sends one part and returns its ETag. Proxied parts (a path) answer `{ etag }`; direct ones (S3) send the header.
 // A 4xx other than 408 and 429 is final; anything else is retried 3 times with backoff.
 async function putPart(
-  { baseUrl, fetchFn, auth }: Uploader,
+  { baseUrl, fetchFn, auth }: Connection,
   url: string,
   blob: Blob,
   signal?: AbortSignal,

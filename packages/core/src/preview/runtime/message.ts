@@ -1,3 +1,4 @@
+import { isObject } from "../../schema/condition.ts";
 import type { PreviewMessage } from "../config/types.ts";
 
 /** Validates the shared preview protocol at both window boundaries. */
@@ -25,11 +26,22 @@ export function isPreviewMessage(value: unknown): value is PreviewMessage {
     case "saved":
       return identity && locale;
     case "draft":
-      return identity && locale && !!m.data && typeof m.data === "object" && !Array.isArray(m.data);
+      return (
+        identity &&
+        locale &&
+        isObject(m.data) &&
+        (m.richtext === undefined || isDraftRichtext(m.richtext))
+      );
     default:
       return false;
   }
 }
+
+const isDraftRichtext = (value: unknown) =>
+  isObject(value) &&
+  (value.output === "html" || value.output === "json") &&
+  isObject(value.html) &&
+  Object.values(value.html).every((html) => typeof html === "string");
 
 // Two lists of names.
 function isExcluded(value: unknown) {

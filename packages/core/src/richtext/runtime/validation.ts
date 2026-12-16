@@ -9,6 +9,10 @@ export const safeRichtextUrl = safeLinkUrl;
 
 /** Checks document shape before the schema parser can drop unknown nodes, marks or attributes. */
 export function checkRichtextShape(value: unknown, depth = 0): asserts value is RichtextDocument {
+  if (typeof value === "string")
+    throw new Error(
+      'Expected Tiptap JSON, not HTML. Read it with `richtext: "json"` to change it.',
+    );
   if (depth > 100 || !value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid rich text document");
 

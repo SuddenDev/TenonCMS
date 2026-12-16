@@ -1,5 +1,5 @@
 import { isPreviewMessage } from "../../../../../core/src/preview/runtime/message.ts";
-import type { Excluded } from "../../../../../core/src/preview/config/types.ts";
+import type { DraftRichtext, Excluded } from "../../../../../core/src/preview/config/types.ts";
 import { onScopeDispose } from "vue";
 import { schema } from "@/shared/api";
 
@@ -11,6 +11,7 @@ export type AdminMessage =
       id: string;
       data: Record<string, unknown>;
       locale?: string;
+      richtext?: DraftRichtext;
     }
   | { type: "saved"; collection: string; id: string; locale?: string }
   | { type: "mode"; edit: boolean; exclude: Excluded }

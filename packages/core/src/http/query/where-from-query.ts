@@ -13,6 +13,7 @@ export const READ_QUERY_KEYS = [
   "fallback",
   "alternates",
   "permalink",
+  "richtext",
 ];
 
 // The operators that take a list. The key repeats for each value.

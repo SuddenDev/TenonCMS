@@ -15,8 +15,8 @@ export type CachedPageOptions = LookupOptions & {
   /** What answers `/_tenon`. Default: `cms`. On Cloudflare, pass the stub of the CMS object. */
   api?: ContentApi;
   /**
-   * Keeps the host alive until the page is stored. Cloudflare needs it; a Node server does not. Default: the
-   * `waitUntil` of the request on Vercel.
+   * Keeps the host alive for work after the answer, such as storing the page. Cloudflare needs it; a Node server does
+   * not. Default: the `waitUntil` of the request on Vercel.
    */
   waitUntil?(promise: Promise<unknown>): void;
   /**
@@ -44,14 +44,14 @@ export async function cachedPage(
   render: () => Response | Promise<Response>,
   {
     api = cms as ContentApi,
-    waitUntil = hostWaitUntil,
+    waitUntil = hostWaitUntil(),
     setsCookie,
     ...lookup
   }: CachedPageOptions = {},
 ): Promise<Response> {
   if (!pageCacheOf(cms)) return sent(await render(), request, cms);
 
-  const found = await lookupPage(request, cms, api, lookup);
+  const found = await lookupPage(request, cms, api, { ...lookup, waitUntil });
   if (found.response) return found.response;
 
   const response = await render();
@@ -72,7 +72,7 @@ export async function cachedPage(
       ),
     )
     .catch((error: unknown) => consola.withTag("tenon").error(error));
-  waitUntil(stored);
+  waitUntil?.(stored);
   return sent(response, request, cms, "MISS");
 }
 

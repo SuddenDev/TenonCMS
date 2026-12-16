@@ -33,5 +33,5 @@ export async function readGlobal(core: Core, s: Inner, name: string, options: Re
       }),
   };
 
-  return (await readDocs(core, s, globalTarget(name), [data], plan, select))[0];
+  return (await readDocs(core, s, globalTarget(name), [data], plan, select, options))[0];
 }

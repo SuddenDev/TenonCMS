@@ -10,7 +10,10 @@ export default defineEventHandler(async (event) => {
 
   const request = new Request(getRequestURL(event), { headers: event.headers });
   const stub = cmsObjectStub(event.context.cloudflare.env.CMS, cms);
-  const page = await lookupPage(request, cms, stub, { build });
+  const page = await lookupPage(request, cms, stub, {
+    build,
+    waitUntil: (promise) => event.waitUntil(promise),
+  });
   if (page.response) return page.response;
   event.context.tenonPageKey = page.key;
 });
