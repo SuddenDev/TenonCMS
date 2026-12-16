@@ -64,6 +64,7 @@ export default defineConfig({
     "tenoncms/admin",
     "#tenon/client-registry",
     "#tenon/richtext-renderer",
+    "cloudflare:workers",
   ],
   dts: true,
   // Runtime files ship as source. The host's Vite and Nitro compile them and resolve `#tenon/config`.
