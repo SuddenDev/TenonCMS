@@ -32,6 +32,7 @@
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "smoke:templates": "node scripts/smoke-template.mjs",
+    "bench:startup": "node scripts/bench-startup.mjs",
     "release": "bumpp -r"
   },
   "devDependencies": {

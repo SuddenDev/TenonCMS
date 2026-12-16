@@ -4,6 +4,7 @@ import { mergeAdmin } from "../admin/merge/merge-options.ts";
 import { consola } from "consola";
 import { createApp } from "../http/index.ts";
 import { caller } from "../auth/get-caller.ts";
+import { isDevelopment } from "../auth/config/base-url.ts";
 import { sessionCookieName } from "../auth/session-cookie.ts";
 import { resolvePageCache, type PageCacheSettings } from "../page-cache/config.ts";
 import { createMediaCore } from "../media/runtime/create-media-core.ts";
@@ -31,6 +32,7 @@ import type {
 import { mergePlugins } from "./config/merge-plugins.ts";
 import { mergePresets } from "./config/merge-presets.ts";
 import { createSiteSettings } from "./config/site-settings.ts";
+import { schemaJson } from "../schema/config/schema-json.ts";
 import { checkSchema } from "../schema/validation/check-schema.ts";
 import { linkBlocks } from "../schema/config/link-blocks.ts";
 import type { LinkedOwners } from "../schema/inference/linked.ts";
@@ -187,12 +189,15 @@ export function defineCms<
   const mcp = mcpOption === true ? {} : mcpOption || false;
   if (mcp) checkMcpOptions(mcp, knownRoles);
 
-  const count = (o: object) => Object.keys(o).length;
-  consola
-    .withTag("tenon")
-    .info(
-      `Initialized with ${count(schema.collections)} collection(s), ${count(schema.globals)} global(s)`,
-    );
+  // In development only, because the first line that consola formats on Node costs a cold start several milliseconds.
+  if (isDevelopment()) {
+    const count = (o: object) => Object.keys(o).length;
+    consola
+      .withTag("tenon")
+      .info(
+        `Initialized with ${count(schema.collections)} collection(s), ${count(schema.globals)} global(s)`,
+      );
+  }
 
   /* ── Core, Runtime(db, auth) ────────────────────────────────────────────── */
 
@@ -231,7 +236,23 @@ export function defineCms<
     mediaOptions &&
     createMediaCore(mediaOptions, schema, { siteUrl: siteConfig.url, baseURL: host.baseURL });
 
-  /** The part of an instance bound to one database: connection, auth and the HTTP app. */
+  // Here and not with the HTTP app, so an option that is not JSON fails at startup.
+  const publicSchema = schemaJson(schema, {
+    // Without `media.images`, the admin makes its own previews.
+    media: media && { thumbnails: !media.images },
+    site: siteConfig.url,
+    admin: adminRuntime?.descriptor,
+    view: adminRuntime?.view,
+    localization,
+    roles,
+    email: !!emailOptions,
+    mcp: !!mcp,
+  });
+
+  /**
+   * The part of an instance bound to one database: connection, auth and the HTTP app. `app()` builds the app on its
+   * first call, because the instance of a `durableObject()` config never serves a request.
+   */
   function bindDatabase(database: DatabaseOptions, wake: (at: number) => void = () => {}) {
     const {
       db: connect,
@@ -273,6 +294,7 @@ export function defineCms<
 
     const core: Core = {
       schema,
+      schemaJson: publicSchema,
       plugins,
       rootHooks,
       populate: populateOption,
@@ -312,7 +334,8 @@ export function defineCms<
       db: connect,
       localApi: (scope) => createLocalApi(starting, scope),
     };
-    return { core, auth, bindRequest, app: createApp(core) };
+    let app: ReturnType<typeof createApp> | undefined;
+    return { core, auth, bindRequest, app: () => (app ??= createApp(core)) };
   }
 
   /* ── Instance ──────────────────────────────────────────────────────────────────────── */
@@ -359,9 +382,9 @@ export function defineCms<
 
       sitemap: () => sitemapEntries(core),
 
-      fetch(request: Request): Promise<Response> {
+      async fetch(request: Request): Promise<Response> {
         bound.bindRequest(request);
-        return app.fetch(request) as Promise<Response>;
+        return app().fetch(request);
       },
     };
   }

@@ -16,6 +16,7 @@ import {
   origin,
   otherDatabase,
   post,
+  recorded,
   relational,
   seed,
   testDatabase,
@@ -413,6 +414,18 @@ describe("full backup", () => {
       new Request(`${origin}/_tenon/export/summary`, { headers: { "x-api-key": key } }),
     );
     expect(res.status).toBe(200);
+  });
+
+  it("leaves no migration and no sync for the next start", async () => {
+    const a = relational();
+    await seed(a);
+    const { database } = testDb();
+    await relational(database).import(await fullArchive(a), { mode: "replace" });
+
+    const next = recorded(database);
+    await relational(next.database).find("posts", { populate: false });
+    expect(next.writes()).toEqual([]);
+    expect(next.statements).toHaveLength(3);
   });
 
   it("moves users, API keys and content to the other kind of database and back", async () => {

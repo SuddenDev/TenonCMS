@@ -5,7 +5,7 @@ import { ValidationError } from "../index.ts";
 import type { LocalApi } from "../cms/api/local-api.ts";
 import type { HookArgs } from "../schema/hooks/index.ts";
 import { page } from "../presets/index.ts";
-import { admin, localized, seeded, testDb } from "./setup.ts";
+import { admin, localized, recorded, seeded, testDb } from "./setup.ts";
 
 const seen: Array<[string, string | undefined]> = [];
 const spy =
@@ -113,6 +113,29 @@ describe("localized fields moving between instances", () => {
     expect(rows).toEqual([
       { document_id: post.id, locale: "en", data: JSON.stringify({ title: "Hi" }) },
     ]);
+  });
+
+  it("writes nothing and opens no transaction on a second start with the same config", async () => {
+    const { database } = testDb();
+    const start = (on: DatabaseOptions) =>
+      defineCms({
+        collections: {
+          posts: { localized: true, fields: { title: { type: "text" } } },
+          authors: { fields: { name: { type: "text" } } },
+        },
+        localization: { locales: ["en", "de"], defaultLocale: "en" },
+        database: on,
+        secret: "x".repeat(32),
+      }).find("posts");
+    const first = recorded(database);
+    await start(first.database);
+    expect(first.writes()).not.toEqual([]);
+
+    const second = recorded(database);
+    await start(second.database);
+    expect(second.writes()).toEqual([]);
+    // The migrations' fingerprint, the localized state, and `find()` itself.
+    expect(second.statements).toHaveLength(3);
   });
 });
 

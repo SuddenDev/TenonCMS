@@ -37,6 +37,7 @@ A CMS that runs inside the host app: same repo, same deploy, no second service. 
   - One test: `npx vitest run --project node <file> -t '<name>'` in `packages/core`. `pnpm ... test -- -t` does not filter.
 - `pnpm lint` (oxlint) and `pnpm fmt` (oxfmt, Prettier for `.astro`). The pre-commit hook runs both on staged files.
 - `pnpm tarball`, then `pnpm smoke:templates <framework> <target> [database] [storage] [template]`: scaffolds a starter against the packed `tenoncms` and builds it.
+- `pnpm bench:startup`: the time of `defineCms()` and the SQL statements of a second start, from `dist/`. Run it before and after a change to the startup.
 - `pnpm release`: see [dev/releasing.md](dev/releasing.md).
 
 ## How to contribute

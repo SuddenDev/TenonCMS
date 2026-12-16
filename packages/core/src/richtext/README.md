@@ -67,7 +67,7 @@ richtext: {
 
 The browser export is `{ extensions: [Notice], controls?: [...] }`. Each control has a translated `label`, `run(editor)` and optional `active(editor)` / `disabled(editor)`. Browser implementations MUST use the same persisted node/mark names, attributes and content rules as their server schema. DOM node views belong only in the browser implementation. Attribute validators belong in the shared schema. Duplicate feature or extension names throw. Built-in feature names are reserved.
 
-`config/merge-richtext.ts` merges the registrations in plugin order, then the host's, into `core.richtext`. Writes and `checkRichtextConfig()` read them there. The admin's merge copies only the `client` halves into the `/schema` descriptor.
+`config/merge-richtext.ts` merges the registrations in plugin order, then the host's, into `core.richtext`. Writes and `checkRichtextConfig()` read them there. At startup the check builds the Tiptap schema only of fields that use a registered extension, because each built-in feature is valid without the others. The admin's merge copies only the `client` halves into the `/schema` descriptor.
 
 The server schema stays on the server; `/schema` sends only the browser reference. Missing browser code or incompatible saved JSON prevents editing without changing the stored value. The bundled example plugin demonstrates `exampleNotice` in its `quotes.notes` field.
 

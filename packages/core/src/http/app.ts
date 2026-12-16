@@ -29,7 +29,7 @@ import { mountRoutes } from "../plugins/http/mount-routes.ts";
 import { collectionsRoutes } from "../collections/endpoints/routes.ts";
 import { globalsRoutes } from "../globals/endpoints/routes.ts";
 import { readEndpoint } from "../schema/endpoints/read.endpoint.ts";
-import { schemaJson } from "../schema/config/schema-json.ts";
+import type { SchemaFor } from "../schema/config/schema-json.ts";
 import { localizationEndpoint } from "../schema/endpoints/localization.endpoint.ts";
 import { versionEndpoint } from "../content/endpoints/version.endpoint.ts";
 import { enterEndpoint } from "../preview/endpoints/enter.endpoint.ts";
@@ -62,17 +62,7 @@ import { mcpEndpoint } from "../mcp/endpoints/mcp.endpoint.ts";
 export function createApp(core: Core) {
   const { plugins, admin } = core;
   const media = core.media && mediaRoutes(core);
-  const schemaFor = schemaJson(core.schema, {
-    media,
-    site: core.site.url,
-    admin: admin?.descriptor,
-    view: admin?.view,
-    localization: core.localization,
-    roles: core.roles,
-    email: !!core.emailTemplates,
-    mcp: !!core.mcp,
-    permissions: (json, visitor) => withPermissions(core, json, visitor),
-  });
+  const schemaFor: SchemaFor = (visitor) => withPermissions(core, core.schemaJson, visitor);
   const schemaEndpoint = readEndpoint(schemaFor);
   const collections = collectionsRoutes(core);
   const globals = globalsRoutes(core);
