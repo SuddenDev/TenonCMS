@@ -10,6 +10,7 @@ const src = (path: string) => fileURLToPath(new URL(`src/${path}`, import.meta.u
 const alias = (mediaDefault: string) => ({
   "#app": "nuxt/app",
   "#tenon/client-registry": src("admin/empty-registry.ts"),
+  "#tenon/richtext-renderer": src("richtext/runtime/renderer.ts"),
   "tenoncms/media/default": src(mediaDefault),
   "tenoncms/admin/bar": src("admin/bar.d.ts"),
   "tenoncms/admin": src("admin/config.ts"),

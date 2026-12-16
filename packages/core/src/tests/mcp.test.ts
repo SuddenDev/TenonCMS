@@ -865,7 +865,7 @@ describe("the instructions", () => {
       data: { body },
     });
     expect(created.isError).toBe(false);
-    const stored = await cms.findById("articles", created.data.id, { populate: false });
+    const stored = await cms.findById("articles", created.data.id, { richtext: "json" });
     expect(stored?.body?.content?.map((node) => node.type)).toEqual([
       "heading",
       "paragraph",

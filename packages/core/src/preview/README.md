@@ -170,6 +170,7 @@ only get the patches. `idiomorph` is bundled into the entry.
 the page's value at any depth: the browser cannot populate, so it keeps what the page has. Lists of objects with a
 string `id` (array and block items) match by `id` in draft order, so a reordered item keeps its populated relations;
 objects merge per draft key.
+Rich text in a draft is JSON. Its HTML comes next to the data, by path (`DraftRichtext`), and `live.ts` keeps it per value (`setRenderedRichtext()`). `merge()` picks the form the page's value has, and the site's default output for an empty field or a new item. HTML MUST NOT come from inside the data: content can hold any key, so an editor could run a script in the preview of another one.
 The admin sends image, file and relation fields as documents (`resolveDraft()` in the admin). Bound text can read
 through them (`author.name`), while text bound to the relation itself is left alone. A page that holds ids
 (`populate: false`) gets ids back from `merge()`.

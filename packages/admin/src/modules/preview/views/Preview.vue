@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useDebounceFn } from "@vueuse/core";
-import { computed, nextTick, provide, ref, shallowRef, watch } from "vue";
+import { computed, inject, nextTick, provide, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { client, schema, type Fields } from "@/shared/api";
@@ -12,6 +12,8 @@ import { Icon, useLocale } from "@/shared";
 import { Button } from "@/shared/components/ui/button";
 import WithTooltip from "@/shared/components/WithTooltip.vue";
 import { resolveDraft } from "@/modules/preview/draft-documents";
+import { createRichtextRenderer } from "@/modules/preview/render-richtext";
+import { registryKey } from "@/shared/options";
 import { editPath } from "@/modules/preview/edit-path";
 import type { LinkReference, LinkResolution } from "../../../../../core/src/links/config/types";
 import { linkKey } from "../../../../../core/src/links/runtime/value";
@@ -186,7 +188,11 @@ let documents = new Map<string, Promise<unknown>>();
 const loadDocument = (collection: string, id: string) => {
   const l = localeOf(collection);
   const key = `${collection}:${id}:${l ?? ""}`;
-  if (!documents.has(key)) documents.set(key, client.findById(collection, id, { locale: l }));
+  if (!documents.has(key))
+    documents.set(
+      key,
+      client.findById(collection, id, { locale: l, richtext: schema.value.richtext }),
+    );
   return documents.get(key)!;
 };
 const resolveLink = (reference: LinkReference) => {
@@ -202,12 +208,21 @@ const resolveLink = (reference: LinkReference) => {
   return documents.get(key) as Promise<LinkResolution>;
 };
 
+const toHtml = createRichtextRenderer(inject(registryKey, {}));
+
 let sent = 0;
 const broadcast = useDebounceFn(async () => {
   if (!name.value || !draft.value) return;
   const n = ++sent;
   const at = scope.value;
-  const data = await resolveDraft(fields.value, draft.value, loadDocument, resolveLink);
+  const html: Record<string, string> = {};
+  const data = await resolveDraft(
+    fields.value,
+    draft.value,
+    loadDocument,
+    resolveLink,
+    async (document, path) => void (html[path] = await toHtml(document)),
+  );
   if (n !== sent || at !== scope.value) return;
   // The form state holds Vue proxies, which `postMessage` cannot clone.
   send({
@@ -215,6 +230,7 @@ const broadcast = useDebounceFn(async () => {
     collection: name.value,
     id: id.value,
     data: JSON.parse(JSON.stringify(data)),
+    richtext: { output: schema.value.richtext ?? "html", html },
     ...(active.value && { locale: active.value }),
   });
 }, 50);

@@ -2,6 +2,8 @@ import type { AnyExtension, Editor, Extensions } from "@tiptap/core";
 import type { BrowserValue, Text } from "../../admin/index.d.ts";
 import type { LinkReference } from "../../links/config/types.ts";
 
+export type { RichtextOutput } from "./output.ts";
+
 /** A CMS relation inside a Tiptap node or mark. `deleted` is owned by the server. */
 export type RichtextReference = LinkReference;
 /** A standard Tiptap JSON node or mark. */

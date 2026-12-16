@@ -74,11 +74,12 @@ function openTarget(core: Core, request: Request) {
 
 /**
  * A weak tag of everything published reads return. It changes with the content version and every `maxAge` seconds,
- * so an answer that a read hook builds from outside data is never reused for longer than `maxAge`.
+ * so an answer that a read hook builds from outside data is never reused for longer than `maxAge`. It also names
+ * the default output of rich text, so a change of that option gives new tags.
  */
-async function contentTag(core: Core, maxAge: number) {
-  const version = await loadContentVersion(await core.db());
-  return `W/"${version}-${Math.floor(Date.now() / 1000 / maxAge)}"`;
+async function contentTag({ db, richtextOutput }: Core, maxAge: number) {
+  const version = await loadContentVersion(await db());
+  return `W/"${version}-${Math.floor(Date.now() / 1000 / maxAge)}-${richtextOutput}"`;
 }
 
 /**

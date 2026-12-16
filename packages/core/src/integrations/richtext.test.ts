@@ -12,6 +12,17 @@ const content: RichtextDocument = {
   content: [{ type: "paragraph", content: [{ type: "text", text: "Hello <world>" }] }],
 };
 
+it("takes HTML, as reads return it", async () => {
+  const html = "<p>Hello &lt;world&gt;</p>";
+
+  expect(renderToStaticMarkup(createElement(ReactRichtext, { content: html }))).toBe(
+    `<div>${html}</div>`,
+  );
+  expect(
+    await renderToString(createSSRApp({ render: () => h(VueRichtext, { content: html }) })),
+  ).toBe(`<div>${html}</div>`);
+});
+
 it("renders React HTML on the server and forwards wrapper attributes", () => {
   const html = renderToStaticMarkup(
     createElement(ReactRichtext, { content, className: "prose", id: "body" }),

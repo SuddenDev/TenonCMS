@@ -32,7 +32,7 @@ export const posts = defineCollection({
 | [`link`](/docs/core/content-modeling/fields/link)                 | A link to a document, a URL or a file        |
 | [`number`](/docs/core/content-modeling/fields/number)             | A number                                     |
 | [`relation`, `join`](/docs/core/content-modeling/fields/relation) | Ids of other documents, and the reverse side |
-| [`richtext`](/docs/core/content-modeling/fields/rich-text)        | A structured document with formatting        |
+| [`richtext`](/docs/core/content-modeling/fields/rich-text)        | Text with formatting, read as HTML or JSON   |
 | [`select`](/docs/core/content-modeling/fields/select)             | One or more of the listed `options`          |
 | [`size`](/docs/core/content-modeling/fields/size)                 | A number with a CSS unit, `{ value, unit }`  |
 | [`slug`](/docs/core/content-modeling/fields/slug)                 | A URL part, like `about-us`                  |
@@ -84,19 +84,20 @@ fields: {
 
 The field `type` sets the TypeScript type of a read. [Collections and globals](/docs/core/content-modeling/collections-and-globals#types) shows how reads are typed:
 
-| Type                        | TypeScript type                                                                                                                       |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `text`, `textarea`, `slug`  | `string`                                                                                                                              |
-| `date`, `datetime`          | `string`, as ISO text                                                                                                                 |
-| `number`                    | `number`                                                                                                                              |
-| `boolean`                   | `boolean`                                                                                                                             |
-| `select`                    | The union of the `options`, or an array of it with `many`                                                                             |
-| `relation`, `image`, `file` | An id `string`, or `string[]` with `many`                                                                                             |
-| `size`                      | `{ value, unit }`, with the `units` as a union                                                                                        |
-| `group`                     | An object of its fields                                                                                                               |
-| `array`                     | A list of objects of its fields, each with an `id`                                                                                    |
-| `blocks`                    | A list of objects, told apart by `blockType`                                                                                          |
-| `richtext`, `link`          | The shapes of the [rich text](/docs/core/content-modeling/fields/rich-text) and [link](/docs/core/content-modeling/fields/link) pages |
+| Type                        | TypeScript type                                                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `text`, `textarea`, `slug`  | `string`                                                                                                                       |
+| `date`, `datetime`          | `string`, as ISO text                                                                                                          |
+| `number`                    | `number`                                                                                                                       |
+| `boolean`                   | `boolean`                                                                                                                      |
+| `select`                    | The union of the `options`, or an array of it with `many`                                                                      |
+| `relation`, `image`, `file` | An id `string`, or `string[]` with `many`                                                                                      |
+| `size`                      | `{ value, unit }`, with the `units` as a union                                                                                 |
+| `group`                     | An object of its fields                                                                                                        |
+| `array`                     | A list of objects of its fields, each with an `id`                                                                             |
+| `blocks`                    | A list of objects, told apart by `blockType`                                                                                   |
+| `richtext`                  | `string` with HTML, or [`RichtextDocument`](/docs/core/content-modeling/fields/rich-text#html-or-json) with `richtext: "json"` |
+| `link`                      | The shape of the [link](/docs/core/content-modeling/fields/link) page                                                          |
 
 ```ts
 const post = await cms.findOne("posts", { where: { slug } });

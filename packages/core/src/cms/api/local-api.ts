@@ -17,6 +17,7 @@ import type {
   SyncStructureOptions,
 } from "../../content/writes/sync-structure.ts";
 import type { Placement } from "../../collections/operations/reorder.operation.ts";
+import type { RichtextOutput } from "../../richtext/config/output.ts";
 
 type Options = {
   /** Filters: a plain value, `null` or an object of operators (`eq`, `ne`, `in`, `contains`, `gt`, `gte`, `lt`, `lte`) per key. */
@@ -37,6 +38,8 @@ type Options = {
   alternates?: boolean;
   /** Adds `permalink`, the public URL in the read's locale. */
   permalink?: boolean;
+  /** Rich text as rendered HTML or as the stored JSON. Default: `richtext.output` of `defineCms()`, else `html`. */
+  richtext?: RichtextOutput;
 };
 /** Options of `publish` and `publishGlobal`. */
 type PublishOptions = { locale?: string } & ConflictOptions;

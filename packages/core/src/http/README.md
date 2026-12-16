@@ -43,7 +43,7 @@ readCacheControl → siteCors → withCms → plugins' publicMiddleware → auth
 | `middleware/json-only.middleware.ts`  | `jsonOnly`: 415 unless the body is JSON, for open routes that sign a visitor in.                                                                             |
 | `middleware/no-store.middleware.ts`   | `noStore`: `Cache-Control: no-store` on every response of the routes it covers.                                                                              |
 | `middleware/read-cache.middleware.ts` | `readCacheControl()`: `Cache-Control` on every `GET`, shared only for what every visitor gets. `notModifiedRead()`: the `ETag` and the 304 of content reads. |
-| `query/read-options.ts`               | `readOptions()`: `populate`, `depth`, `select`, `locale`, `fallback`, `alternates` and `permalink`, or a 400.                                                |
+| `query/read-options.ts`               | `readOptions()`: `populate`, `depth`, `select`, `locale`, `fallback`, `alternates`, `permalink` and `richtext`, or a 400.                                    |
 | `query/parse-populate.ts`             | `parsePopulate()`: checks paths and hops against the schema. Groups, arrays, blocks and block names count no hop.                                            |
 | `query/parse-select.ts`               | `parseSelect()`: the selection tree; `badSelectPath()` checks its keys.                                                                                      |
 | `query/path-tree.ts`                  | `treeOf()`: dot paths to a null-prototype tree.                                                                                                              |

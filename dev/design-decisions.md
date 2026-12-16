@@ -47,6 +47,7 @@ The choices that shape the rest of the code, and why.
 - **Lazy database and auth.** Nothing connects at import time, so public pages keep working with a bad config.
 - **One published package.** Framework adapters are subpath exports with optional peer dependencies.
 - **The admin path is read from the config's source.** Routes are registered at build time, before the config can load. Loading it at build time fails on Cloudflare (`cloudflare:workers`) and slows every start, and serving the admin from middleware misses Astro's page bundling. So the adapters parse `admin.path` statically, like `clientRef()`, and accept only a string or `process.env.NAME`.
+- **Reads return rich text as HTML (2026-12-16).** Most sites only show the text. With JSON they need Tiptap (about 130 KB compressed) in the browser after a client navigation, and custom extensions in two places. The database keeps JSON, because the editor, links and integrity checks need it. Nothing is stored twice: rendering takes well under a millisecond per text, and stored HTML would go stale when a linked page moves. `richtext: "json"` per read or in the config gives the document back.
 
 ## Admin
 

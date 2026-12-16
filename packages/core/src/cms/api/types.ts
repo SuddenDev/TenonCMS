@@ -2,6 +2,7 @@ import type { ConflictOptions, DeleteOptions } from "../../errors.ts";
 import type { EmailApi } from "../../email/types.ts";
 import type { JobsApi } from "../../jobs/types.ts";
 import type { LocalApi } from "./local-api.ts";
+import type { RichtextOutput, RichtextOutputOf } from "../../richtext/config/output.ts";
 import type { ScheduleOptions } from "../../schedule/types.ts";
 import type {
   AppliedStructure,
@@ -52,12 +53,14 @@ type ReadCollection<
   O,
   D extends number,
   L extends string,
+  R extends RichtextOutput,
 > = ReadDoc<
   Collections<T>,
   Collections<T>[K]["fields"],
   PopulateOf<O, D>,
   SelectOf<O>,
-  LocaleMeta<Collections<T>[K], L, SelectOf<O>, AlternatesOf<O>> & PermalinkMeta<O, SelectOf<O>>
+  LocaleMeta<Collections<T>[K], L, SelectOf<O>, AlternatesOf<O>> & PermalinkMeta<O, SelectOf<O>>,
+  RichtextOutputOf<O, R>
 >;
 type ReadGlobal<
   T extends Schema,
@@ -65,7 +68,16 @@ type ReadGlobal<
   O,
   D extends number,
   L extends string,
-> = Partial<Read<Collections<T>, Globals<T>[K]["fields"], PopulateOf<O, D>, SelectOf<O>>> &
+  R extends RichtextOutput,
+> = Partial<
+  Read<
+    Collections<T>,
+    Globals<T>[K]["fields"],
+    PopulateOf<O, D>,
+    SelectOf<O>,
+    RichtextOutputOf<O, R>
+  >
+> &
   GlobalMeta<SelectOf<O>> &
   GlobalLocaleMeta<Globals<T>[K], L, SelectOf<O>>;
 
@@ -85,9 +97,14 @@ type DiscardOptions<L extends string> =
 
 /**
  * The typed local API of `defineCms()`. `D` is the default populate depth, `L` the union of the configured locales
- * (`never` without `localization`).
+ * (`never` without `localization`), `R` the default output of rich text.
  */
-export type Api<T extends Schema, D extends number, L extends string = string> = {
+export type Api<
+  T extends Schema,
+  D extends number,
+  L extends string = string,
+  R extends RichtextOutput = "html",
+> = {
   /** Server-side delivery with the configured adapter. Sends immediately. */
   email: EmailApi;
   /**
@@ -97,7 +114,7 @@ export type Api<T extends Schema, D extends number, L extends string = string> =
   find<K extends keyof Collections<T> & string, const O extends FindOptions<T, K, L> = {}>(
     collection: K,
     options?: Checked<O, Collections<T>, Collections<T>[K]["fields"], D, true, L>,
-  ): Promise<ReadCollection<T, K, O, D, L>[]>;
+  ): Promise<ReadCollection<T, K, O, D, L, R>[]>;
 
   /**
    * Returns the number of documents that match `where`, under the same read rule, perspective and locale as `find`.
@@ -115,7 +132,7 @@ export type Api<T extends Schema, D extends number, L extends string = string> =
   findOne<K extends keyof Collections<T> & string, const O extends FindOptions<T, K, L>>(
     collection: K,
     options: Checked<O, Collections<T>, Collections<T>[K]["fields"], D, true, L>,
-  ): Promise<ReadCollection<T, K, O, D, L> | undefined>;
+  ): Promise<ReadCollection<T, K, O, D, L, R> | undefined>;
   /** Returns one document, or `undefined`. */
 
   findById<
@@ -125,7 +142,7 @@ export type Api<T extends Schema, D extends number, L extends string = string> =
     collection: K,
     id: string,
     options?: Checked<O, Collections<T>, Collections<T>[K]["fields"], D, true, L>,
-  ): Promise<ReadCollection<T, K, O, D, L> | undefined>;
+  ): Promise<ReadCollection<T, K, O, D, L, R> | undefined>;
 
   /**
    * Returns the `alternates` of the document whose `permalink` is `url`, or `null` when no document has it, or
@@ -297,7 +314,7 @@ export type Api<T extends Schema, D extends number, L extends string = string> =
   >(
     name: K,
     options?: Checked<O, Collections<T>, Globals<T>[K]["fields"], D, false, L>,
-  ): Promise<ReadGlobal<T, K, O, D, L>>;
+  ): Promise<ReadGlobal<T, K, O, D, L, R>>;
 
   /**
    * Changes the top-level fields in `data`. Fields left out keep their stored values; `null` clears one. Throws a `ValidationError` for invalid data.

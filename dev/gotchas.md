@@ -26,7 +26,7 @@ Each of these cost a debugging round. Check here when something behaves strangel
 - A Durable Object that has set an alarm has the table `_cf_KV`. Any introspection that reads every table (`pragma_table_info`, `pragma_index_list`) fails with `SQLITE_AUTH`. The dialect skips `_cf_` tables; a new tool that introspects MUST do the same.
 - The adapters read `admin.path` from the source of `tenon.config.ts` at startup and write an env var's value into the build. A changed `TENON_ADMIN_PATH` (or any env var the path reads) needs a rebuild, and a dev server restart. The TanStack route file does not follow it: rename it.
 - TanStack Router treats a route file that starts with `_` as a pathless layout, so `_tenon.$.ts` never matches `/_tenon`. Name it `[_]tenon.$.ts`.
-- `tenoncms` has an `imports` field (`#tenon/client-registry`). Vite's resolver therefore throws `Missing "#x" specifier in "tenoncms" package` for any other `#` import inside the package that no alias or `enforce: "pre"` plugin resolves first. `#tenon/config`, `#app` and `#components` work through aliases, `#tenon/admin-html` through a virtual module. A new `#` import inside core needs the same, and so do tests that `vi.mock()` it.
+- `tenoncms` has an `imports` field (`#tenon/client-registry`, `#tenon/richtext-renderer`). Vite's resolver therefore throws `Missing "#x" specifier in "tenoncms" package` for any other `#` import inside the package that no alias or `enforce: "pre"` plugin resolves first. `#tenon/config`, `#app` and `#components` work through aliases, `#tenon/admin-html` through a virtual module. A new `#` import inside core needs the same, and so do tests that `vi.mock()` it.
 
 **Watchers and build output**
 

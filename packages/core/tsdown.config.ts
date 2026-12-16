@@ -4,6 +4,9 @@ export default defineConfig({
   entry: [
     "src/index.ts",
     "src/richtext/index.ts",
+    // The package's `imports` map `#tenon/richtext-renderer` to one of them.
+    "src/richtext/runtime/renderer.ts",
+    "src/richtext/runtime/renderer.browser.ts",
     "src/integrations/vue/richtext.ts",
     "src/integrations/vue/index.ts",
     "src/integrations/react/richtext.ts",
@@ -60,6 +63,7 @@ export default defineConfig({
     "tenoncms/admin/bar",
     "tenoncms/admin",
     "#tenon/client-registry",
+    "#tenon/richtext-renderer",
   ],
   dts: true,
   // Runtime files ship as source. The host's Vite and Nitro compile them and resolve `#tenon/config`.

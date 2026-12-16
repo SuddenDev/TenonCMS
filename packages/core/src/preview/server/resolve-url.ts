@@ -85,7 +85,9 @@ async function hop(fields: Fields, doc: Record<string, unknown>, path: string, c
     }
 
     if (typeof value === "string") {
-      holder[keys[i]!] = (await cms.findById(field.collection, value, { populate: false })) ?? null;
+      holder[keys[i]!] =
+        (await cms.findById(field.collection, value, { populate: false, richtext: "json" })) ??
+        null;
     }
 
     return;

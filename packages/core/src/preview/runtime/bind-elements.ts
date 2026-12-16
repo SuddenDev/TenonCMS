@@ -31,8 +31,8 @@ export function editBlock(
   return edit(field.collection, field.id, path ? `${at}.${path}` : at);
 }
 
-// Steps into objects by key and into arrays (blocks, array fields, many relations) by index.
-const valueAt = (value: unknown, path: string) =>
+/** Steps into objects by key and into arrays (blocks, array fields, many relations) by index. */
+export const valueAt = (value: unknown, path: string) =>
   path
     .split(".")
     .reduce<unknown>(

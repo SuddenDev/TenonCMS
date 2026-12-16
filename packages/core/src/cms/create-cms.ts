@@ -1,4 +1,5 @@
 import { checkRichtextConfig } from "../richtext/config/check-config.ts";
+import { defaultRichtextOutput, type RichtextOutput } from "../richtext/config/output.ts";
 import { mergeRichtext } from "../richtext/config/merge-richtext.ts";
 import { mergeAdmin } from "../admin/merge/merge-options.ts";
 import { consola } from "consola";
@@ -84,6 +85,7 @@ export function defineCms<
   const L extends string = never,
   const B extends Record<string, Block> = {},
   const PR extends readonly Preset[] = [],
+  const R extends RichtextOutput = "html",
 >({
   database,
   secret,
@@ -113,7 +115,7 @@ export function defineCms<
   afterImport,
   afterError,
   ...own
-}: CmsOptions<C, G, A, P, PL, M, S, L, B, PR>) {
+}: CmsOptions<C, G, A, P, PL, M, S, L, B, PR, R>) {
   type T = {
     collections?: LinkedOwners<
       C & PluginCollections<PR> & PluginCollections<PL> & MediaCollections<M>,
@@ -178,6 +180,7 @@ export function defineCms<
   });
 
   const richtext = mergeRichtext(plugins, richtextOption);
+  const richtextOutput = defaultRichtextOutput(richtextOption?.output);
   checkRichtextConfig(schema, richtext);
   const adminRuntime =
     admin === false ? undefined : mergeAdmin(plugins, admin, siteConfig.name, richtext);
@@ -246,6 +249,7 @@ export function defineCms<
     localization,
     roles,
     email: !!emailOptions,
+    richtext: richtextOutput,
     mcp: !!mcp,
   });
 
@@ -325,6 +329,7 @@ export function defineCms<
       cors,
       media,
       richtext,
+      richtextOutput,
       admin: adminRuntime,
       lifecycle: { seed, onInit, afterImport, afterError },
       localized,
@@ -350,17 +355,19 @@ export function defineCms<
     bound: ReturnType<typeof bindDatabase>,
     visitor: Caller,
     overrideAccess: boolean,
-  ): CmsInstance<T, D, L, A> {
+  ): CmsInstance<T, D, L, A, R> {
     const { core, auth, app } = bound;
     const api = createLocalApi(core, outerScope({ ...visitor, overrideAccess })) as unknown as Api<
       T,
       D,
-      L
+      L,
+      R
     >;
     return {
       schema: schema as unknown as T,
       auth,
       populate: populateOption as { depth: D; maxDepth: number },
+      richtext: { output: richtextOutput as R },
       localization,
       site: siteConfig,
       adminPath: adminRuntime?.path,
@@ -393,7 +400,7 @@ export function defineCms<
     createInstance(bindDatabase(database, wake), { user: null, perspective: "published" }, true);
   const cms = root(database);
   roots.set(cms, { database, copy: root, pageCache, sessionCookie });
-  return cms as CmsInstance<T, D, L, A> & MediaOf<M>;
+  return cms as CmsInstance<T, D, L, A, R> & MediaOf<M>;
 }
 
 export type Cms<T extends Schema> = ReturnType<

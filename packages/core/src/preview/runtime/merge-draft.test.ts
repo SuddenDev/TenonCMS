@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { merge } from "./merge-draft.ts";
+import { setRenderedRichtext } from "./store.ts";
 
 describe("merge", () => {
   const doc = { id: "1", title: "Old", body: "B", author: { id: "a1", name: "Ann" } };
@@ -133,6 +134,48 @@ describe("merge", () => {
     );
     expect(merged.seo).toEqual({ title: "New", image: seo.image });
     expect(merged.seo.image).toBe(seo.image);
+  });
+
+  describe("with rich text", () => {
+    const json = (text: string) => ({ type: "doc", content: [{ type: "text", text }] });
+    const draft = (text: string, output: "html" | "json" = "html") => {
+      const value = json(text);
+      setRenderedRichtext(value, { html: `<p>${text}</p>`, output });
+      return value;
+    };
+    const bodyOf = (body: unknown, next: unknown) =>
+      merge("posts", { id: "1", body }, { "posts:1": { body: next } }).body;
+
+    it("gives the page the output it reads", () => {
+      expect(bodyOf("<p>Old</p>", draft("New"))).toBe("<p>New</p>");
+      expect(bodyOf("<p>Old</p>", draft("New", "json"))).toBe("<p>New</p>");
+      expect(bodyOf(json("Old"), draft("New"))).toEqual(json("New"));
+    });
+
+    it("gives an empty field and a new item the default output", () => {
+      expect(bodyOf(null, draft("New"))).toBe("<p>New</p>");
+      expect(bodyOf(null, draft("New", "json"))).toEqual(json("New"));
+
+      const items = [{ id: "i1", body: draft("New") }];
+      const merged = merge("posts", { id: "1", items: [] }, { "posts:1": { items } });
+      expect(merged.items).toEqual([{ id: "i1", body: "<p>New</p>" }]);
+    });
+
+    it("takes no HTML from keys that stored content holds", () => {
+      const stored = { ...json("Text"), html: "<img src=x onerror=alert(1)>", output: "html" };
+      expect(bodyOf(null, stored)).toEqual(stored);
+      expect(bodyOf("<p>Old</p>", stored)).toBe("<p>Old</p>");
+    });
+
+    it("keeps the page's output in a populated document", () => {
+      const author = { id: "a1", bio: json("Bio") };
+      const merged = merge(
+        "posts",
+        { id: "1", author },
+        { "posts:1": { author: { id: "a1", bio: "<p>Bio</p>" } } },
+      );
+      expect(merged.author).toEqual(author);
+    });
   });
 
   describe("with a locale", () => {

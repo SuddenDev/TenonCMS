@@ -7,7 +7,8 @@ import type { RichtextDocument } from "../config/types.ts";
 
 /** Content and custom extensions shared by the frontend renderers. */
 export type RichtextProps = {
-  content?: RichtextDocument | null;
+  /** HTML as a read returns it, or Tiptap JSON. */
+  content?: string | RichtextDocument | null;
   extensions?: Record<string, Extensions>;
 };
 
@@ -17,16 +18,18 @@ type RenderSetup = { custom: Extensions; extensions: Extensions; schema: Schema 
 const setups = new Map<string, RenderSetup>();
 
 /**
- * Renders validated Tiptap JSON to HTML in browsers and on the server.
+ * Renders validated Tiptap JSON to HTML in browsers and on the server. HTML, as reads return it by default, stays as
+ * it is.
  *
  * The Tiptap setup is built once and reused while the calls pass the same extension instances, in a new object or
  * not. A caller SHOULD create its extensions once, outside the render path.
  */
 export function renderRichtext(
-  content: RichtextDocument | null | undefined,
+  content: RichtextProps["content"],
   extensions: Record<string, Extensions> = {},
 ): string {
   if (!content) return "";
+  if (typeof content === "string") return content;
 
   const setup = renderSetup(extensions);
   checkRichtextContent(content, setup.schema);

@@ -7,6 +7,8 @@ const make = () =>
     ...base,
     media: false,
     settings: false,
+    // These tests look at the stored document. `richtext-output.test.ts` covers HTML.
+    richtext: { output: "json" },
     collections: {
       pages: { permalink: "/{slug}", fields: { title: { type: "text" }, slug: { type: "slug" } } },
       articles: {
@@ -305,6 +307,7 @@ it("retains media restrictions and rolls back broken markers when deletion fails
   const cms = defineCms({
     ...base,
     settings: false,
+    richtext: { output: "json" },
     media: { storage: local({ dir: tmpDir() }) },
     collections: {
       articles: {
@@ -363,7 +366,9 @@ it("validates plugin content and preserves it on unrelated writes after the plug
   const without = defineCms({ ...base, database, media: false, settings: false, collections });
   await without.update("articles", article.id, { title: "Unrelated edit" });
 
-  expect((await without.findById("articles", article.id, { populate: false }))?.body).toEqual(body);
+  expect((await without.findById("articles", article.id, { richtext: "json" }))?.body).toEqual(
+    body,
+  );
   await expect(without.create("articles", { body })).rejects.toBeInstanceOf(ValidationError);
   await expect(
     without.update("articles", article.id, {
