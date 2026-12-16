@@ -55,6 +55,15 @@ Each adapter starts the clock of `cms.jobs.run()` (see `src/jobs/`), unless its 
 
 These public imports remain independent of the source layout. The TypeScript helpers are tsdown entries; the Astro components are copied into `dist/integrations/astro/components/` for the host to compile. See [rich text](../richtext/README.md) and [preview](../preview/README.md) for usage.
 
+### The main image
+
+`Blocks` finds the main image with `findMainImage()` (`media/runtime/main-image.ts`), and `Image` and `Picture` pass a check for it to `imageAttrs()` or `pictureAttrs()`. How the check reaches them depends on the framework:
+
+- Vue: the outermost `Blocks` provides it under `isMainImageKey` (`vue/blocks.ts`). A nested `Blocks` finds it and provides none. The pick is computed, so it follows the live preview.
+- React and Astro have no context in server components and `.astro` files. `Blocks` marks the image object in a store of `createMainImages()` before its blocks render, and marks nothing for block items it has seen inside another block. The stores are `mainImages` in `react/image.ts` and in `components.ts` (Astro).
+
+Each renderer MUST keep its own store. An Astro island gets serialized props in the browser, so a mark that React read from Astro on the server would break hydration. An image in such an island, or in a client component below a server `Blocks`, stays lazy. `Blocks` in a block that loads its own data in React or Astro is not known as nested and picks an image of its own.
+
 ## Follow the setup
 
 The Astro integration and the Nuxt module set up a host through:
@@ -143,7 +152,7 @@ A reference is a _site_ reference when `adminBar` reaches it. The admin bar runs
 | `astro/components/`                        | `tenoncms/astro/components`: the same, and `Seo`, as `.astro` files.                                                                                                                       |
 | `vue/primitive.ts`                         | `primitiveProps` and `renderPrimitive()`: `as` and `asChild`.                                                                                                                              |
 | `vue/link.ts`                              | `Link`: a populated `link` field. A component `as` gets internal paths as `to`.                                                                                                            |
-| `vue/blocks.ts`                            | `Blocks` and `useBlockEdit()`: a component per `blockType`, and `data-cms` values by block index.                                                                                          |
+| `vue/blocks.ts`                            | `Blocks` and `useBlockEdit()`: a component per `blockType`, `data-cms` values by block index, and the main image.                                                                          |
 | `nuxt/runtime/plugin.ts`                   | Loads the localization config into the payload, then starts the preview runtime in the browser.                                                                                            |
 | `nuxt/runtime/server/handler.ts`           | The `/_tenon` handler. It calls `#tenon/server-cms`: the config, or `local-cms.ts`.                                                                                                        |
 | `nuxt/runtime/server/admin.ts`             | Serves the admin page from `#tenon/admin-html`.                                                                                                                                            |

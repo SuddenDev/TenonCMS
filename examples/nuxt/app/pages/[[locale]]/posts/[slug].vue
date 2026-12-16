@@ -39,7 +39,7 @@ await useTenonSeo(() => (status.value === "success" ? post.value : null));
     <TenonImage
       :image="post.hero"
       sizes="(min-width: 720px) 720px, 100vw"
-      loading="eager"
+      fetchpriority="high"
       style="max-width: 100%; height: auto"
     />
     <p :data-cms="edit('posts', post.id, 'body')" style="white-space: pre-wrap">{{ post.body }}</p>

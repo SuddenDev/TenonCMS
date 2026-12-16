@@ -58,7 +58,7 @@ const comments = await cms.find("comments", { where: { post: post.id }, populate
     <Image
       image={post.hero}
       sizes="(min-width: 720px) 720px, 100vw"
-      loading="eager"
+      fetchpriority="high"
       style="max-width: 100%; height: auto"
       data-cms={edit("posts", post.id, "hero")}
     />
