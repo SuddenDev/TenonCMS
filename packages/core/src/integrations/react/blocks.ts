@@ -1,10 +1,10 @@
 import { type ComponentType, createElement, type HTMLAttributes, type ReactNode } from "react";
-import { type BlocksEdit, editBlock } from "../../preview/runtime/bind-elements.ts";
+import { type BlocksEdit, editBlock } from "../../preview/runtime/binding.ts";
 import type { BlockProps } from "../../client/types/schema.ts";
 import { mainImages } from "./image.ts";
 import { type PrimitiveProps, renderPrimitive } from "./primitive.ts";
 
-export type { BlocksEdit } from "../../preview/runtime/bind-elements.ts";
+export type { BlocksEdit } from "../../preview/runtime/binding.ts";
 export type { BlockProps } from "../../client/types/schema.ts";
 
 type Block = { id?: string; blockType: string };

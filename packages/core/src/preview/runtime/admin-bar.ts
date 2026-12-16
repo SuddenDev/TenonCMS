@@ -10,8 +10,8 @@ import { currentAdminLocale } from "../../admin/browser/locale.ts";
 import { logoAt } from "../../admin/browser/logo.ts";
 import type { ResolvedBarItem } from "../../admin/load/resolve-bar-item.ts";
 import type { Unsubscribe } from "../config/types.ts";
+import { clearSessionHint } from "./session-hint.ts";
 import {
-  clearSessionHint,
   loadAdminBar,
   loadAdminBarItem,
   perspective,

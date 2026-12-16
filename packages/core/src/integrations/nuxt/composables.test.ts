@@ -65,7 +65,7 @@ vi.mock("tenoncms/client", () => ({
   localeFromPath,
   localizePath,
   switchTarget,
-  createClient: () => ({
+  createReadClient: () => ({
     localization: async () => config,
     find: mocks.find,
     count: mocks.count,
