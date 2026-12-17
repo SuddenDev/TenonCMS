@@ -9,7 +9,6 @@ import { getMigrations } from "better-auth/db/migration";
 
 // Any fixed key. It differs from Kysely's own migration lock, which only covers the CMS migrations.
 const LOCK = 74_656_239_013;
-const TRIES = 10;
 
 // ponytail: node:sqlite and Durable Objects migrate without a transaction or lock. Run one instance per database.
 /**
@@ -29,27 +28,15 @@ export async function migrate(db: Db, authOptions: BetterAuthOptions) {
     return storeFingerprint(db, fingerprint);
   }
 
-  // A libSQL file answers busy instead of waiting. The client then keeps the failed `BEGIN` open on that connection,
-  // so its next commit fails too (@libsql/client 0.18). So each try checks first: the instance that lost the race
-  // finds the work done. It MUST NOT write then. The winner stored the fingerprint, or the next start does.
-  for (let attempt = 1; ; attempt++) {
-    try {
-      if (await upToDate(db, authOptions)) {
-        if (attempt === 1) await storeFingerprint(db, fingerprint);
-        return;
-      }
-      // PGlite and `:memory:` libSQL have one connection, so the migrations MUST run on `trx` too.
-      return await db.transaction().execute(async (trx) => {
-        if (isPostgres(db)) await lockStart(trx);
-        const database = { ...(authOptions.database as object), db: trx };
-        await runMigrations(trx, { ...authOptions, database } as BetterAuthOptions);
-        await storeFingerprint(trx, fingerprint);
-      });
-    } catch (error) {
-      if (attempt === TRIES || !isBusy(error)) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 100 * attempt));
-    }
-  }
+  if (await upToDate(db, authOptions)) return storeFingerprint(db, fingerprint);
+
+  // PGlite and `:memory:` libSQL have one connection, so the migrations MUST run on `trx` too.
+  await db.transaction().execute(async (trx) => {
+    if (isPostgres(db)) await lockStart(trx);
+    const database = { ...(authOptions.database as object), db: trx };
+    await runMigrations(trx, { ...authOptions, database } as BetterAuthOptions);
+    await storeFingerprint(trx, fingerprint);
+  });
 }
 
 /**
@@ -57,9 +44,6 @@ export async function migrate(db: Db, authOptions: BetterAuthOptions) {
  * transaction lock, because a session lock can outlive its transaction behind a pooler such as PgBouncer.
  */
 export const lockStart = (trx: Db) => sql`SELECT pg_advisory_xact_lock(${LOCK})`.execute(trx);
-
-const isBusy = (error: unknown) =>
-  String((error as { code?: unknown } | undefined)?.code).startsWith("SQLITE_BUSY");
 
 async function upToDate(db: Db, authOptions: BetterAuthOptions) {
   if ((await migrator(db).getMigrations()).some((m) => !m.executedAt)) return false;
