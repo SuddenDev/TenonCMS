@@ -27,14 +27,14 @@ The settings (`maxAge`, the admin path, the name of the session cookie) come fro
 | Netlify and other hosts with `caches.open` | `cacheApiStore()` over a cache named `tenon-pages`.                                              |
 | Everything else                            | `memoryStore()`: up to 64 MB per process, least recently read pages go first.                    |
 
-`hostWaitUntil()` gives the `waitUntil` of Vercel, one that does nothing in a Node process, and `undefined` on a host with `caches`. The Cloudflare glue passes its own. Nuxt's `event.waitUntil` exists on every host, also where it keeps nothing alive, so only the Cloudflare middleware MAY pass it.
+`hostWaitUntil()` gives the `waitUntil` of Vercel or Netlify, one that does nothing in a Node process, and `undefined` on any other host with `caches`. The Cloudflare glue passes its own. Nuxt's `event.waitUntil` exists on every host, also where it keeps nothing alive, so only the Cloudflare middleware MAY pass it.
 
 The build id matters only where the store outlives a deploy. On Cloudflare the bundler compiles core, so the Astro integration and `tenonAdmin()` define `__TENON_BUILD_ID__` (`src/integrations/build-id.ts`), and Nuxt passes its `buildId`. On Vercel it is `VERCEL_DEPLOYMENT_ID`. The stores of Netlify and of a Node process start empty with each deploy.
 
 ## How the frameworks use it
 
 - Astro and TanStack Start wrap the render with `cachedPage(cms, request, render)`. It clones the response and reads the copy after the visitor got the answer, so a streamed page stays streamed. Astro's glue is `integrations/astro/page-cache.ts` (and `astro/cloudflare/page-cache.ts`), a `post` middleware. A TanStack Start host calls it in `src/server.ts`.
-- Nuxt cannot wrap its renderer. So a middleware calls `lookupPage()` and puts the key on the event, and `nitroPageCache(cms)` stores the page on `render:response` (`integrations/nuxt/runtime/server/`). Its `beforeResponse` hook marks every other HTML answer, because the admin and a server route do not pass the renderer.
+- Nuxt cannot wrap its renderer. So a middleware calls `lookupPage()` and puts the key on the event, and `nitroPageCache(cms)` stores the page on `render:response` (`integrations/nuxt/runtime/server/`). It skips Nuxt's error page, which renders with a 200 in an inner request to `/__nuxt_error`. Its `beforeResponse` hook marks every other HTML answer, because the admin and a server route do not pass the renderer.
 
 Both set `x-tenon-cache` on every HTML answer: `HIT`, `MISS` for a page they store, else `BYPASS`. An answer that is no HTML, such as JSON or a file, gets no header.
 

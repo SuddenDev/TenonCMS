@@ -2,12 +2,13 @@ import { consola } from "consola";
 import { pageCacheOf } from "../cms/create-cms.ts";
 import { PAGE_CACHE_HEADER, storePage, type RenderedPage } from "./page-cache.ts";
 import { htmlCacheControl } from "./html-cache-control.ts";
-import type { PageStore } from "./stores.ts";
+import { hostWaitUntil, type PageStore } from "./stores.ts";
 
 type HeaderValue = RenderedPage["headers"][string];
 
 /** The part of an h3 event that {@link nitroPageCache} uses. `tenonPageKey` is the key of `lookupPage()`. */
 type PageEvent = {
+  path: string;
   context: { tenonPageKey?: string };
   headers: Headers;
   node: {
@@ -37,6 +38,9 @@ type NitroApp = {
   };
 };
 
+// Nuxt renders its error page with a 200, in a request of its own to this path below `app.baseURL`.
+const ERROR_PAGE = /\/__nuxt_error(\?|$)/;
+
 /**
  * The Nitro plugin of the page cache, for Nuxt. Every HTML answer without a `Cache-Control` gets the one of
  * `htmlCacheControl()`, also the admin and a server route.
@@ -53,7 +57,7 @@ export function nitroPageCache(cms: object, store?: PageStore) {
     if (cached)
       nitroApp.hooks.hook("render:response", (response, { event }) => {
         const key = event.context.tenonPageKey;
-        if (!key || typeof response.body !== "string") return;
+        if (!key || typeof response.body !== "string" || ERROR_PAGE.test(event.path)) return;
         const { res } = event.node;
         const page = {
           status: response.statusCode ?? 200,
@@ -71,7 +75,9 @@ export function nitroPageCache(cms: object, store?: PageStore) {
 
         response.headers ??= {};
         response.headers[PAGE_CACHE_HEADER] = "MISS";
-        event.waitUntil(stored.catch((error: unknown) => consola.withTag("tenon").error(error)));
+        // Nitro connects `event.waitUntil` on Cloudflare only, so the host's own comes first.
+        const waitUntil = hostWaitUntil() ?? ((work) => event.waitUntil(work));
+        waitUntil(stored.catch((error: unknown) => consola.withTag("tenon").error(error)));
       });
 
     // Nuxt puts the headers of `render:response` on the event before this hook runs. So the page is stored

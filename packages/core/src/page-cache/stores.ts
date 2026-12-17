@@ -97,7 +97,8 @@ async function hashed(key: string): Promise<string> {
   return `tenon-page-${Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
-type VercelContext = { cache?: VercelCache; waitUntil?(promise: Promise<unknown>): void };
+type HostContext = { waitUntil?(promise: Promise<unknown>): void };
+type VercelContext = HostContext & { cache?: VercelCache };
 
 /**
  * The context of the current request on Vercel, or `undefined` elsewhere. Vercel puts it behind this symbol, where
@@ -112,14 +113,16 @@ function vercelContext(): VercelContext | undefined {
 const vercelCache = () => vercelContext()?.cache;
 
 /**
- * Keeps the host alive for work after an answer: the `waitUntil` of the request on Vercel. A server process keeps
- * running, so there it has nothing to do.
- * @returns `undefined` on a host with the web's `caches`, such as Cloudflare and Netlify. It MAY stop such work, so
- * the caller passes the host's own `waitUntil`.
+ * Keeps the host alive for work after an answer: the `waitUntil` of the request on Vercel and Netlify. A server process
+ * keeps running, so there it has nothing to do.
+ * @returns `undefined` on any other host with the web's `caches`, such as Cloudflare. It MAY stop such work, so the
+ * caller passes the host's own `waitUntil`.
  */
 export function hostWaitUntil(): ((promise: Promise<unknown>) => void) | undefined {
-  const vercel = vercelContext();
-  if (vercel) return vercel.waitUntil && ((promise) => vercel.waitUntil!(promise));
+  // Netlify's global holds the context of the current request, and `null` outside of one.
+  const { Netlify } = globalThis as { Netlify?: { context?: HostContext | null } };
+  const host = vercelContext() ?? Netlify?.context;
+  if (host) return host.waitUntil && ((promise) => host.waitUntil!(promise));
   if ((globalThis as { caches?: WebCaches }).caches) return undefined;
   return () => {};
 }
