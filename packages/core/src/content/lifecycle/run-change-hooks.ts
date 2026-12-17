@@ -2,6 +2,7 @@ import type { Core, Inner } from "../../cms/runtime/types.ts";
 import { databaseForScope } from "../../cms/runtime/transaction.ts";
 import { bumpContentVersion } from "../../db/queries/meta/content-version.query.ts";
 import { runHooks } from "../../schema/runtime/run-hooks.ts";
+import { TRANSLATIONS, translationsChanged } from "../reads/loc-of.ts";
 import type { ContentTarget } from "../targets.ts";
 import { slot } from "./collect-hooks.ts";
 import { hookArgs } from "./hook-args.ts";
@@ -20,6 +21,8 @@ export async function runChangeHooks<D>(
   doc: D,
   extra: object,
 ): Promise<D> {
+  if (name.kind === "global" && name.name === TRANSLATIONS) translationsChanged(s);
+
   const result = await runHooks(slot(core, name, stage), "doc", doc, hookArgs(s, name, extra));
   await bumpContentVersion(await databaseForScope(core, s));
   return result;

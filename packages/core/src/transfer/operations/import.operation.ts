@@ -2,6 +2,7 @@ import { consola } from "consola";
 import { type Kysely, sql } from "kysely";
 import type { Core, Scope } from "../../cms/runtime/types.ts";
 import { afterCommit, databaseForScope, transaction } from "../../cms/runtime/transaction.ts";
+import { translationsChanged } from "../../content/reads/loc-of.ts";
 import { hasTarget, targetOfKey } from "../../content/targets.ts";
 import { syncLocalizedIn } from "../../db/migrations/sync-localized.ts";
 import { inIds } from "../../db/queries/document-sql.ts";
@@ -124,6 +125,7 @@ export async function importContent(
     const synced =
       mode === "replace" ? await syncTo(db, core, manifest!) : { messages: [] as string[] };
     await bumpContentVersion(db);
+    translationsChanged(inner);
 
     afterCommit(inner, async (s) => {
       if (files && core.media?.images?.provider.prerender) await regenerate(core, s);
