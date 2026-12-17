@@ -17,7 +17,7 @@ Three sources set the rules. When they differ, the earlier one wins:
 2. The Good Docs MCP (`docs-mcp-server`): the template and the style guide.
 3. The `stop-slop` skill: the prose.
 
-The model for a release post is `docs/content/blog/tenon-0-31.md`. Read it before you write.
+The model for a release post is `docs/content/blog/tenon-0-31.md`. Read it before you write. For the title, the TL;DR and the thanks, see `tenon-0-33.md`.
 
 ## 1. Collect the facts
 
@@ -32,12 +32,14 @@ Write nothing until you have a fact list. A post that reads well and says someth
 2. Read the generated notes: `gh release view <tag>`. They group the commits and mark the breaking ones.
 3. For each commit that changes what a user sees (`feat`, `fix`, `perf`, a `!` or a `BREAKING CHANGE:` footer), read the diff and the docs page it changed. A commit subject says what the author did. The post says what the reader can do, so take that from the code and the docs page.
 4. Leave out `chore`, `refactor`, `test` and `ci` commits, changes to the docs site itself (`feat(docs)`) and fixes for bugs that never shipped.
-5. Note per change:
+5. Find the tickets that other users opened: `gh issue list --state all --limit 100 --json number,title,state,author`. Match them to the changes by content, because not every commit names its ticket. Thank a user only for a ticket that this release solves.
+6. Note per change:
    - what the reader can do after the upgrade, in one sentence
    - the exact name of the option, command, method or button
    - limits and numbers ("up to 100 documents", "narrower than 640 px")
    - the docs page and heading to link
    - whether a project that exists breaks, and what its owner has to do
+   - the name, login and ticket number of the user who reported it
 
 Every change a user sees ends up in the post or in the "left out" list of your report. The reader MUST be able to decide from the post alone whether to upgrade and what to change.
 
@@ -59,15 +61,17 @@ If the server is not connected, say so, continue with the sections from `docs/RE
 
 Shapes that the existing posts use:
 
-| Part            | Shape                                                                                                                                                          |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Title           | `Tenon 0.31: table view, filters and bulk actions`: the version, then the two or three changes a reader cares about most.                                      |
-| Summary         | One paragraph without a heading: who gains what. Then a `::warning` that links to `#breaking-changes`, or the sentence "This release has no breaking changes." |
-| Feature         | A `###` heading that names what the reader does. First what they can do now, then the smallest example or a screenshot, then "See [Page](/docs/...#heading)."  |
-| Improvement     | A bullet with a bold lead and one to three sentences.                                                                                                          |
-| Bug fix         | What went wrong, in past tense. Then what happens now. Never "Fixed a bug where".                                                                              |
-| Breaking change | What changed, who it affects and what they have to do. Use MUST for the obligation.                                                                            |
-| Upgrade         | `npx tenon upgrade` and the link to the GitHub release.                                                                                                        |
+| Part            | Shape                                                                                                                                                                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Title           | `Tenon 0.33: Performance improvements for your Tenon site`: the version, then a short marketing headline that says what the release means for the reader. Never a list of features. It MUST be true.                                               |
+| Summary         | One paragraph without a heading: who gains what, and the kind of release it is. A release of performance work and bug fixes says so. Then a `::warning` that links to `#breaking-changes`, or the sentence "This release has no breaking changes." |
+| TL;DR           | `## TL;DR` after the summary and before `New features`: up to five bullets with a bold lead and one to three sentences each.                                                                                                                       |
+| Feature         | A `###` heading that names what the reader does. First what they can do now, then the smallest example or a screenshot, then "See [Page](/docs/...#heading)."                                                                                      |
+| Improvement     | A bullet with a bold lead and one to three sentences.                                                                                                                                                                                              |
+| Bug fix         | What went wrong, in past tense. Then what happens now. Never "Fixed a bug where".                                                                                                                                                                  |
+| Thanks          | The last sentence of the entry for a ticket that another user opened: "Thank you, [Name (@login)](https://github.com/login), for reporting it in [#54](https://github.com/SuddenDev/TenonCMS/issues/54)." It applies to features too.              |
+| Breaking change | What changed, who it affects and what they have to do. Use MUST for the obligation.                                                                                                                                                                |
+| Upgrade         | `npx tenon upgrade` and the link to the GitHub release.                                                                                                                                                                                            |
 
 Put the change with the most effect on the reader first in each section. The docs page stays the source of truth: give the example a reader needs to try the feature, and link the page instead of copying its tables.
 

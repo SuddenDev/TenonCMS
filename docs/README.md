@@ -71,7 +71,7 @@ A post is one markdown file in `content/blog/`. The file name is the URL: `tenon
 
 ```yaml
 ---
-title: "Tenon 0.31: table view, filters and bulk actions"
+title: "Tenon 0.33: Performance improvements for your Tenon site"
 description: One or two sentences. Cards, the feed and search engines show them.
 date: 2026-12-06
 category: Releases
@@ -90,8 +90,10 @@ authors:
 - `image` is the cover: a file in `public/images/blog/`, 16:9 and 1600 px wide or more. Cards crop it to 16:9.
 - `category` is the badge of a post and its filter tab on `/blog`. Use `Releases` or `Comparisons`. The tabs show when the posts have more than one category.
 - The body is docs markdown. Every component of the table above works.
-- A release post is for a notable release. It follows the release notes template of the Good Docs MCP (`get_template`: `release-notes`): a summary, then `New features`, `API updates`, `Improvements`, `Bug fixes`, `Breaking changes` and `Upgrade` with a link to the GitHub release. Leave out a section without content.
+- A release post is for a notable release. It follows the release notes template of the Good Docs MCP (`get_template`: `release-notes`): a summary, then `TL;DR`, `New features`, `API updates`, `Improvements`, `Bug fixes`, `Breaking changes` and `Upgrade` with a link to the GitHub release. Leave out a section without content.
+- The title of a release post is a short headline that says what the release means for the reader. It is not a list of features.
 - A bug fix says what went wrong, then what happens now.
+- An entry for a ticket that another user opened ends with a thank-you. It names the user and links their GitHub profile and the ticket.
 - A screenshot in the text is a `:themed-image` with a light and a dark file in `public/images/blog/`.
 - An AI assistant writes a post with the `blog-post` skill ([`.agents/skills/blog-post/`](../.agents/skills/blog-post/SKILL.md)): the facts first, then the Good Docs template, then the `stop-slop` skill over the prose.
 
