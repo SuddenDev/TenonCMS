@@ -112,3 +112,30 @@ describe("permalinkUrl", () => {
     expect(await permalinkUrl({ fields, preview: "/p/{slug}" }, { slug: "a" }, cms)).toBeNull();
   });
 });
+
+describe("the caller's document", () => {
+  const nested = {
+    seo: {
+      type: "group",
+      fields: {
+        lang: { type: "text" },
+        category: { type: "relation", collection: "categories" },
+      },
+    },
+  } as const;
+
+  it("keeps a relation id inside a group that the template resolves", async () => {
+    const findById = vi.fn(async () => ({ id: "c1", slug: "news" }));
+    const doc = { seo: { lang: "de", category: "c1" } };
+    const entry = { fields: nested, permalink: "/{seo.category.slug}/{seo.lang}" };
+    expect(await permalinkUrl(entry, doc, { findById } as unknown as LocalApi)).toBe("/news/de");
+    expect(doc).toEqual({ seo: { lang: "de", category: "c1" } });
+  });
+
+  it("stays the same when a function changes its argument", async () => {
+    const doc = { seo: { lang: "de" } };
+    const permalink = (d: any) => `/${(d.seo.lang = "en")}`;
+    expect(await permalinkUrl({ fields: nested, permalink }, doc, cms)).toBe("/en");
+    expect(doc).toEqual({ seo: { lang: "de" } });
+  });
+});
