@@ -105,26 +105,34 @@ function sharedMenu<const B extends MenuBlocks>(blocks: B | undefined) {
     blocks: {
       ...hostBlocks,
       menuLink: {
-        label: { en: "Link", de: "Link" },
+        label: { en: "Link", de: "Link", "fr-CA": "Lien" },
         icon: "link",
         fields: {
-          link: { type: "link", required: true, label: { en: "Link", de: "Link" } },
-          label: { type: "text", label: { en: "Label", de: "Beschriftung" } },
+          link: {
+            type: "link",
+            required: true,
+            label: { en: "Link", de: "Link", "fr-CA": "Lien" },
+          },
+          label: { type: "text", label: { en: "Label", de: "Beschriftung", "fr-CA": "Libellé" } },
           children: {
             type: "blocks",
-            label: { en: "Children", de: "Unterpunkte" },
+            label: { en: "Children", de: "Unterpunkte", "fr-CA": "Sous-éléments" },
             blocks: items,
           },
         },
       },
       menuHeading: {
-        label: { en: "Heading", de: "Überschrift" },
+        label: { en: "Heading", de: "Überschrift", "fr-CA": "Titre" },
         icon: "letter-h",
         fields: {
-          label: { type: "text", required: true, label: { en: "Label", de: "Beschriftung" } },
+          label: {
+            type: "text",
+            required: true,
+            label: { en: "Label", de: "Beschriftung", "fr-CA": "Libellé" },
+          },
           children: {
             type: "blocks",
-            label: { en: "Links", de: "Links" },
+            label: { en: "Links", de: "Links", "fr-CA": "Liens" },
             blocks: links,
           },
         },
@@ -134,8 +142,8 @@ function sharedMenu<const B extends MenuBlocks>(blocks: B | undefined) {
       items: {
         type: "blocks",
         appearance: "tree",
-        label: { en: "Items", de: "Einträge" },
-        itemLabels: { singular: { en: "Item", de: "Eintrag" } },
+        label: { en: "Items", de: "Einträge", "fr-CA": "Éléments" },
+        itemLabels: { singular: { en: "Item", de: "Eintrag", "fr-CA": "Élément" } },
         blocks: items,
       },
     },
@@ -182,7 +190,7 @@ export function menuPreset<
   return {
     globals: {
       [name]: {
-        label: { en: "Menu", de: "Menü" },
+        label: { en: "Menu", de: "Menü", "fr-CA": "Menu" },
         nav: { display: "settings", icon: "menu" },
         ...global,
         fields: { ...items, ...fields },

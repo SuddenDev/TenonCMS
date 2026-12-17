@@ -96,7 +96,7 @@ fields: { color: { mount: clientRef("./src/admin/color.ts#mountColor") } },
 ## Limits
 
 - The admin's colors and fonts are fixed. Branding covers the logo, the icon and the name.
-- The admin speaks English and German. Your labels can be in both.
+- The admin speaks English, German and Canadian French. Your labels can be in all three.
 - A field's `load` runs on the server, so it cannot see values the editor has not saved yet. A [description](/docs/guide/recipes/build-a-custom-field#show-the-name-under-the-field) can.
 
 ## Related resources

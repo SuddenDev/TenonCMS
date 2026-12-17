@@ -15,16 +15,17 @@ export type Role = { name: string; label: Text; description?: Text };
 export const BUILT_IN_ROLES: Role[] = [
   {
     name: "admin",
-    label: { en: "Admin", de: "Admin" },
+    label: { en: "Admin", de: "Admin", "fr-CA": "Admin" },
     description: {
       en: "Edits content and manages users",
       de: "Bearbeitet Inhalte und verwaltet Benutzer",
+      "fr-CA": "Modifie le contenu et gère les utilisateurs",
     },
   },
   {
     name: "editor",
-    label: { en: "Editor", de: "Redakteur" },
-    description: { en: "Edits content", de: "Bearbeitet Inhalte" },
+    label: { en: "Editor", de: "Redakteur", "fr-CA": "Rédacteur" },
+    description: { en: "Edits content", de: "Bearbeitet Inhalte", "fr-CA": "Modifie le contenu" },
   },
 ];
 

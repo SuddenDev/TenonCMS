@@ -6,7 +6,7 @@ import { libsql } from "tenoncms/libsql";
 import { smtp } from "tenoncms/email/smtp";
 import { ExamplePlugin } from "tenoncms/plugins/example";
 import { RedirectsPlugin } from "tenoncms/plugins/redirects";
-import { menu, pagesPreset, strings } from "tenoncms/presets";
+import { menu, pagesPreset } from "tenoncms/presets";
 import { authors } from "./collections/authors";
 import { comments } from "./collections/comments";
 import { posts } from "./collections/posts";
@@ -24,7 +24,36 @@ const mainMenu = menu({
 });
 
 export default defineCms({
-  localization: { locales: ["en", "de"], defaultLocale: "en", fallback: false },
+  localization: {
+    locales: ["en", "de"],
+    defaultLocale: "en",
+    fallback: false,
+    // Interface texts: editors translate them under Translations. Read them with `getGlobal("translations")`.
+    translations: {
+      general: {
+        label: { en: "General", de: "Allgemein" },
+        strings: {
+          allPosts: { label: "All posts link", default: { en: "All posts", de: "Alle Beiträge" } },
+        },
+      },
+      comments: {
+        label: { en: "Comments", de: "Kommentare" },
+        strings: {
+          heading: { label: "Heading", default: { en: "Comments", de: "Kommentare" } },
+          name: { label: "Name field", default: { en: "Name", de: "Name" } },
+          body: { label: "Text field", default: { en: "Comment", de: "Kommentar" } },
+          send: { label: "Send button", default: { en: "Send", de: "Senden" } },
+          thanks: {
+            label: "Sent note",
+            default: {
+              en: "Thanks! Your comment shows once it is approved.",
+              de: "Danke! Dein Kommentar erscheint, sobald er freigegeben ist.",
+            },
+          },
+        },
+      },
+    },
+  },
   roles: { author: { label: { en: "Author", de: "Autor" }, description: "Writes own posts" } },
   // A section holds other blocks, sections included, so page content nests to any depth.
   blocks: {
@@ -73,20 +102,6 @@ export default defineCms({
       description: "Links and copyright line",
       nav: { display: "settings", icon: "panel-bottom", order: 3 },
       fields: { copyright: { type: "text" } },
-    }),
-    strings: strings({
-      allPosts: { label: "All posts link", default: { en: "All posts", de: "Alle Beiträge" } },
-      comments: { label: "Comments heading", default: { en: "Comments", de: "Kommentare" } },
-      commentName: { label: "Comment name field", default: { en: "Name", de: "Name" } },
-      commentBody: { label: "Comment text field", default: { en: "Comment", de: "Kommentar" } },
-      commentSend: { label: "Comment button", default: { en: "Send", de: "Senden" } },
-      commentThanks: {
-        label: "Comment sent note",
-        default: {
-          en: "Thanks! Your comment shows once it is approved.",
-          de: "Danke! Dein Kommentar erscheint, sobald er freigegeben ist.",
-        },
-      },
     }),
   },
   plugins: [RedirectsPlugin({ locales: ["en", "de"] }), ExamplePlugin({ renderer: "html" })],

@@ -39,7 +39,7 @@ export type MountHandle<Ctx> = {
 };
 
 /** The languages of the admin UI. Each user picks one; it is independent of the content locales. */
-export type AdminLocale = "en" | "de";
+export type AdminLocale = "en" | "de" | "fr-CA";
 
 /**
  * A text the admin shows: one string for every admin language, or one per language.

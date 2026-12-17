@@ -29,6 +29,7 @@ import type {
   ReorderOptions,
   Schema,
   GlobalMeta,
+  GlobalFieldsRead,
   SelectOf,
   WriteOptions,
 } from "../../schema/index.ts";
@@ -69,7 +70,8 @@ type ReadGlobal<
   D extends number,
   L extends string,
   R extends RichtextOutput,
-> = Partial<
+> = GlobalFieldsRead<
+  Globals<T>[K],
   Read<
     Collections<T>,
     Globals<T>[K]["fields"],
@@ -86,6 +88,13 @@ type LocaleOption<L extends string> = {
   /** The locale to write. Default: the default locale. Collections and globals that are not `localized` ignore it. */
   locale?: L;
 };
+/** Options of `publishGlobal()`: one locale's draft, or with `all` the draft of every locale. */
+type PublishGlobalOptions<L extends string> =
+  | (LocaleOption<L> & ConflictOptions)
+  | {
+      /** Publishes the draft of every locale, shared fields included, in one transaction. */
+      all: true;
+    };
 /** Options of `discard()`: one locale's draft, or with `all` every draft of the document, shared fields included. */
 type DiscardOptions<L extends string> =
   | (LocaleOption<L> & DeleteOptions)
@@ -326,10 +335,13 @@ export type Api<
     options?: WriteOptions & LocaleOption<L> & ConflictOptions,
   ): Promise<GlobalData<T, K> & GlobalMeta>;
 
-  /** Publishes the draft of a global, like `publish()`. */
+  /**
+   * Publishes the draft of a global, like `publish()`. With `{ all: true }`, publishes the draft of every locale in one
+   * transaction: all of them or none.
+   */
   publishGlobal<K extends keyof Globals<T> & string>(
     name: K,
-    options?: LocaleOption<L> & ConflictOptions,
+    options?: PublishGlobalOptions<L>,
   ): Promise<GlobalData<T, K> & GlobalMeta>;
 
   /** Takes a global off the published perspective, like {@link Api.unpublish}. */
@@ -384,6 +396,9 @@ export type Api<
 
   /** The job queue. */
   jobs: JobsApi;
+
+  /** {@inheritDoc LocalApi.getStoredTranslations} */
+  getStoredTranslations: LocalApi["getStoredTranslations"];
 
   /** {@inheritDoc LocalApi.export} */
   export: LocalApi["export"];

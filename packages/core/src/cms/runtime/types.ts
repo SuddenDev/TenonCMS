@@ -5,6 +5,7 @@ import type { AdminRuntime } from "../../admin/merge/merge-options.ts";
 import type { RichtextOutput } from "../../richtext/config/output.ts";
 import type { RichtextRegistration } from "../../richtext/config/types.ts";
 import type { Localization } from "../config/options.ts";
+import type { TranslationTexts } from "../../translations/types.ts";
 import type { MediaCore } from "../../media/runtime/create-media-core.ts";
 import type { EmailApi, EmailTemplates } from "../../email/types.ts";
 import type { CorsOptions } from "../../http/middleware/site-cors.middleware.ts";
@@ -88,8 +89,10 @@ export type Core = {
   emailTemplates?: EmailTemplates;
   /** The built-in roles, then the host's. */
   roles: Role[];
-  /** Whether the built-in `translations` global holds the default sync state of each entry. */
-  translations: boolean;
+  /** Whether the built-in `tenon:structure` global holds the default sync state of each entry. */
+  structureSettings: boolean;
+  /** The interface texts of `localization.translations`, held by the built-in `translations` global. */
+  translations: TranslationTexts | undefined;
   /** The `sitemap` option, `{}` by default. `false` turns `/sitemap.xml` off. */
   sitemap: SitemapOptions | false;
   /** The `robots` option, `{}` by default. `false` turns `/robots.txt` off. */
@@ -109,12 +112,14 @@ export type Core = {
   lifecycle: LifecycleHooks;
   /**
    * The localized keys of every `collection:<name>` / `global:<name>` (`null` when not localized), the default
-   * locale, and the fields of each entry. Stored rows are synced to it at startup.
+   * locale, and the fields of each entry. Stored rows are synced to it at startup. `renamed` maps the old id of a
+   * built-in target to its new one, for rows and archives of older versions.
    */
   localized: {
     current: Record<string, string[] | null>;
     defaultLocale: string;
     fields: Record<string, Fields>;
+    renamed: Record<string, string>;
   };
 
   /**

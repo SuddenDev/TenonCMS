@@ -28,6 +28,7 @@ type Session = {
  * @param host The host's better-auth options
  * @param localized The localized keys of every `collection:<name>` / `global:<name>` (`null` when not localized) and the
  * default locale, with the fields of each entry. After the migrations, the stored state is synced to them.
+ * `renamed` maps the old ids of built-in targets to their new ones.
  * @param coreAuth Email delivery, the default app name and the roles.
  * @returns `db()` connects and migrates on its first call. `auth()` creates better-auth on its first call.
  * `sessionCookie` is the name of the session cookie, known without better-auth.
@@ -46,6 +47,7 @@ export function createRuntime<A extends AuthOptions>(
     current: Record<string, string[] | null>;
     defaultLocale: string;
     fields: Record<string, Fields>;
+    renamed: Record<string, string>;
   },
   coreAuth?: CoreAuth,
 ) {
@@ -60,7 +62,13 @@ export function createRuntime<A extends AuthOptions>(
         db,
         authOptions(db, secret, host, { ...coreAuth, devOrigin: MIGRATION_ORIGIN }),
       );
-      await syncLocalized(db, localized.current, localized.defaultLocale, localized.fields);
+      await syncLocalized(
+        db,
+        localized.current,
+        localized.defaultLocale,
+        localized.fields,
+        localized.renamed,
+      );
       return { db };
     })().catch((error: unknown) => {
       connection = undefined;

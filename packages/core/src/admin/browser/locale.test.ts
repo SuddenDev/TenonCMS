@@ -8,15 +8,20 @@ describe("pickAdminLocale", () => {
   });
 
   it("takes the first browser language whose base is supported", () => {
-    expect(pickAdminLocale(null, ["fr-FR", "de-AT", "en"])).toBe("de");
+    expect(pickAdminLocale(null, ["es-ES", "de-AT", "en"])).toBe("de");
+  });
+
+  it("takes Canadian French for every French browser", () => {
+    expect(pickAdminLocale(null, ["fr-CA", "en"])).toBe("fr-CA");
+    expect(pickAdminLocale(null, ["fr", "en"])).toBe("fr-CA");
   });
 
   it("ignores an unsupported stored value", () => {
-    expect(pickAdminLocale("fr", ["de"])).toBe("de");
+    expect(pickAdminLocale("es", ["de"])).toBe("de");
   });
 
   it("falls back to English", () => {
-    expect(pickAdminLocale(undefined, ["fr", "es"])).toBe("en");
+    expect(pickAdminLocale(undefined, ["it", "es"])).toBe("en");
     expect(pickAdminLocale("", [])).toBe("en");
   });
 });

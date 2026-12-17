@@ -266,3 +266,15 @@ type Selected<Value, SelectSpec> = [SelectSpec] extends [true]
         ? Value
         : SelectedObject<Value, SelectSpec>
       : Value;
+
+/**
+ * The fields of a global read: each MAY be missing, because a global that was never saved has none. A global whose
+ * type has `filled: true`, like the built-in `translations`, returns every value of its groups.
+ */
+export type GlobalFieldsRead<Entry, V> = Entry extends { filled: true } ? Filled<V> : Partial<V>;
+
+type Filled<V> = {
+  [G in keyof V]-?: Simplify<{
+    [K in keyof NonNullable<V[G]>]-?: NonNullable<NonNullable<V[G]>[K]>;
+  }>;
+};

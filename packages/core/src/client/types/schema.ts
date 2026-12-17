@@ -4,6 +4,7 @@ import type {
   Field,
   Fields,
   GlobalLocaleMeta,
+  GlobalFieldsRead,
   GlobalMeta,
   Locale,
   LocaleMeta,
@@ -84,7 +85,12 @@ export type ReadCollection<
   RichtextOutputOf<O, Output<C>>
 >;
 
-export type ReadGlobal<C extends { schema: Schema }, K extends keyof Globals<C>, O> = Partial<
+export type ReadGlobal<
+  C extends { schema: Schema },
+  K extends keyof Globals<C>,
+  O,
+> = GlobalFieldsRead<
+  Globals<C>[K],
   Read<
     Collections<C>,
     GlobalFields<C, K>,

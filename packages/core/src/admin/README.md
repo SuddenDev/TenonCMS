@@ -1,6 +1,6 @@
 # admin
 
-The contract and page runtime of the admin UI and the admin bar, shipped in `dist/admin`. The UI itself is the Vue app in `packages/admin`; its build writes `mount.js` and `bar.js` next to these files, with the chunks they load on demand: one per view, the rich text editor, the media library and the Lucide icons: one chunk with the icons the admin uses, and one per first letter with the others (`packages/admin/scripts/icon-groups.mjs`). The host's bundler bundles them again with `entry.ts`, so the admin page loads only the chunks it uses. How adapters serve the page (path, favicon, build input, HTML, reference discovery) lives in `src/integrations/admin/`.
+The contract and page runtime of the admin UI and the admin bar, shipped in `dist/admin`. The UI itself is the Vue app in `packages/admin`; its build writes `mount.js` and `bar.js` next to these files, with the chunks they load on demand: one per view, one per admin language except English, the rich text editor, the media library and the Lucide icons: one chunk with the icons the admin uses, and one per first letter with the others (`packages/admin/scripts/icon-groups.mjs`). The host's bundler bundles them again with `entry.ts`, so the admin page loads only the chunks it uses. How adapters serve the page (path, favicon, build input, HTML, reference discovery) lives in `src/integrations/admin/`.
 
 ## Follow the admin page
 

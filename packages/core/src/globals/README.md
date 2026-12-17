@@ -19,4 +19,6 @@ The local method checks the global name. The operation enters the shared lifecyc
 | `operations/`       | Run get, set, publish, unpublish, discard, copy-locale, remove-locale and sync-structure through the shared content engine. |
 | `endpoints/`        | Parse HTTP requests and call local methods. `routes.ts` groups public reads and protected writes.                           |
 
+`publishGlobal(name, { all: true })` (`operations/publish.operation.ts`, `POST /globals/:name/publish?all=true`) publishes the draft of every locale in one `transaction()`, so all of them or none go live. A pending shared draft without any locale draft publishes with the default locale, because every locale's publish also publishes the shared data. `all` with `locale` or `updatedAt` throws a `ValidationError`, because both belong to one locale. It returns the published global in the default locale. Collections have no `all` on `publish()` yet.
+
 Global operations run global and root hooks; they skip collection `beforeOperation` and `afterOperation` hooks. Drafts are enabled by default; set `drafts: false` to disable them. `schedule: true` lets editors schedule a publish or unpublish; it needs drafts, and [schedule](../schedule/README.md) owns the operation, local method and route.

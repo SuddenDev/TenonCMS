@@ -4,8 +4,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import Icon from "@/shared/components/Icon.vue";
 import { useTheme } from "@/shared/composables/useTheme";
-import { useAdminLocale } from "@/shared/i18n";
-import { localeLabel } from "@/shared/locale";
+import { adminLocaleNames, useAdminLocale } from "@/shared/i18n";
 import { sessionKey } from "@/shared/options";
 import { loadAuthStatus } from "@/modules/auth/composables/useAuthStatus";
 import { passkeysSupported } from "@/modules/auth/passkey";
@@ -105,7 +104,7 @@ const initials = computed(() =>
         <DropdownMenuSubContent>
           <DropdownMenuRadioGroup v-model="locale">
             <DropdownMenuRadioItem v-for="code in locales" :key="code" :value="code">
-              {{ localeLabel(code) }}
+              {{ adminLocaleNames[code] }}
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
         </DropdownMenuSubContent>

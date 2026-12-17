@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, inject, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { client, schema, slugify, SLUG_PATTERN } from "@/shared/api";
-import { ownerKey, titleField } from "@/modules/documents/fields";
+import { slugify, SLUG_PATTERN } from "@/shared/api";
+import { useRelationTargets } from "@/modules/documents/composables/useRelationTargets";
+import { ownerKey } from "@/modules/documents/fields";
 import type { FieldProps } from "./types";
 import FieldFrame from "./FieldFrame.vue";
 import { Button } from "@/shared/components/ui/button";
@@ -59,33 +60,30 @@ const parent = relation?.type === "relation" ? slug.parent : undefined;
 const locked = relation?.type === "relation" && !!relation.readOnly;
 const owner = inject(ownerKey, undefined);
 const open = ref(false);
-const pages = ref<{ value: string; path: string; title: string }[]>([]);
-if (parent && relation?.type === "relation") {
-  const target = relation.collection;
-  // shortcut: loads the target collection in full, like `RelationField`; add search and paging when collections grow.
-  client.find(target, { populate: false }).then((docs) => {
-    const collection = schema.value.collections?.[target];
-    const key = collection ? titleField(collection) : "";
-    pages.value = docs.map((d) => {
-      const path = d[slug.path ?? "path"];
-      return {
-        value: d.id,
-        path: typeof path === "string" ? path.replace(/\/$/, "") : "",
-        title: String(d[key] || d.id),
-      };
-    });
-  });
-}
+const targets = relation?.type === "relation" ? useRelationTargets(relation.collection) : undefined;
+const pages = computed(() =>
+  (targets?.docs.value ?? []).map((doc) => {
+    const path = doc[slug.path ?? "path"];
+    return {
+      value: doc.id as string,
+      path: typeof path === "string" ? path.replace(/\/$/, "") : "",
+      title: targets!.title(doc),
+      translated: targets!.isTranslated(doc),
+    };
+  }),
+);
 const parentId = computed(() => (parent ? props.siblings.data[parent] : undefined));
 const prefix = computed(
   () => `${pages.value.find((p) => p.value === parentId.value)?.path ?? ""}/`,
 );
+// A parent without a version in the active language would put another language into the path.
 // A page MUST NOT move below itself. The server's `validParent` hook enforces it, too.
 const choices = computed(() => {
   const id = owner?.value && "id" in owner.value ? owner.value.id : undefined;
   const own = pages.value.find((p) => p.value === id)?.path;
   return pages.value.filter(
-    (p) => p.value !== id && !(own && (p.path === own || p.path.startsWith(`${own}/`))),
+    (p) =>
+      p.translated && p.value !== id && !(own && (p.path === own || p.path.startsWith(`${own}/`))),
   );
 });
 function pick(id: unknown) {

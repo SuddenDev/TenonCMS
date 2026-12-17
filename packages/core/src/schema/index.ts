@@ -18,7 +18,7 @@ export type {
   SelectOf,
 } from "./inference/options.ts";
 export type { AlternatesOf, GlobalLocaleMeta, Locale, LocaleMeta } from "./inference/locale.ts";
-export type { Read, ReadDoc, Resolve } from "./inference/read.ts";
+export type { GlobalFieldsRead, Read, ReadDoc, Resolve } from "./inference/read.ts";
 
 export { defineCollection } from "../collections/config/define-collection.ts";
 export type { Collection } from "../collections/config/types.ts";

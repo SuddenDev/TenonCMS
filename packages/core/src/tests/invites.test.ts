@@ -83,7 +83,7 @@ describe("invites", () => {
     expect(await g.invites.check(token)).toEqual({
       email: "e@b.co",
       role: "editor",
-      label: { en: "Editor", de: "Redakteur" },
+      label: { en: "Editor", de: "Redakteur", "fr-CA": "Rédacteur" },
     });
     expect(await g.invites.accept({ token, ...ed })).toMatchObject({ user: { email: "e@b.co" } });
     expect(await g.getSession()).toMatchObject({ user: { role: "editor" } });

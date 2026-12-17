@@ -85,7 +85,9 @@ The content version is a string that changes with every change of published cont
 
 `withLocale()` (`locale.ts`) puts `locale` and `fallback` on the scope. An option wins over the scope's value, which a nested call inherits, and the defaults are `localization.defaultLocale` and `localization.fallback`. An unknown locale, or any locale without `localization`, throws a `ValidationError`. Hooks get `locale` from the scope. Unlocalized collections and globals ignore it.
 
-The default sync state in a `Loc` comes from the `translations` global, which each call loads once (`reads/loc-of.ts`). A write path that can change that global MUST call `translationsChanged()`, as `runChangeHooks()` and the import do.
+`locOf()` turns `fallback` off for the global of the interface texts, which fills each text in an `afterRead` hook instead ([translations](../translations/README.md)).
+
+The default sync state in a `Loc` comes from the `tenon:structure` global, which each call loads once (`reads/loc-of.ts`). A write path that can change that global MUST call `structureSettingsChanged()`, as `runChangeHooks()` and the import do.
 
 A localized read passes the `Loc` of `locOf()` to the queries, which join the requested and the default locale row. `mergeLocale()` builds the document: shared keys from the document row, each localized key from the requested row, then the default row when `fallback` is on, then `null`. A stored `null` falls back too. Population reads each target with its own `Loc` in the same locale. `addAlternates()` runs after the read hooks, only for collections with a `permalink`, and reads the published perspective without fallback in every locale.
 

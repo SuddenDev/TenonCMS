@@ -39,6 +39,7 @@ import type {
   SyncChoice,
 } from "../../content/writes/sync-structure.ts";
 import type { Version, VersionWithData } from "../../versions/types.ts";
+import type { StoredTranslations } from "../../translations/types.ts";
 import type { Placement } from "../../collections/operations/reorder.operation.ts";
 import type { MediaClient } from "./media.ts";
 import type { FindOptions, ImportOptions } from "./options.ts";
@@ -78,7 +79,7 @@ export type Session = {
     emailVerified: boolean;
     /** Avatar URL. */
     image?: string | null;
-    /** Admin language, `en` or `de`. `null` follows the browser. */
+    /** Admin language: `en`, `de` or `fr-CA`. `null` follows the browser. */
     language?: string | null;
     /** IANA time zone the admin shows dates in. `null` follows the device. */
     timezone?: string | null;
@@ -421,12 +422,13 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
   ): Promise<Partial<Data<GlobalFields<C, K>>> & GlobalMeta>;
 
   /**
-   * Publishes the draft of a global. Throws a `CmsError` with status `400` for invalid data. Needs a session.
+   * Publishes the draft of a global. With `{ all: true }`, publishes the draft of every locale in one transaction: all
+   * of them or none. Throws a `CmsError` with status `400` for invalid data. Needs a session.
    * `POST /_tenon/globals/:name/publish`
    */
   publishGlobal<K extends keyof Globals<C> & string>(
     name: K,
-    options?: LocaleOption<C> & ConflictOptions,
+    options?: (LocaleOption<C> & ConflictOptions) | { all: true },
   ): Promise<Data<GlobalFields<C, K>> & GlobalMeta>;
 
   /**
@@ -524,6 +526,13 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
   ): Promise<Partial<Data<GlobalFields<C, K>>> & GlobalMeta>;
 
   /**
+   * The code defaults of the interface texts and what each locale stores, without defaults. Needs a session. Answers
+   * 404 without `localization.translations`.
+   * `GET /_tenon/translations`
+   */
+  getStoredTranslations(): Promise<StoredTranslations>;
+
+  /**
    * The live preview URL of a document from its unsaved form state, relative to the site origin. `null`: no preview
    * for this document. Throws a `CmsError` with status `404` when the collection has neither `preview` nor `permalink`. Needs a session.
    * `POST /_tenon/collections/:collection/preview-url`
@@ -557,6 +566,11 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
     media?: { thumbnails: boolean };
     /** The `site` option: the base of preview URLs. */
     site?: string;
+    /**
+     * The locales and the default locale, with `localization`. `translations` is `true` when the global `translations`
+     * holds the interface texts of `localization.translations`.
+     */
+    localization?: { locales: Locale<C>[]; defaultLocale: Locale<C>; translations?: true };
     admin?: AdminDescriptor;
     /** The roles a user MAY get: the built-in ones, then the host's. */
     roles?: Role[];

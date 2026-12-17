@@ -4,7 +4,7 @@ import { client, schema, type Session } from "@/shared/api";
 import { linkBlocks } from "../../../../../core/src/schema/config/link-blocks";
 import { readPerspective } from "@/shared/composables/usePerspective";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
-import { useAdminLocale } from "@/shared/i18n";
+import { localeShown, useAdminLocale } from "@/shared/i18n";
 import { updateUser } from "../account";
 
 /** The signed-in user and the schema. `schema` fills in once a session exists. */
@@ -38,6 +38,7 @@ export function useSession() {
     preferred.value = user.value?.timezone ?? null;
     const language = (locales as readonly string[]).find((l) => l === user.value?.language);
     if (language) locale.value = language as typeof locale.value;
+    await localeShown();
     if (user.value && s) show(s);
     loading.value = false;
   }
