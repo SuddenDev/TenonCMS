@@ -1,7 +1,7 @@
 # CMS construction and runtime
 
 It assembles the schema, prepares database and authentication access, and binds the local API used by server code, HTTP endpoints and hooks.
-Start with [create-cms.ts](create-cms.ts): `defineCms()` connects these pieces. The actual document operations live in [collections](../collections/README.md) and [globals](../globals/README.md), with shared reads, writes and hooks in [content](../content/README.md).
+Start with [create-cms.ts](create-cms.ts): `defineCms()` connects these pieces. [instance.ts](instance.ts) is the type of what it returns. The actual document operations live in [collections](../collections/README.md) and [globals](../globals/README.md), with shared reads, writes and hooks in [content](../content/README.md).
 
 Application code imports `defineCms`, `Cms` and `Api` from `tenoncms`. See the [project README](../../../../README.md) for application setup and the [core overview](../README.md) for the surrounding modules.
 
@@ -13,7 +13,7 @@ Construction happens in this order:
 2. **Assemble the schema.** Merge host, preset and plugin collections/globals (presets also bring blocks), add site settings (localized with `localization`), then add the built-in `media` collection when media is enabled. Duplicate plugin names and duplicate names within collections or globals throw instead of overwriting definitions.
 3. **Validate the completed schema.** [check-schema.ts](../schema/validation/check-schema.ts) checks the assembled definitions and the `localization` config before any database connection opens. It also merges and checks the tasks and cron entries of the `jobs` option and the plugins ([jobs](../jobs/README.md)).
 4. **Create the shared core.** Prepare lazy database/auth functions (with the localized keys of every collection and global, which the database syncs after its migrations), store the schema, plugins, root hooks, population defaults and the normalized `localization`, and create the optional media core.
-5. **Create the entry points.** Build the Hono app and return a typed local API with `schema`, `populate`, `localization`, `auth()`, `withDrafts()`, `withSession(request)`, `jobs` (`queue()` and `run()`; hooks get `queue()` only) and `fetch(request)`.
+5. **Create the entry points.** Serialize the `/schema` JSON, so an option that is not JSON throws here, and return a typed local API with `schema`, `populate`, `localization`, `auth()`, `withDrafts()`, `withSession(request)`, `jobs` (`queue()` and `run()`; hooks get `queue()` only) and `fetch(request)`.
 
 ## Default Collections and Globals
 
@@ -32,6 +32,10 @@ Construction happens in this order:
 `defineCms()` validates and assembles configuration immediately, but does not open the database. `config/require-config.ts` throws one error for every missing or invalid `secret`, `database` and `media.storage` value; the factories report their own options in `problems`. The first `db()` call creates the connection, builds auth options, runs migrations and then `syncLocalized()`, which moves values between shared data and locale rows when the localized fields changed. Concurrent callers share the same initialization promise.
 
 The first `auth()` call initializes the database if needed and creates the shared better-auth instance. `getSession(headers)` uses that instance to resolve a request's session. Database queries and migrations belong to [db](../db/README.md); auth configuration and caller lookup belong to [auth](../auth/README.md).
+
+The first `fetch()` builds the Hono app, once per bound database. The instance of a `durableObject()` config never serves a request, so it never builds one. A plugin whose `routes` or `publicRoutes` throws fails there and not at startup.
+
+In development, `defineCms()` logs the number of collections and globals. Production does not, because the first line that consola formats on Node costs a cold start about 6 ms. `pnpm bench:startup` measures `defineCms()` and the statements of a second start.
 
 `fetch(request)` and `withSession(request)` bind the first validated development origin to that database's runtime. This supplies the requestless auth fallback in Workers that cannot inherit the adapter's listener hint. An early auth instance shares the fallback object, so its plugins do not need to initialize again. `cms.users` binds one too, through `Core.bindOrigin()`: the origin of `signInLink()`, else `http://localhost`, because its other calls build no URL. The first origin stays. Production never learns an auth origin from requests; see [auth options](../../../../docs/content/docs/1.core/5.users-and-access/1.authentication.md#auth-options).
 

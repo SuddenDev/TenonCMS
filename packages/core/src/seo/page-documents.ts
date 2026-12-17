@@ -18,7 +18,9 @@ export async function pageDocuments(
   for (const [name, entry] of Object.entries(collections)) {
     if (!entry.permalink || entry.sitemap === false) continue;
     // ponytail: one read of every document, split into sitemap index files past 50,000 URLs.
-    const docs = await readable(cms.find(name, { populate: false, permalink: true, ...read }));
+    const docs = await readable(
+      cms.find(name, { populate: false, permalink: true, richtext: "json", ...read }),
+    );
     pages.push({ name, entry, docs: docs.filter((doc) => doc.seo?.noindex !== true) });
   }
   return pages;

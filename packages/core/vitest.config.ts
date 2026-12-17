@@ -6,10 +6,13 @@ const src = (path: string) => fileURLToPath(new URL(`src/${path}`, import.meta.u
 
 // Core imports its own `tenoncms/media/default` so hosts can swap it by export condition. Tests use the source.
 // `tenoncms/admin/bar` is built by the admin package. Tests mock it, so the alias only has to resolve.
-// Vite rejects a `#` import that the package's `imports` do not list, so `#app` needs Nuxt's alias even when mocked.
+// Vite rejects a `#` import that the package's `imports` do not list, so `#app` and `#tenon/config` need an alias even
+// when mocked.
 const alias = (mediaDefault: string) => ({
   "#app": "nuxt/app",
+  "#tenon/config": src("admin/empty-registry.ts"),
   "#tenon/client-registry": src("admin/empty-registry.ts"),
+  "#tenon/richtext-renderer": src("richtext/runtime/renderer.ts"),
   "tenoncms/media/default": src(mediaDefault),
   "tenoncms/admin/bar": src("admin/bar.d.ts"),
   "tenoncms/admin": src("admin/config.ts"),

@@ -39,7 +39,6 @@ function Post() {
         image={post.image}
         className="post-image"
         sizes="(min-width: 768px) 688px, 100vw"
-        loading="eager"
         fetchPriority="high"
         data-cms={edit("posts", post.id, "image")}
       />

@@ -1,4 +1,14 @@
-import { createSSRApp, defineComponent, h, type Component, type PropType } from "vue";
+// @vitest-environment happy-dom
+import {
+  createApp,
+  createSSRApp,
+  defineComponent,
+  h,
+  nextTick,
+  ref,
+  type Component,
+  type PropType,
+} from "vue";
 import { renderToString } from "vue/server-renderer";
 import { describe, expect, it } from "vitest";
 import { Blocks, Image, Link, Picture, Richtext, useBlockEdit } from "./index.ts";
@@ -86,6 +96,91 @@ describe("Blocks", () => {
         ),
       ),
     ).toBe('<section class="s"><h1>Hi</h1></section>');
+  });
+
+  describe("picks the main image", () => {
+    const photo = (src: string, width = 1600, height = 900) => ({
+      id: src,
+      mimeType: "image/webp",
+      src,
+      srcset: "",
+      width,
+      height,
+    });
+    const block = (id: string, image: object, extra = {}) => ({
+      id,
+      blockType: "photo",
+      image,
+      ...extra,
+    });
+    const Photo: Component = {
+      props: ["block"],
+      render(this: { block: any }) {
+        const { logo, image, loading } = this.block;
+        return [h(Image, { image: logo }), h(Image, { image, ...(loading && { loading }) })];
+      },
+    };
+    const Section: Component = {
+      props: ["block"],
+      render(this: { block: any }) {
+        return h(Blocks, { blocks: this.block.blocks, components });
+      },
+    };
+    const components = { photo: Photo, section: Section };
+    // Photos that load eagerly with high priority. Checks that all others are lazy.
+    const eagerIn = (markup: string) => {
+      const images = markup.match(/<img[^>]*>/g) ?? [];
+      const high = images.filter((img) => img.includes('fetchpriority="high"'));
+      for (const img of images)
+        expect(img).toContain(high.includes(img) ? 'loading="eager"' : 'loading="lazy"');
+      return high.map((img) => img.match(/src="([^"]*)"/)![1]);
+    };
+    const eager = async (blocks: { blockType: string }[]) =>
+      eagerIn(await html(() => h(Blocks, { blocks, components })));
+
+    it("loads only the first large image of the first block eagerly", async () => {
+      const logo = photo("/logo.webp", 200, 80);
+      expect(await eager([block("1", photo("/a"), { logo }), block("2", photo("/b"))])).toEqual([
+        "/a",
+      ]);
+    });
+
+    it("picks none without a large image in the first block, or without blocks", async () => {
+      const small = photo("/icon.webp", 64, 64);
+      expect(await eager([block("1", small), block("2", photo("/b"))])).toEqual([]);
+      expect(await eager([])).toEqual([]);
+    });
+
+    it("skips a block type without a component", async () => {
+      const missing = { blockType: "missing", image: photo("/x") };
+      expect(await eager([missing, block("2", photo("/b"))])).toEqual(["/b"]);
+    });
+
+    it("keeps an explicit lazy loading", async () => {
+      expect(await eager([block("1", photo("/a"), { loading: "lazy" })])).toEqual([]);
+    });
+
+    it("picks one image with nested blocks", async () => {
+      const section = (id: string, src: string) => ({
+        id,
+        blockType: "section",
+        blocks: [block(`${id}.1`, photo(src))],
+      });
+      expect(await eager([section("1", "/a"), section("2", "/b")])).toEqual(["/a"]);
+    });
+
+    it("finds the image in a deep ref, and follows a new order of the blocks", async () => {
+      const blocks = ref([block("1", photo("/a")), block("2", photo("/b"))]);
+      // The second photo keeps its props, so only the pick changes.
+      const root = document.createElement("div");
+      const app = createApp({ render: () => h(Blocks, { blocks: blocks.value, components }) });
+      app.mount(root);
+      expect(eagerIn(root.innerHTML)).toEqual(["/a"]);
+      blocks.value = blocks.value.toReversed();
+      await nextTick();
+      expect(eagerIn(root.innerHTML)).toEqual(["/b"]);
+      app.unmount();
+    });
   });
 });
 

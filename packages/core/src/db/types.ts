@@ -53,6 +53,11 @@ export interface Database {
     /** A JSON array of keys, or `NULL` when the entry is not localized. */
     localized: string | null;
   };
+  /** Single values of the CMS itself. `contentVersion` holds the content version, `migrations` the fingerprint. */
+  cms_meta: {
+    key: string;
+    value: string;
+  };
   cms_uploads: {
     id: string;
     key: string;

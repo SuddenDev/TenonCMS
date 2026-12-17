@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import { localeLabel, useBrand, Themed, Icon } from "@/shared";
-import { useAdminLocale } from "@/shared/i18n";
+import { useBrand, Themed, Icon } from "@/shared";
+import { adminLocaleNames, useAdminLocale } from "@/shared/i18n";
 import {
   Card,
   CardContent,
@@ -62,13 +62,13 @@ const { t } = useI18n();
             class="text-muted-foreground"
             :aria-label="t('nav.language')"
           >
-            <Icon name="languages" />{{ localeLabel(locale) }}<Icon name="chevron-down" />
+            <Icon name="languages" />{{ adminLocaleNames[locale] }}<Icon name="chevron-down" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuRadioGroup v-model="locale">
             <DropdownMenuRadioItem v-for="code in locales" :key="code" :value="code">
-              {{ localeLabel(code) }}
+              {{ adminLocaleNames[code] }}
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>

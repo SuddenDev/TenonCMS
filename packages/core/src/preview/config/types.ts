@@ -1,4 +1,5 @@
 import type { LocalApi } from "../../cms/api/local-api.ts";
+import type { RichtextOutput } from "../../richtext/config/output.ts";
 
 /**
  * Where the live preview opens a document, relative to the site origin.
@@ -16,6 +17,12 @@ export type Preview =
       doc: Record<string, unknown>,
       ctx: { cms: LocalApi; locale?: string },
     ) => string | null | Promise<string | null>);
+
+/**
+ * The rich text of a draft as HTML, by its dot path in the draft's `data`, and the output of reads by default. It
+ * travels next to `data`. HTML inside `data` MUST NOT be trusted, because content can hold any key.
+ */
+export type DraftRichtext = { output: RichtextOutput; html: Record<string, string> };
 
 /** Unsaved form state by `<collection>:<id>`. Globals are keyed `<name>:`. */
 export type Drafts = Record<string, Record<string, unknown>>;
@@ -38,6 +45,7 @@ export type PreviewMessage =
       data: Record<string, unknown>;
       /** The locale of the edited document. A draft applies only to page data of the same locale. */
       locale?: string;
+      richtext?: DraftRichtext;
     }
   | { type: "mode"; edit: boolean; exclude?: Excluded }
   | { type: "highlight"; collection: string | null; id: string | null }

@@ -7,7 +7,7 @@ import { createApp } from "vue";
 import type { AdminDescriptor, TenonContext } from "../../core/src/admin/index.d.ts";
 import App from "./App.vue";
 import { tenonKey, optionsKey } from "@/shared/options";
-import { i18n } from "./shared/i18n";
+import { i18n, localeShown } from "./shared/i18n";
 import { addAdminPages, createAdminRouter } from "./router";
 import css from "./style.css?inline";
 
@@ -59,6 +59,13 @@ export function mountAdmin(
     .provide(optionsKey, options)
     .provide(pageDataKey, shallowRef())
     .provide(tenonKey, tenon);
-  app.mount(el);
-  return () => app.unmount();
+  let stopped = false;
+  // The first paint waits for the admin language, so it does not flash in English.
+  void localeShown().then(() => {
+    if (!stopped) app.mount(el);
+  });
+  return () => {
+    stopped = true;
+    app.unmount();
+  };
 }

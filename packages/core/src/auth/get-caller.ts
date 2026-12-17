@@ -1,7 +1,9 @@
+import { stripSecureCookiePrefix } from "better-auth/cookies";
 import { AGENT_TOKEN_PREFIX } from "../agent-tokens/types.ts";
 import { API_KEY_HEADER, MCP_PATH } from "../client/constants.ts";
 import type { Caller, Core } from "../cms/runtime/types.ts";
 import { ForbiddenError } from "../errors.ts";
+import { SESSION_HINT } from "./middleware/session-hint.middleware.ts";
 
 /** The cookie that holds the perspective of a signed-in user's reads: `drafts` or `published`. */
 export const PREVIEW_COOKIE = "tenon-preview";
@@ -15,8 +17,8 @@ export const PREVIEW_COOKIE = "tenon-preview";
  * - With a session, from the cookie or `Authorization: Bearer` (`tenon login`): its user. `drafts` only with the
  *   preview cookie set to `drafts`.
  *
- * A request without a key, cookie or bearer token costs no lookup. A failed session lookup, e.g. with a bad `secret`,
- * counts as none, so public pages keep working.
+ * A request without a key, session cookie or bearer token costs no lookup, so a visitor's other cookies never create
+ * better-auth. A failed session lookup, e.g. with a bad `secret`, counts as none, so public pages keep working.
  * @returns The user, or `null`, the key, and the perspective.
  * @throws {ForbiddenError} 401 for a key or an agent's credential that is not valid, so a broken one never reads as
  *   a visitor or as a session. 403 for an agent's credential on any path but `/mcp`, without a lookup.
@@ -27,7 +29,8 @@ export async function caller(
     getApiKey,
     getAgentUser,
     getOAuthUser,
-  }: Pick<Core, "getSession" | "getApiKey" | "getAgentUser" | "getOAuthUser">,
+    sessionCookie,
+  }: Pick<Core, "getSession" | "getApiKey" | "getAgentUser" | "getOAuthUser" | "sessionCookie">,
   request: Request,
 ): Promise<Caller> {
   const key = request.headers.get(API_KEY_HEADER);
@@ -47,13 +50,31 @@ export async function caller(
     return { user, perspective: "published" };
   }
 
-  const cookie = request.headers.get("cookie") ?? "";
+  const cookies = (request.headers.get("cookie") ?? "").split(";").map((c) => c.trim());
   const bearer = /^bearer /i.test(authorization);
-  if (!cookie && !bearer) return { user: null, perspective: "published" };
+  if (!bearer && !hasCookie(cookies, sessionCookie))
+    return { user: null, perspective: "published" };
   const session = await getSession(request.headers).catch(() => null);
   if (!session) return { user: null, perspective: "published" };
-  const drafts = cookie.split(";").some((c) => c.trim() === `${PREVIEW_COOKIE}=drafts`);
+  const drafts = cookies.includes(`${PREVIEW_COOKIE}=drafts`);
   return { user: session.user, perspective: drafts ? "drafts" : "published" };
+}
+
+/**
+ * Whether a request names no caller and no perspective: no API key, no `Authorization` header, and no session cookie,
+ * session hint or preview cookie. It looks up nothing, so a cache decides with it what every visitor MAY share. A
+ * cookie of a session that ended still counts as a caller.
+ * @param sessionCookie The name of the session cookie, without the secure prefix.
+ */
+export function isAnonymousRequest(headers: Headers, sessionCookie: string): boolean {
+  if (headers.has(API_KEY_HEADER) || headers.has("authorization")) return false;
+  const cookies = (headers.get("cookie") ?? "").split(";").map((c) => c.trim());
+  return ![sessionCookie, SESSION_HINT, PREVIEW_COOKIE].some((name) => hasCookie(cookies, name));
+}
+
+/** Whether the cookies of a request hold the cookie `name`, with or without the secure prefix. */
+function hasCookie(cookies: string[], name: string): boolean {
+  return cookies.some((cookie) => stripSecureCookiePrefix(cookie.split("=")[0]!) === name);
 }
 
 /** The value of `Authorization: Bearer <value>`, or `undefined` for every other scheme. */

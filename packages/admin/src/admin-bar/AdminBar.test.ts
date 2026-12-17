@@ -252,6 +252,18 @@ describe("language", () => {
     );
   });
 
+  it("speaks Canadian French", async () => {
+    localStorage.setItem("tenon-admin-locale", "fr-CA");
+    render(
+      context([
+        { id: "perspective", label: "Drafts", builtIn: true },
+        { id: "docs", label: { en: "Docs", "fr-CA": "Documentation" }, href: "/docs" },
+      ]),
+    );
+    await nextTick();
+    expect(labels()).toEqual(["Brouillons", "Documentation", "Masquer la barre"]);
+  });
+
   it("shows a host label in the admin language, children included", async () => {
     localStorage.setItem("tenon-admin-locale", "de");
     render(

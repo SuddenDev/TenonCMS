@@ -136,6 +136,14 @@ describe("locale on writes", () => {
       "http://x/_tenon/globals/footer/draft?all=true",
     ]);
   });
+
+  it("publishes every locale of a global with `all`", async () => {
+    const { client, calls } = recorder();
+    await client.publishGlobal("footer", { all: true });
+    expect(calls().map(([, url]) => url)).toEqual([
+      "http://x/_tenon/globals/footer/publish?all=true",
+    ]);
+  });
 });
 
 describe("copy and remove a locale", () => {

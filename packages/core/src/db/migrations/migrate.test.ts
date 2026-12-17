@@ -2,9 +2,11 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sql } from "kysely";
-import { expect, it, vi } from "vitest";
-import { onPglite, testDatabase } from "../../tests/setup.ts";
+import { describe, expect, it, vi } from "vitest";
+import type { BetterAuthOptions } from "better-auth";
+import { onPglite, recorded, testDatabase } from "../../tests/setup.ts";
 import { createDb } from "../create-db.ts";
+import type { Db } from "../types.ts";
 import { libsql } from "../../integrations/libsql/index.ts";
 import { migrate } from "./migrate.ts";
 import { migrator } from "./cms.ts";
@@ -39,6 +41,93 @@ it("runs CMS migrations once", async () => {
       "cms_invites_token_idx",
     ]),
   );
+});
+
+describe("fingerprint", () => {
+  const options = (db: Db, rest: Partial<BetterAuthOptions> = {}): BetterAuthOptions => ({
+    ...rest,
+    database: { db, type: onPglite ? "postgres" : "sqlite" },
+  });
+  const plugin = (schema: NonNullable<BetterAuthOptions["plugins"]>[number]["schema"]) => ({
+    plugins: [{ id: "tags", schema }],
+  });
+  const tag = plugin({ tag: { fields: { name: { type: "string" } } } });
+  const columns = async (db: Db, name: string) =>
+    (await db.introspection.getTables()).find((t) => t.name === name)?.columns.map((c) => c.name);
+  const stored = async (db: Db) =>
+    (await db.selectFrom("cms_meta").select("value").where("key", "=", "migrations").execute())[0]
+      ?.value;
+  function open() {
+    const { database, statements } = recorded(testDatabase());
+    return { db: createDb(database), statements };
+  }
+
+  it("makes a run on an up-to-date database one read", async () => {
+    const { db, statements } = open();
+    await migrate(db, options(db, tag));
+    statements.length = 0;
+    await migrate(db, options(db, tag));
+    expect(statements).toHaveLength(1);
+  });
+
+  it("is stored for a database that an older version migrated", async () => {
+    const { db, statements } = open();
+    await migrate(db, options(db));
+    await db.deleteFrom("cms_meta").execute();
+    await migrate(db, options(db));
+    statements.length = 0;
+    await migrate(db, options(db));
+    expect(statements).toHaveLength(1);
+  });
+
+  it.each<[string, Partial<BetterAuthOptions>, string, string]>([
+    ["a plugin", tag, "tag", "name"],
+    ["a user field", { user: { additionalFields: { city: { type: "string" } } } }, "user", "city"],
+    ["a renamed table", { user: { modelName: "people" } }, "people", "email"],
+    ["a renamed column", { user: { fields: { name: "full_name" } } }, "user", "full_name"],
+  ])("changes with %s", async (_, change, table, column) => {
+    const { db } = open();
+    await migrate(db, options(db));
+    await migrate(db, options(db, change));
+    expect(await columns(db, table)).toContain(column);
+  });
+
+  it("changes with an index", async () => {
+    const { db } = open();
+    await migrate(db, options(db, tag));
+    const indexed = plugin({
+      tag: {
+        fields: { name: { type: "string" } },
+        indexes: [{ name: "tag_by_name", fields: ["name"] }],
+      },
+    });
+    await migrate(db, options(db, indexed));
+    const { rows } = await (
+      onPglite
+        ? sql`SELECT indexname FROM pg_indexes WHERE indexname = 'tag_by_name'`
+        : sql`SELECT name FROM sqlite_master WHERE name = 'tag_by_name'`
+    ).execute(db);
+    expect(rows).toHaveLength(1);
+  });
+
+  it("runs the full check when the stored one is another version's", async () => {
+    const { db } = open();
+    await migrate(db, options(db, tag));
+    await sql`DROP TABLE tag`.execute(db);
+    await db.updateTable("cms_meta").set({ value: "other" }).execute();
+    await migrate(db, options(db, tag));
+    expect(await columns(db, "tag")).toContain("name");
+  });
+
+  it("is not stored by a run that fails", async () => {
+    const { db } = open();
+    await migrate(db, options(db));
+    const before = await stored(db);
+    const broken = plugin({ tag: { fields: { name: { type: "nope" as never } } } });
+    await expect(migrate(db, options(db, broken))).rejects.toThrow("nope");
+    expect(await stored(db)).toBe(before);
+    expect(before).toBeDefined();
+  });
 });
 
 // The SQLite migrations ran on databases before Postgres had any, so only they upgrade old rows.
@@ -99,19 +188,25 @@ it.skipIf(onPglite)(
 );
 
 // Serverless functions start several instances on one Turso database. A file shows the same race in one process.
-it.skipIf(onPglite)(
-  "migrates one fresh libSQL database from several instances at once",
-  async () => {
-    const dir = mkdtempSync(join(tmpdir(), "tenon-migrate-"));
-    const dbs = Array.from({ length: 4 }, () => createDb(libsql(`file:${join(dir, "cms.db")}`)));
-    try {
-      const results = await Promise.allSettled(
-        dbs.map((db) => migrate(db, { database: { db, type: "sqlite" } })),
-      );
-      expect(results.filter((r) => r.status === "rejected")).toEqual([]);
-    } finally {
-      await Promise.all(dbs.map((db) => db.destroy()));
-      rmSync(dir, { recursive: true, force: true });
+it.skipIf(onPglite).each([
+  ["fresh", false],
+  ["migrated, but without a fingerprint", true],
+])("starts several instances at once on one libSQL database: %s", async (_, migrated) => {
+  const dir = mkdtempSync(join(tmpdir(), "tenon-migrate-"));
+  const open = () => createDb(libsql(`file:${join(dir, "cms.db")}`));
+  const run = (db: Db) => migrate(db, { database: { db, type: "sqlite" } });
+  const dbs = Array.from({ length: 4 }, open);
+  try {
+    if (migrated) {
+      const first = open();
+      dbs.push(first);
+      await run(first);
+      await first.deleteFrom("cms_meta").execute();
     }
-  },
-);
+    const results = await Promise.allSettled(dbs.slice(0, 4).map(run));
+    expect(results.filter((r) => r.status === "rejected")).toEqual([]);
+  } finally {
+    await Promise.all(dbs.map((db) => db.destroy()));
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

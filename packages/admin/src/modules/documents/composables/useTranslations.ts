@@ -113,7 +113,7 @@ export function useTranslations(
       ? client.removeGlobalLocale(t.global, l)
       : client.removeLocale(t.collection, t.id, l);
   };
-  // The default of the entry, from the `translations` setting, for documents that do not follow it yet.
+  // The default of the entry, from the `tenon:structure` setting, for documents that do not follow it yet.
   const setting = ref<Record<string, unknown>>({});
   const name = () => {
     const t = target();
@@ -142,8 +142,8 @@ export function useTranslations(
       defaultOn: followsDefault ? d.syncStructure : fallback,
     };
   });
-  if (schema.value.globals?.translations)
-    client.getGlobal("translations", { populate: false }).then(
+  if (schema.value.globals?.["tenon:structure"])
+    client.getGlobal("tenon:structure", { populate: false }).then(
       (g) => (setting.value = g as Record<string, unknown>),
       () => {},
     );

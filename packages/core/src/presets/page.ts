@@ -76,7 +76,13 @@ export function pagesPreset<
       F;
   };
   const content: Fields = blocks
-    ? { content: { type: "blocks", label: { en: "Content", de: "Inhalt" }, blocks } }
+    ? {
+        content: {
+          type: "blocks",
+          label: { en: "Content", de: "Inhalt", "fr-CA": "Contenu" },
+          blocks,
+        },
+      }
     : {};
   const all: Fields = { ...base.fields, ...content };
   // The SEO tab names the group, so it needs no box of its own.
@@ -84,7 +90,7 @@ export function pagesPreset<
   return {
     collections: {
       [name]: {
-        label: { en: "Pages", de: "Seiten" },
+        label: { en: "Pages", de: "Seiten", "fr-CA": "Pages" },
         nav: { icon: "file-text" },
         schedule: true,
         titleField: "title",
@@ -105,7 +111,7 @@ export function pagesPreset<
 }
 
 const pageTabs = {
-  content: { label: { en: "Content", de: "Inhalt" }, icon: "file-text" },
+  content: { label: { en: "Content", de: "Inhalt", "fr-CA": "Contenu" }, icon: "file-text" },
   seo: { label: "SEO", icon: "search" },
 } as const;
 

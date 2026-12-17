@@ -9,7 +9,6 @@ import { can } from "@/shared/access";
 import { ownerKey } from "@/modules/documents/fields";
 import DocForm from "@/modules/documents/components/DocForm.vue";
 import DocActions from "@/modules/documents/components/DocActions.vue";
-import ApplyStructure from "@/modules/documents/components/ApplyStructure.vue";
 import VersionHistory from "@/modules/documents/components/VersionHistory.vue";
 import StatusBadges from "@/modules/documents/components/StatusBadges.vue";
 import { useTranslations } from "@/modules/documents/composables/useTranslations";
@@ -291,7 +290,7 @@ const discardAll = () =>
         :doc="doc"
         :inert="readOnly"
         global
-        :is-new="!doc.updatedAt || name === 'translations'"
+        :is-new="!doc.updatedAt"
         :localized="tr.localized.value"
         :defaults="tr.defaults.value"
         :missing="languages?.active === 'missing'"
@@ -311,11 +310,6 @@ const discardAll = () =>
         :publishable="tr.publishable.value"
         @changed="$event && load()"
         @publish="publishNow"
-      />
-      <ApplyStructure
-        v-if="name === 'translations' && editable"
-        :names="Object.keys(global.fields)"
-        @applied="emit('saved')"
       />
     </div>
   </Pane>

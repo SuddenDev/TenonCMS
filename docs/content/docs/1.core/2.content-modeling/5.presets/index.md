@@ -47,11 +47,11 @@ const strings = await cms.getGlobal("strings");
 
 ## Presets
 
-| Preset                                                           | Adds                                                              | Parts it uses     |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------- |
-| [`menuPreset()`](/docs/core/content-modeling/presets/menu)       | The global `menu` on the Settings page, with links that nest      | `menu()`          |
-| [`pagesPreset()`](/docs/core/content-modeling/presets/pages)     | The collection `pages`: pages with a title, slug, parent and path | `page()`, `seo()` |
-| [`stringsPreset()`](/docs/core/content-modeling/presets/strings) | The global `strings` on the Settings page, with one text per key  | `strings()`       |
+| Preset                                                           | Adds                                                                                                                                                         | Parts it uses     |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
+| [`menuPreset()`](/docs/core/content-modeling/presets/menu)       | The global `menu` on the Settings page, with links that nest                                                                                                 | `menu()`          |
+| [`pagesPreset()`](/docs/core/content-modeling/presets/pages)     | The collection `pages`: pages with a title, slug, parent and path                                                                                            | `page()`, `seo()` |
+| [`stringsPreset()`](/docs/core/content-modeling/presets/strings) | The global `strings` on the Settings page, with one text per key. [Interface texts](/docs/core/working-with-content/localization#interface-texts) replace it | `strings()`       |
 
 [`settings()`](/docs/core/content-modeling/presets/settings) returns the `general` and `seo` globals that Tenon adds by default, so you can extend them.
 

@@ -30,7 +30,6 @@ useHead({ title: () => post.value?.title ?? "" });
       :image="post.image"
       class="post-image"
       sizes="(min-width: 768px) 688px, 100vw"
-      loading="eager"
       fetchpriority="high"
       :data-cms="edit('posts', post.id, 'image')"
     />

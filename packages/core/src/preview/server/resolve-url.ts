@@ -50,15 +50,19 @@ async function resolveUrl(
   { locale, localization }: UrlLocale,
   prefix: boolean,
 ): Promise<string | null> {
-  const doc = isObject(data) ? structuredClone(data) : {};
+  if (!template) return null;
+
+  const isFunction = typeof template === "function";
+  // A function MAY change what it gets. A template changes only what `hop()` copies.
+  const own = isFunction ? structuredClone(data) : data;
+  const doc = isObject(own) ? { ...own } : {};
   const at = locale ?? localization?.defaultLocale;
   if (at !== undefined && localization?.routing === false) doc.locale = at;
   let url: string | null;
 
-  if (typeof template === "function") {
+  if (isFunction) {
     url = (await template(doc, { cms, locale: at })) ?? null;
   } else {
-    if (!template) return null;
     for (const path of placeholders(template)) {
       await hop(entry.fields, doc, path, cms);
     }
@@ -70,22 +74,25 @@ async function resolveUrl(
     : url;
 }
 
-// Replaces the id of the first relation on `path` with its document, in place.
+// Replaces the id of the first relation on `path` with its document. Changes `doc` and copies every object below it.
 async function hop(fields: Fields, doc: Record<string, unknown>, path: string, cms: LocalApi) {
   const keys = path.split(".");
-  let holder: unknown = doc;
+  let holder = doc;
 
-  for (let i = 0; i < keys.length - 1 && isObject(holder); i++) {
+  for (let i = 0; i < keys.length - 1; i++) {
     const field = fieldAt(fields, keys.slice(0, i + 1).join("."));
     const value = holder[keys[i]!];
 
     if (field?.type !== "relation") {
-      holder = value;
+      if (!isObject(value)) return;
+      holder = holder[keys[i]!] = { ...value };
       continue;
     }
 
     if (typeof value === "string") {
-      holder[keys[i]!] = (await cms.findById(field.collection, value, { populate: false })) ?? null;
+      holder[keys[i]!] =
+        (await cms.findById(field.collection, value, { populate: false, richtext: "json" })) ??
+        null;
     }
 
     return;

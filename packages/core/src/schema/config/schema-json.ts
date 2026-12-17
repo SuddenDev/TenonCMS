@@ -3,6 +3,7 @@ import type { Localization } from "../../cms/config/options.ts";
 import type { Caller } from "../../cms/runtime/types.ts";
 import { isObject } from "../condition.ts";
 import type { Schema } from "../index.ts";
+import type { RichtextOutput } from "../../richtext/config/output.ts";
 import type { Role } from "../../users/roles.ts";
 import { tableColumns } from "../../collections/config/columns.ts";
 
@@ -14,13 +15,15 @@ export type SchemaExtras = {
   /** The default `view` of collections: `admin.view`. */
   view?: "pane" | "table";
   localization?: Localization;
+  /** Whether the global `translations` holds the interface texts of `localization.translations`. */
+  translations?: boolean;
   roles: Role[];
   /** Whether email is configured. */
   email: boolean;
+  /** What reads return for rich text, so the live preview sends the same. */
+  richtext: RichtextOutput;
   /** Whether `/mcp` is on, so the admin offers agent tokens. */
   mcp?: boolean;
-  /** Adds what the caller MAY do to a copy of the JSON. */
-  permissions?(json: Record<string, any>, visitor: Caller): Promise<Record<string, any>>;
 };
 
 /** The `/schema` JSON for one caller. */
@@ -28,14 +31,26 @@ export type SchemaFor = (visitor: Caller) => Promise<Record<string, any>>;
 
 /**
  * Serializes the schema once, without hooks or other functions, with each collection's resolved `view` and
- * `columns`. With `localization`, it adds the locales and the default locale. `permissions` adds what the caller MAY
- * do to a copy per call.
- * @returns The JSON for a caller.
+ * `columns`. With `localization`, it adds the locales and the default locale, and `translations: true` when the
+ * global `translations` is the built-in one of the interface texts, not a site's own.
+ * @returns The JSON without permissions. `withPermissions()` adds them to a copy per caller.
+ * @throws For an option that is not JSON, such as a `BigInt`.
  */
 export function schemaJson(
   schema: Schema,
-  { media, site, admin, view = "pane", localization, roles, email, mcp, permissions }: SchemaExtras,
-): SchemaFor {
+  {
+    media,
+    site,
+    admin,
+    view = "pane",
+    localization,
+    translations,
+    roles,
+    email,
+    richtext,
+    mcp,
+  }: SchemaExtras,
+): Record<string, any> {
   const names = new Map(Object.entries(schema.blocks ?? {}).map(([name, b]) => [b, name]));
   const publicSchema = JSON.parse(JSON.stringify(schema, publicValue(names)));
   for (const kind of ["collections", "globals"] as const)
@@ -54,12 +69,14 @@ export function schemaJson(
     publicSchema.localization = {
       locales: localization.locales,
       defaultLocale: localization.defaultLocale,
+      ...(translations && { translations: true }),
     };
   publicSchema.roles = roles;
   publicSchema.email = email;
+  publicSchema.richtext = richtext;
   if (mcp) publicSchema.mcp = true;
 
-  return async (visitor) => (permissions ? permissions(publicSchema, visitor) : publicSchema);
+  return publicSchema;
 }
 
 // Hooks are functions. `JSON.stringify` turns them into `null` inside arrays, so they are dropped here. `access`

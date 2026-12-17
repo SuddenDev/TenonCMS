@@ -31,6 +31,12 @@ import {
 
 const bytes = (n: number) => Uint8Array.from({ length: n }, (_, i) => i % 251);
 const text = (s: string) => new TextEncoder().encode(s);
+const PUBLIC = "public, max-age=86400, s-maxage=3600";
+// A URL that tenon serves ends with the version of its media row.
+const served = (path: string) =>
+  expect.stringMatching(new RegExp(`^${path.replaceAll(".", "\\.")}\\?v=[a-z0-9]+$`));
+const anonymous = (m: ReturnType<typeof withMedia>, path: string, headers: HeadersInit = {}) =>
+  m.cms.fetch(new Request(`http://localhost/_tenon${path}`, { headers }));
 const files = (dir: string) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((e) => e.isFile())
@@ -87,7 +93,7 @@ describe("cms.media.upload", () => {
       key: "a/b/data.bin",
       mimeType: "application/octet-stream",
       size: 3000,
-      url: "/_tenon/media/files/a/b/data.bin",
+      url: served("/_tenon/media/files/a/b/data.bin"),
     });
     expect(new Uint8Array(readFileSync(join(dir, "a/b/data.bin")))).toEqual(data);
     expect(await cms.findById("media", doc.id)).toMatchObject({ key: "a/b/data.bin" });
@@ -248,7 +254,7 @@ describe("upload routes", () => {
     expect(doc).toMatchObject({
       key: "up/a b.bin",
       size: 3000,
-      url: "/_tenon/media/files/up/a%20b.bin",
+      url: served("/_tenon/media/files/up/a%20b.bin"),
     });
     expect(progress).toHaveLength(3);
     expect(progress).toEqual([...progress].sort((a, b) => a - b));
@@ -503,7 +509,7 @@ describe("image and file fields", () => {
     const read = await cms.findById("posts", post.id);
     expect(read?.hero).toMatchObject({
       id: image.id,
-      url: "/_tenon/media/files/hero.png",
+      url: served("/_tenon/media/files/hero.png"),
       width: 300,
       height: 200,
       src: "/img/f_webp&q_85&w_200/hero.png",
@@ -513,7 +519,7 @@ describe("image and file fields", () => {
       src: "/img/f_webp&q_50&w_150/hero.png",
       srcset: "/img/f_webp&q_50&w_150/hero.png 150w",
     });
-    expect(read?.attachment).toMatchObject({ url: "/_tenon/media/files/a.pdf" });
+    expect(read?.attachment).toMatchObject({ url: served("/_tenon/media/files/a.pdf") });
     expect(read?.attachment).not.toHaveProperty("src");
   });
 
@@ -529,7 +535,7 @@ describe("image and file fields", () => {
       await client.findById("posts", post.id, { populate: { hero: true }, select: { hero: true } }),
     ).toEqual({
       id: post.id,
-      hero: expect.objectContaining({ url: "/_tenon/media/files/hero.png" }),
+      hero: expect.objectContaining({ url: served("/_tenon/media/files/hero.png") }),
     });
   });
 
@@ -540,7 +546,7 @@ describe("image and file fields", () => {
       srcset: expect.stringContaining("100w"),
       url: expect.any(String),
     });
-    expect(pdf).toMatchObject({ url: "/_tenon/media/files/a.pdf" });
+    expect(pdf).toMatchObject({ url: served("/_tenon/media/files/a.pdf") });
     expect((await client.find("media"))[1]).toMatchObject({
       srcset: expect.stringContaining("100w"),
     });
@@ -594,13 +600,13 @@ describe("serving", () => {
   });
 
   // A CDN then absorbs the reads of a private bucket. Keys come back after a delete, so the cache MUST expire.
-  it("lets shared caches keep public files and variants for an hour", async () => {
+  it("lets browsers keep public files and variants for a day and shared caches for an hour", async () => {
     const { provider } = spy();
     const m = withMedia({ images: { provider, sizes: [100] } });
     await m.cms.media.upload(png300, { filename: "x.png", mimeType: "image/png" });
     for (const path of ["/media/files/x.png", "/media/img/w_100&f_webp&q_85/x.png"]) {
       const res = await m.cms.fetch(new Request(`http://localhost/_tenon${path}`));
-      expect(res.headers.get("cache-control")).toBe("public, max-age=300, s-maxage=3600");
+      expect(res.headers.get("cache-control")).toBe(PUBLIC);
     }
   });
 
@@ -609,6 +615,116 @@ describe("serving", () => {
     await m.cms.media.upload(text("x"), { filename: "x.txt", mimeType: "text/plain" });
     const res = await m.cms.fetch(new Request("http://localhost/_tenon/media/files/x.txt"));
     expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("private, no-cache");
+  });
+
+  it("answers 304 without a storage read when If-None-Match names the file's ETag", async () => {
+    const storage = local({ dir: tmpDir(), partSize: 1024 });
+    const m = withMedia({ storage });
+    await m.cms.media.upload(bytes(3000), {
+      filename: "x.bin",
+      mimeType: "application/octet-stream",
+    });
+    const etag = (await anonymous(m, "/media/files/x.bin")).headers.get("etag")!;
+    expect(etag).toMatch(/^"[^",]+"$/);
+
+    const reads = vi.spyOn(storage, "get");
+    for (const sent of [etag, `W/${etag}`, `"other", ${etag}`, "*"]) {
+      const res = await anonymous(m, "/media/files/x.bin", {
+        "if-none-match": sent,
+        range: "bytes=0-9",
+      });
+      expect(res.status).toBe(304);
+      expect(await res.text()).toBe("");
+      expect(res.headers.get("etag")).toBe(etag);
+      expect(res.headers.get("cache-control")).toBe(PUBLIC);
+    }
+    expect(reads).not.toHaveBeenCalled();
+
+    const other = await anonymous(m, "/media/files/x.bin", { "if-none-match": '"other"' });
+    expect(other.status).toBe(200);
+    expect(other.headers.get("etag")).toBe(etag);
+    expect(new Uint8Array(await other.arrayBuffer())).toEqual(bytes(3000));
+    const part = await anonymous(m, "/media/files/x.bin", { range: "bytes=0-9" });
+    expect(part.status).toBe(206);
+    expect(part.headers.get("etag")).toBe(etag);
+  });
+
+  it("gives another file at the same key a new ETag", async () => {
+    const m = withMedia();
+    const upload = (content: string) =>
+      m.cms.media.upload(text(content), { filename: "x.txt", mimeType: "text/plain" });
+    const first = await upload("one");
+    const etag = (await anonymous(m, "/media/files/x.txt")).headers.get("etag")!;
+
+    await m.cms.media.delete(first.id);
+    await upload("two");
+    const res = await anonymous(m, "/media/files/x.txt", { "if-none-match": etag });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("etag")).not.toBe(etag);
+    expect(await res.text()).toBe("two");
+  });
+
+  it("gives another file at the same key a new URL, and serves both URLs", async () => {
+    const m = withMedia();
+    const upload = (content: string) =>
+      m.cms.media.upload(text(content), { filename: "x.txt", mimeType: "text/plain" });
+    const first = await upload("one");
+
+    await m.cms.media.delete(first.id);
+    const second = await upload("two");
+    expect(second.key).toBe(first.key);
+    expect(second.url).not.toBe(first.url);
+
+    for (const url of [first.url, second.url]) {
+      const res = await m.fetch(origin + url);
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe("two");
+    }
+  });
+
+  it("revalidates a variant by its own ETag without rendering or reading it", async () => {
+    const { provider, renders } = spy();
+    const storage = local({ dir: tmpDir(), partSize: 1024 });
+    const m = withMedia({ storage, images: { provider, sizes: [100, 200] } });
+    await m.cms.media.upload(png300, { filename: "x.png", mimeType: "image/png" });
+    const small = await anonymous(m, "/media/img/w_100&q_85&f_webp/x.png");
+    const etag = small.headers.get("etag")!;
+    expect(etag).toMatch(/^W\/"[^",]+"$/);
+    const original = (await anonymous(m, "/media/files/x.png")).headers.get("etag");
+    const large = (await anonymous(m, "/media/img/w_200&q_85&f_webp/x.png")).headers.get("etag");
+    expect(new Set([etag, original, large]).size).toBe(3);
+
+    const reads = vi.spyOn(storage, "get");
+    const res = await anonymous(m, "/media/img/w_100&q_85&f_webp/x.png", {
+      "if-none-match": etag,
+    });
+    expect(res.status).toBe(304);
+    expect(res.headers.get("etag")).toBe(etag);
+    expect(res.headers.get("cache-control")).toBe(PUBLIC);
+    expect(reads).not.toHaveBeenCalled();
+    expect(renders).toHaveLength(2);
+
+    const mismatch = await anonymous(m, "/media/img/w_100&q_85&f_webp/x.png", {
+      "if-none-match": large!,
+    });
+    expect(mismatch.status).toBe(200);
+    expect(await mismatch.text()).toBe("rendered f_webp&q_85&w_100");
+  });
+
+  it("checks the read rule before it answers 304, and keeps the file private", async () => {
+    const m = withMedia({ access: { read: ({ user }) => !!user } });
+    await m.cms.media.upload(text("x"), { filename: "x.txt", mimeType: "text/plain" });
+    expect((await anonymous(m, "/media/files/x.txt", { "if-none-match": "*" })).status).toBe(401);
+
+    await m.client.signUp(admin);
+    const etag = (await m.fetchWithSession("/media/files/x.txt")).headers.get("etag")!;
+    expect(etag).toBeTruthy();
+    expect((await anonymous(m, "/media/files/x.txt", { "if-none-match": etag })).status).toBe(401);
+    const res = await m.fetchWithSession("/media/files/x.txt", {
+      headers: { "if-none-match": etag },
+    });
+    expect(res.status).toBe(304);
     expect(res.headers.get("cache-control")).toBe("private, no-cache");
   });
 
@@ -745,7 +861,7 @@ describe("moves and deletes", () => {
     const doc = await upload(m.cms, "a.png", "x");
     await m.fetchWithSession("/media/img/f_webp&q_85&w_100/x/a.png");
     const moved = await m.cms.media.update(doc.id, { folder: "y/z", filename: "b.png" });
-    expect(moved).toMatchObject({ key: "y/z/b.png", url: "/_tenon/media/files/y/z/b.png" });
+    expect(moved).toMatchObject({ key: "y/z/b.png", url: served("/_tenon/media/files/y/z/b.png") });
     expect(files(m.dir).sort()).toEqual([".variants/y/z/b.png/f_webp&q_85&w_100", "y/z/b.png"]);
     expect(calls).toEqual(["before:x/a.png>y/z/b.png", "after:x/a.png>y/z/b.png:y/z/b.png"]);
   });
@@ -1113,7 +1229,7 @@ describe("admin thumbnails without an image provider", () => {
   it("serves the original until a thumbnail is stored, then the thumbnail", async () => {
     const m = withMedia();
     const doc = await upload(m);
-    expect(doc.thumbnail).toBe("/_tenon/media/thumbnail/a/x.png");
+    expect(doc.thumbnail).toEqual(served("/_tenon/media/thumbnail/a/x.png"));
     const before = await m.fetchWithSession("/media/thumbnail/a/x.png");
     expect(before.status).toBe(302);
     expect(before.headers.get("location")).toBe("/_tenon/media/files/a/x.png");
@@ -1123,6 +1239,26 @@ describe("admin thumbnails without an image provider", () => {
     const after = await m.fetchWithSession("/media/thumbnail/a/x.png");
     expect(after.headers.get("content-type")).toBe("image/webp");
     expect(new Uint8Array(await after.arrayBuffer())).toEqual(webp);
+  });
+
+  it("revalidates a thumbnail until another one replaces it", async () => {
+    const m = withMedia();
+    const doc = await upload(m);
+    await m.client.signUp(admin);
+    await m.client.media.setThumbnail(doc.id, blob(webp));
+    const etag = (await m.fetchWithSession("/media/thumbnail/a/x.png")).headers.get("etag")!;
+    expect(etag).toBeTruthy();
+    const get = () =>
+      m.fetchWithSession("/media/thumbnail/a/x.png", { headers: { "if-none-match": etag } });
+    const same = await get();
+    expect(same.status).toBe(304);
+    expect(same.headers.get("etag")).toBe(etag);
+
+    await m.client.media.setThumbnail(doc.id, new Blob([jpeg as BlobPart], { type: "image/jpeg" }));
+    const replaced = await get();
+    expect(replaced.status).toBe(200);
+    expect(replaced.headers.get("etag")).not.toBe(etag);
+    expect(new Uint8Array(await replaced.arrayBuffer())).toEqual(jpeg);
   });
 
   it("accepts only a small WebP or JPEG thumbnail of a raster image", async () => {
@@ -1224,7 +1360,7 @@ describe("URLs for a site on another origin", () => {
     };
     const download = { reference: { collection: "media", id: pdf.id } };
     const post = await cms.create("posts", { hero: image.id, body, download } as never);
-    const read = (await cms.findById("posts", post.id)) as any;
+    const read = (await cms.findById("posts", post.id, { richtext: "json" })) as any;
 
     const urlsOf = (doc: any) => [
       ...[doc.url, doc.src, doc.thumbnail].filter(Boolean),

@@ -20,6 +20,7 @@ declare module "cloudflare:workers" {
   export const env: {
     CMS: import("./src/integrations/cloudflare/object-stub.ts").DurableObjectNamespace;
   };
+  export function waitUntil(promise: Promise<unknown>): void;
 }
 
 declare module "#app" {

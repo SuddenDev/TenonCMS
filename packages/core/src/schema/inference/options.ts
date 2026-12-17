@@ -1,6 +1,7 @@
 import type { Fields } from "../fields/index.ts";
 import type { FieldsOf, Keys } from "./common.ts";
 import type { SortOf, WhereOf } from "./where.ts";
+import type { RichtextOutput } from "../../richtext/config/output.ts";
 import type { Next, Off, Sub, Wide } from "./read.ts";
 
 /** The populate spec of `Options`: `populate: false`, a populate object, `depth`, or the default depth. */
@@ -177,6 +178,11 @@ export type ReadOptions<
   alternates?: boolean;
   /** Adds `permalink` to documents: the public URL in the read's locale, `null` without one. Collections only. */
   permalink?: boolean;
+  /**
+   * How rich text reads, populated documents included: `html` is the rendered HTML, `json` the stored Tiptap document,
+   * which a write takes back. Default: `richtext.output` of `defineCms()`, else `html`.
+   */
+  richtext?: RichtextOutput;
 };
 
 /** The options of `find` and `findOne` next to the {@link ReadOptions}. `O` is `custom` for an orderable collection. */

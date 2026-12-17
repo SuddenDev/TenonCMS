@@ -9,6 +9,10 @@ export const safeRichtextUrl = safeLinkUrl;
 
 /** Checks document shape before the schema parser can drop unknown nodes, marks or attributes. */
 export function checkRichtextShape(value: unknown, depth = 0): asserts value is RichtextDocument {
+  if (typeof value === "string")
+    throw new Error(
+      'Expected Tiptap JSON, not HTML. Read it with `richtext: "json"` to change it.',
+    );
   if (depth > 100 || !value || typeof value !== "object" || Array.isArray(value))
     throw new Error("Invalid rich text document");
 
@@ -187,5 +191,8 @@ export function checkRichtextField(
     seen.add(`${on}:${name}`);
   }
 
-  richtextSchema(field, registrations);
+  // Each built-in feature is valid without the others. Only an extension can miss a feature or clash with one.
+  const names = field.allowed ?? Object.keys(registrations);
+  if (names.some((name) => Object.hasOwn(registrations, name)))
+    richtextSchema(field, registrations);
 }

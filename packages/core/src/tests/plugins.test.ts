@@ -99,8 +99,8 @@ describe("plugins", () => {
     const { client } = setup(
       defineCms({ ...base, collections: { posts: { fields: { title } } }, plugins: [plugin] }),
     );
-    expect(title.label).toBe("After registration");
     await client.signUp(admin);
+    expect(title.label).toBe("After registration");
     const schema = await client.getSchema();
     expect(schema.collections?.posts.fields.title.label).toBe("Before registration");
   });
@@ -163,9 +163,33 @@ describe("plugins", () => {
     expect(withPlugins({ name: "auth" })).toThrow('plugin name "auth"');
   });
 
-  it("reject every name that is a top-level route of core", () => {
+  it("add their routes on the first request, once per instance", async () => {
+    const routes = vi.fn();
+    const cms = defineCms({ ...base, plugins: [{ name: "stats", routes }] });
+    await cms.find("posts");
+    expect(routes).not.toHaveBeenCalled();
+
+    const get = (instance: typeof cms) =>
+      instance.fetch(new Request(`${origin}${API_BASE}/collections/posts`));
+    expect((await get(cms)).status).toBe(200);
+    expect((await get(cms.withDrafts())).status).toBe(200);
+    expect(routes).toHaveBeenCalledOnce();
+  });
+
+  it("reject the request when their routes throw", async () => {
+    const routes = () => {
+      throw new Error("broken plugin");
+    };
+    const cms = defineCms({ ...base, plugins: [{ name: "stats", routes }] });
+    await expect(cms.fetch(new Request(`${origin}${API_BASE}/status`))).rejects.toThrow(
+      "broken plugin",
+    );
+  });
+
+  it("reject every name that is a top-level route of core", async () => {
     // Media and the jobs secret mount optional routes.
-    withMedia({}, { jobs: { secret: "s" } });
+    const { fetch } = withMedia({}, { jobs: { secret: "s" } });
+    await fetch(`${origin}${API_BASE}/status`);
     const names = new Set(
       apps
         .at(-1)!

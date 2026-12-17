@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, h, nextTick, reactive, ref, type App } from "vue";
 import { i18n } from "@/shared/i18n";
 import { client, schema } from "@/shared/api";
+import { useLocale } from "@/shared/composables/useLocale";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { ownerKey } from "@/modules/documents/fields";
 import SlugField from "./SlugField.vue";
@@ -12,6 +13,7 @@ let root: HTMLElement;
 afterEach(() => {
   app?.unmount();
   root?.remove();
+  useLocale().locale.value = undefined;
   vi.restoreAllMocks();
 });
 
@@ -20,9 +22,26 @@ const pages = [
   { id: "t", title: "Team", path: "/about/team" },
 ];
 
-async function render(parent = true, id?: string) {
-  schema.value = { collections: { pages: { titleField: "title", fields: {} } } } as never;
-  vi.spyOn(client, "find").mockResolvedValue(pages as never);
+type Localized = {
+  localization: object;
+  locale: string;
+  find: (options?: { locale?: string }) => object[];
+};
+
+const optionTexts = () =>
+  [...document.querySelectorAll("[data-testid=slug-parent-option]")].map((o) =>
+    o.textContent?.replace(/\s+/g, " ").trim(),
+  );
+
+async function render(parent = true, id?: string, localized?: Localized) {
+  schema.value = {
+    localization: localized?.localization,
+    collections: { pages: { titleField: "title", localized: !!localized, fields: {} } },
+  } as never;
+  if (localized) useLocale().locale.value = localized.locale;
+  vi.spyOn(client, "find").mockImplementation(
+    (async (_name: string, options?: object) => localized?.find(options) ?? pages) as never,
+  );
   root = document.createElement("div");
   document.body.append(root);
 
@@ -87,14 +106,9 @@ it("writes the picked page to the sibling relation", async () => {
   await vi.waitFor(() =>
     expect(document.querySelector("[data-testid=slug-parent-option]")).not.toBeNull(),
   );
-  const options = [...document.querySelectorAll<HTMLElement>("[data-testid=slug-parent-option]")];
-  expect(options.map((o) => o.textContent?.replace(/\s+/g, " ").trim())).toEqual([
-    "/ Top level",
-    "/about About",
-    "/about/team Team",
-  ]);
+  expect(optionTexts()).toEqual(["/ Top level", "/about About", "/about/team Team"]);
 
-  options[2]!.click();
+  document.querySelectorAll<HTMLElement>("[data-testid=slug-parent-option]")[2]!.click();
   await nextTick();
 
   expect(data.parent).toBe("t");
@@ -107,9 +121,8 @@ it("leaves out the page itself and its descendants", async () => {
   await vi.waitFor(() =>
     expect(document.querySelector("[data-testid=slug-parent-option]")).not.toBeNull(),
   );
-  const options = [...document.querySelectorAll<HTMLElement>("[data-testid=slug-parent-option]")];
 
-  expect(options.map((o) => o.textContent?.replace(/\s+/g, " ").trim())).toEqual(["/ Top level"]);
+  expect(optionTexts()).toEqual(["/ Top level"]);
 });
 
 it("clears the parent when the top level is picked", async () => {
@@ -123,4 +136,50 @@ it("clears the parent when the top level is picked", async () => {
   await nextTick();
 
   expect(data.parent).toBeNull();
+});
+
+describe("in a localized collection", () => {
+  const translated: Record<string, object[]> = {
+    en: [
+      { id: "p", title: "Products", path: "/products", locales: ["en", "de"] },
+      { id: "a", title: "About", path: "/about", locales: ["en"] },
+    ],
+    de: [
+      { id: "p", title: "Produkte", path: "/produkte", locales: ["en", "de"] },
+      { id: "a", title: "About", path: "/about", locales: ["en"] },
+    ],
+  };
+
+  async function renderLocalized(locale: string) {
+    const result = await render(true, undefined, {
+      localization: { locales: ["en", "de"], defaultLocale: "en" },
+      locale,
+      find: (options) => translated[options?.locale ?? "en"]!,
+    });
+    root.querySelector<HTMLElement>("[data-testid=slug-parent-trigger]")!.click();
+    await vi.waitFor(() => expect(optionTexts()).not.toEqual([]));
+    return result;
+  }
+
+  it("offers only pages with a version in the active language", async () => {
+    await renderLocalized("de");
+
+    expect(optionTexts()).toEqual(["/ Top level", "/produkte Produkte"]);
+  });
+
+  it("keeps the path of a selected parent without a version in the active language", async () => {
+    await renderLocalized("de");
+
+    const chip = root.querySelector("[data-testid=slug-parent-trigger]");
+    expect(chip?.textContent?.trim()).toBe("/about/");
+  });
+
+  it("offers the pages of the new language after a switch", async () => {
+    await renderLocalized("en");
+    expect(optionTexts()).toEqual(["/ Top level", "/products Products", "/about About"]);
+
+    useLocale().locale.value = "de";
+
+    await vi.waitFor(() => expect(optionTexts()).toEqual(["/ Top level", "/produkte Produkte"]));
+  });
 });

@@ -1,6 +1,7 @@
 import type { Core, Scope } from "../../cms/runtime/types.ts";
 import { databaseForScope, transaction } from "../../cms/runtime/transaction.ts";
 import { targetOfKey } from "../../content/targets.ts";
+import { bumpContentVersion } from "../../db/queries/meta/content-version.query.ts";
 import type { Db } from "../../db/types.ts";
 import { unknownTargets } from "./check-archive.ts";
 
@@ -23,6 +24,7 @@ export async function pruneContent(
     const found = await unknownRows(core, db);
     for (const id of Object.keys(found)) await deleteTarget(db, id);
     await deleteUnknownState(core, db);
+    if (Object.keys(found).length) await bumpContentVersion(db);
     return found;
   });
 }

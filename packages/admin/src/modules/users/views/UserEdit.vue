@@ -111,7 +111,7 @@ async function confirm() {
       v-if="confirming"
       v-model:open="confirmOpen"
       :title="t(`users.confirm.${confirming}.title`, { name })"
-      :text="t(`users.confirm.${confirming}.text`)"
+      :text="t(`users.confirm.${confirming}.text`, { name })"
       :action="t(`users.${confirming}`)"
       :destructive="confirming === 'remove'"
       @confirm="confirm"

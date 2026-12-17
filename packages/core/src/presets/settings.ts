@@ -9,37 +9,49 @@ import type { Global } from "../schema/index.ts";
 export function settings() {
   return {
     general: {
-      label: { en: "General", de: "Allgemein" },
+      label: { en: "General", de: "Allgemein", "fr-CA": "Général" },
       description: {
         en: "Site title, tagline and favicon.",
         de: "Titel, Untertitel und Favicon der Website.",
+        "fr-CA": "Titre, slogan et favicon du site.",
       },
       nav: { display: "settings", icon: "settings", order: 1 },
       fields: {
         title: {
           type: "text",
           required: true,
-          description: { en: "Name of the site.", de: "Name der Website." },
+          description: {
+            en: "Name of the site.",
+            de: "Name der Website.",
+            "fr-CA": "Nom du site.",
+          },
         },
         tagline: {
           type: "text",
           description: {
             en: "Short line that describes the site.",
             de: "Kurze Zeile, die die Website beschreibt.",
+            "fr-CA": "Courte phrase qui décrit le site.",
           },
         },
         favicon: {
           type: "image",
           separator: true,
-          description: { en: "Icon shown in browser tabs.", de: "Symbol in den Browser-Tabs." },
+          description: {
+            en: "Icon shown in browser tabs.",
+            de: "Symbol in den Browser-Tabs.",
+            "fr-CA": "Icône affichée dans les onglets du navigateur.",
+          },
         },
       },
     } as const satisfies Global,
     seo: {
-      label: { en: "SEO", de: "SEO" },
+      label: { en: "SEO", de: "SEO", "fr-CA": "SEO" },
       description: {
         en: "Search and social defaults for every page.",
         de: "Standards für Suchmaschinen und soziale Netzwerke auf jeder Seite.",
+        "fr-CA":
+          "Valeurs par défaut pour les moteurs de recherche et les réseaux sociaux, sur toutes les pages.",
       },
       nav: { display: "settings", icon: "search", order: 2 },
       fields: {
@@ -49,6 +61,8 @@ export function settings() {
           description: {
             en: "Title of pages without their own. {title} is the page title, {site.title} and {site.tagline} come from General, and {field} reads any field of the page.",
             de: "Titel für Seiten ohne eigenen. {title} ist der Seitentitel, {site.title} und {site.tagline} kommen aus Allgemein, und {feld} liest ein beliebiges Feld der Seite.",
+            "fr-CA":
+              "Titre des pages qui n'en ont pas. {title} est le titre de la page, {site.title} et {site.tagline} viennent de Général, et {champ} lit n'importe quel champ de la page.",
           },
         },
         description: {
@@ -56,6 +70,8 @@ export function settings() {
           description: {
             en: "Description of pages without their own. Takes the same placeholders as the title, like {excerpt}.",
             de: "Beschreibung für Seiten ohne eigene. Nimmt dieselben Platzhalter wie der Titel, etwa {excerpt}.",
+            "fr-CA":
+              "Description des pages qui n'en ont pas. Accepte les mêmes variables que le titre, comme {excerpt}.",
           },
         },
         image: {
@@ -63,16 +79,22 @@ export function settings() {
           description: {
             en: "Fallback social image. Recommended size: 1200×630.",
             de: "Standardbild für soziale Netzwerke. Empfohlene Größe: 1200×630.",
+            "fr-CA": "Image par défaut pour les réseaux sociaux. Taille recommandée : 1200×630.",
           },
         },
         noindex: {
           type: "boolean",
           appearance: "switch",
           separator: true,
-          label: { en: "Hide from search engines", de: "Vor Suchmaschinen verbergen" },
+          label: {
+            en: "Hide from search engines",
+            de: "Vor Suchmaschinen verbergen",
+            "fr-CA": "Masquer aux moteurs de recherche",
+          },
           description: {
             en: "Ask search engines not to index any page.",
             de: "Suchmaschinen bitten, keine Seite zu indexieren.",
+            "fr-CA": "Demander aux moteurs de recherche de n'indexer aucune page.",
           },
         },
       },

@@ -53,7 +53,9 @@ function targetText(target: string): { label: string; description?: string } {
     return { label: t("apiKeys.schema"), description: t("apiKeys.schemaDescription") };
   if (target === "backup")
     return { label: t("apiKeys.backup"), description: t("apiKeys.backupDescription") };
-  const [kind, name] = target.split(":");
+  // A name MAY hold a colon, like `tenon:structure`.
+  const kind = target.slice(0, target.indexOf(":"));
+  const name = target.slice(kind.length + 1);
   if (kind === "collection" && name === "media")
     return {
       label: text(schema.value.admin?.media?.label) ?? t("nav.media"),

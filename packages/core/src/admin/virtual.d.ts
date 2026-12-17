@@ -4,6 +4,11 @@ declare module "#tenon/admin-html" {
   export default html;
 }
 
+declare module "#tenon/page-cache" {
+  /** The id of the build, for the Nuxt module's page cache. */
+  export const build: string;
+}
+
 declare module "*?bytes" {
   /** The file's bytes, inlined in the server bundle by `bytesImports()`. */
   const bytes: Uint8Array<ArrayBuffer>;

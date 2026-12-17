@@ -13,6 +13,11 @@ export type ClientOptions = {
    * server code only: a key MUST NOT reach a browser.
    */
   apiKey?: string;
+  /**
+   * Sends equal reads of collections and globals once and keeps the answer until the client writes. Only for a client
+   * that lives as long as one page request. Defaults to `true` in `createRequestClient()`, else to `false`.
+   */
+  shareReads?: boolean;
 };
 
 /** Options of `find` and `findOne` for collection `K`. */

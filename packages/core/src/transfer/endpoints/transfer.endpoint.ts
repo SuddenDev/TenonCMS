@@ -14,6 +14,7 @@ import { requireBackup } from "../access.ts";
 import { ARCHIVE_SCOPES, IMPORT_MODES, ZIP, archiveName } from "../format.ts";
 import { manifestSchema } from "../read-archive.ts";
 import { checkArchive } from "../operations/check-archive.ts";
+import { renameManifest } from "../operations/rename-targets.ts";
 import {
   completeImportUpload,
   createImportUpload,
@@ -94,7 +95,8 @@ export function transferEndpoint(core: Core) {
       return c.json(await c.var.cms.import(await c.req.blob(), options));
     })
     .post("/import/check", async (c) => {
-      const { manifest, mode = "merge", skipUnknown } = validateInput(checkBody, await body(c.req));
+      const { mode = "merge", skipUnknown, ...input } = validateInput(checkBody, await body(c.req));
+      const manifest = renameManifest(core, input.manifest);
       const db = await databaseForScope(core, scope(c));
       const targets = manifest.targets;
       return c.json(await checkArchive(core, db, manifest, { mode, targets, skipUnknown }));

@@ -17,6 +17,8 @@ import type {
   SyncStructureOptions,
 } from "../../content/writes/sync-structure.ts";
 import type { Placement } from "../../collections/operations/reorder.operation.ts";
+import type { RichtextOutput } from "../../richtext/config/output.ts";
+import type { StoredTranslations } from "../../translations/types.ts";
 
 type Options = {
   /** Filters: a plain value, `null` or an object of operators (`eq`, `ne`, `in`, `contains`, `gt`, `gte`, `lt`, `lte`) per key. */
@@ -37,9 +39,16 @@ type Options = {
   alternates?: boolean;
   /** Adds `permalink`, the public URL in the read's locale. */
   permalink?: boolean;
+  /** Rich text as rendered HTML or as the stored JSON. Default: `richtext.output` of `defineCms()`, else `html`. */
+  richtext?: RichtextOutput;
 };
-/** Options of `publish` and `publishGlobal`. */
+/** Options of `publish`. */
 type PublishOptions = { locale?: string } & ConflictOptions;
+/** Options of `publishGlobal`. */
+type PublishGlobalOptions = PublishOptions & {
+  /** Publishes the draft of every locale in one transaction: all of them or none. MUST NOT have `locale` or `updatedAt`. */
+  all?: boolean;
+};
 /** Options of `unpublish` and `unpublishGlobal`. */
 type UnpublishOptions = { locale?: string } & ConflictOptions;
 /** Options of `discard` and `discardGlobal`. */
@@ -128,7 +137,7 @@ export type LocalApi = {
     data: Record<string, unknown>,
     options?: WriteOptions & ConflictOptions,
   ): Promise<Row>;
-  publishGlobal(name: string, options?: PublishOptions): Promise<Row>;
+  publishGlobal(name: string, options?: PublishGlobalOptions): Promise<Row>;
   unpublishGlobal(name: string, options?: UnpublishOptions): Promise<Row>;
   /** Queues a publish or an unpublish of a global for a later time. Needs `schedule: true` on the global. */
   scheduleGlobal(name: string, options: ScheduleOptions): Promise<{ id: string }>;
@@ -140,6 +149,12 @@ export type LocalApi = {
     sync: SyncChoice,
     options?: SyncStructureOptions,
   ): Promise<Row | StructureCounts | undefined>;
+  /**
+   * The code defaults of the interface texts and what each locale stores, without defaults, in the perspective of the
+   * call. A normal read fills every text, so it cannot tell a missing text from one that equals the default locale's.
+   * Needs the read rule of `translations`. Throws without `localization.translations`.
+   */
+  getStoredTranslations(): Promise<StoredTranslations>;
   /**
    * All content as a ZIP archive: documents, globals, locales, versions and, unless `media: false`, the media files.
    * `scope: "full"` adds users, accounts, API keys and jobs; sessions are always left out. Only admins, server code

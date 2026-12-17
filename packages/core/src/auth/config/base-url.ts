@@ -13,8 +13,7 @@ export function authBaseURL(
   const fromEnv = getBaseURL(undefined, "/");
   if (fromEnv) return fromEnv;
 
-  const env =
-    (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
+  const env = processEnv();
   if (!isDevelopment(env)) return;
   const origin = env.__TENON_DEV_ORIGIN || requestOrigin;
 
@@ -28,8 +27,7 @@ export function authBaseURL(
 
 /** Only a loopback or adapter-configured host MAY seed a worker's requestless fallback. */
 export function developmentRequestOrigin(request: Request): string | undefined {
-  const env =
-    (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
+  const env = processEnv();
   if (!isDevelopment(env)) return;
   const url = new URL(request.url);
   const configuredHost = env.__TENON_DEV_ORIGIN
@@ -42,6 +40,11 @@ export function developmentRequestOrigin(request: Request): string | undefined {
     return url.origin;
 }
 
-function isDevelopment(env: Record<string, string | undefined>): boolean {
+// A worker MAY have no `process`.
+const processEnv = () =>
+  (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
+
+/** Whether the process runs a dev server. A worker without `NODE_ENV` takes the bundler's word. */
+export function isDevelopment(env = processEnv()): boolean {
   return env.NODE_ENV === "development" || (!env.NODE_ENV && import.meta.env?.DEV === true);
 }

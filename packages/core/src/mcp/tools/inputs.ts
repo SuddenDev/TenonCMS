@@ -62,7 +62,8 @@ export type ReadInput = {
 
 /**
  * The options of a local read, through the parser of the read endpoints, so names and depth limits are checked in
- * one place. Without `populate` and `depth`, the depth is 0: a relation reads as its id, the shape a write takes.
+ * one place. Without `populate` and `depth`, the depth is 0: a relation reads as its id, the shape a write takes. Rich
+ * text reads as JSON for the same reason.
  * @throws {HTTPException} 400 with the parser's message.
  */
 export function readsOf(
@@ -76,7 +77,7 @@ export function readsOf(
     schema.collections ?? {},
     populate,
     fields,
-    { ...input, depth: depth === undefined ? undefined : String(depth) },
+    { ...input, depth: depth === undefined ? undefined : String(depth), richtext: "json" },
     meta,
   );
   if (typeof read === "string") throw new HTTPException(400, { message: read });

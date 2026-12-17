@@ -9,8 +9,10 @@
     "allowImportingTsExtensions": true,
     "paths": {
       "tenoncms": ["./src/index.ts"],
+      "#tenon/richtext-renderer": ["./src/richtext/runtime/renderer.ts"],
       "tenoncms/richtext": ["./src/richtext/index.ts"],
       "tenoncms/cloudflare": ["./src/integrations/cloudflare/index.ts"],
+      "tenoncms/page-cache": ["./src/page-cache/index.ts"],
       "tenoncms/admin": ["./src/admin/config.ts"],
       "tenoncms/media/default": ["./src/media/default.ts"],
       "tenoncms/admin/bar": ["./src/admin/bar.d.ts"]

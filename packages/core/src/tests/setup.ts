@@ -237,6 +237,50 @@ export function testDb() {
   return { database: libsql(url), exec, tables };
 }
 
+/**
+ * `database`, with a record of what runs on it.
+ * @returns The options to pass on, `statements`, and `writes()`: the statements that are no reads. A transaction
+ * counts as the statement `begin`.
+ */
+export function recorded(database: DatabaseOptions) {
+  const statements: string[] = [];
+  // A driver MAY hand out one connection many times.
+  const seen = new WeakSet<object>();
+  const createDriver = () => {
+    const driver = database.dialect.createDriver();
+    const acquire = driver.acquireConnection.bind(driver);
+    const begin = driver.beginTransaction.bind(driver);
+    driver.acquireConnection = async () => {
+      const connection = await acquire();
+      if (seen.has(connection)) return connection;
+      seen.add(connection);
+      const execute = connection.executeQuery.bind(connection);
+      connection.executeQuery = (query) => {
+        statements.push(query.sql);
+        return execute(query);
+      };
+      return connection;
+    };
+    driver.beginTransaction = (...args) => {
+      statements.push("begin");
+      return begin(...args);
+    };
+    return driver;
+  };
+  return {
+    database: {
+      dialect: {
+        createDriver,
+        createAdapter: () => database.dialect.createAdapter(),
+        createIntrospector: (db) => database.dialect.createIntrospector(db),
+        createQueryCompiler: () => database.dialect.createQueryCompiler(),
+      },
+    } satisfies DatabaseOptions,
+    statements,
+    writes: () => statements.filter((s) => !/^\s*(select|with)\b/i.test(s)),
+  };
+}
+
 export async function status(promise: Promise<unknown>) {
   const error = await promise.then(
     () => undefined,

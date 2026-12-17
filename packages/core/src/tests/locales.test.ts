@@ -5,7 +5,7 @@ import { ValidationError } from "../index.ts";
 import type { LocalApi } from "../cms/api/local-api.ts";
 import type { HookArgs } from "../schema/hooks/index.ts";
 import { page } from "../presets/index.ts";
-import { admin, localized, seeded, testDb } from "./setup.ts";
+import { admin, localized, recorded, seeded, testDatabase, testDb } from "./setup.ts";
 
 const seen: Array<[string, string | undefined]> = [];
 const spy =
@@ -113,6 +113,29 @@ describe("localized fields moving between instances", () => {
     expect(rows).toEqual([
       { document_id: post.id, locale: "en", data: JSON.stringify({ title: "Hi" }) },
     ]);
+  });
+
+  it("writes nothing and opens no transaction on a second start with the same config", async () => {
+    const { database } = testDb();
+    const start = (on: DatabaseOptions) =>
+      defineCms({
+        collections: {
+          posts: { localized: true, fields: { title: { type: "text" } } },
+          authors: { fields: { name: { type: "text" } } },
+        },
+        localization: { locales: ["en", "de"], defaultLocale: "en" },
+        database: on,
+        secret: "x".repeat(32),
+      }).find("posts");
+    const first = recorded(database);
+    await start(first.database);
+    expect(first.writes()).not.toEqual([]);
+
+    const second = recorded(database);
+    await start(second.database);
+    expect(second.writes()).toEqual([]);
+    // The migrations' fingerprint, the localized state, and `find()` itself.
+    expect(second.statements).toHaveLength(3);
   });
 });
 
@@ -500,6 +523,48 @@ describe("alternates", () => {
     });
     // The read itself plus one batch per locale.
     expect(calls).toBe(3);
+  });
+
+  it("runs as many queries for four locales as for two", async () => {
+    const queries = async (locales: string[]) => {
+      const { database, statements } = recorded(testDatabase());
+      const { cms } = localized({
+        collections: { posts: { permalink: "/posts/{slug}" } },
+        localization: { locales, defaultLocale: "en" },
+        database,
+      });
+      const post = await cms.create("posts", { title: "Hi", slug: "en" });
+      for (const locale of locales.slice(1))
+        await cms.update("posts", post.id, { title: "Hi", slug: locale }, { locale } as never);
+
+      statements.length = 0;
+      const doc: any = await cms.findById("posts", post.id, { alternates: true } as never);
+      expect(Object.keys(doc.alternates)).toEqual([...locales, "x-default"]);
+      return statements.length;
+    };
+    expect(await queries(["en", "de", "fr", "es"])).toBe(await queries(["en", "de"]));
+  });
+
+  it("builds each locale's URL from the shared structure and its own values", async () => {
+    const s = seeded({
+      collections: {
+        pages: {
+          localized: true,
+          permalink: ({ items }: any) => `/${items?.[0]?.slug}`,
+          fields: { items: { type: "array", fields: { slug: { type: "text" } } } },
+        },
+      },
+    });
+    const { id, items } = (await s.cms.create(
+      "pages" as never,
+      {
+        items: [{ slug: "one" }],
+      } as never,
+    )) as any;
+    const translated = { items: [{ id: items[0].id, slug: "eins" }] };
+    await s.cms.update("pages" as never, id, translated as never, { locale: "de" } as never);
+    const doc: any = await s.cms.findById("pages" as never, id, { alternates: true } as never);
+    expect(doc.alternates).toEqual({ en: "/one", de: "/de/eins", "x-default": "/one" });
   });
 
   it("describes published URLs in the drafts perspective", async () => {

@@ -59,10 +59,11 @@ export function strings<const D extends Record<string, StringEntry>>(entries: D)
   }
 
   return {
-    label: { en: "Strings", de: "Texte" },
+    label: { en: "Strings", de: "Texte", "fr-CA": "Textes" },
     description: {
       en: "Short texts of the site, such as button labels.",
       de: "Kurze Texte der Website, etwa Beschriftungen von Buttons.",
+      "fr-CA": "Courts textes du site, comme les libellés des boutons.",
     },
     localized: true,
     nav: { display: "settings", icon: "languages" },

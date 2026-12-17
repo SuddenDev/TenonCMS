@@ -129,7 +129,7 @@ export function useSettings() {
  * The sidebar sections: items with `nav.display` `content` or unset, each in its `group` (default
  * `Content`). Sorted by `order`; equal orders keep their definition order. The `Manage` section holds
  * Backup (90), Users (100) and API keys (110) for admins, Jobs (120) when the user MAY see a task, and
- * Settings (130) when any item is shown on the Settings page.
+ * Settings (130) when any item is shown on the Settings page, and Translations (80) with `localization`.
  */
 export function useMenu() {
   const entries = useEntries();
@@ -146,6 +146,14 @@ export function useMenu() {
         order: 130,
         to: `${CONTENT}/settings`,
         also: targets,
+      });
+    if (showTranslations())
+      items.push({
+        label: t("nav.translations"),
+        icon: "languages",
+        group: t("nav.manage"),
+        order: 80,
+        to: `${CONTENT}/translations`,
       });
     if (schema.value.jobs?.length)
       items.push({
@@ -181,6 +189,18 @@ export function useMenu() {
       );
     return groupMenu(items, t("nav.content"));
   });
+}
+
+// The Translations page shows with `localization`. It hides only when the config has texts or switches and the user MAY
+// read neither.
+function showTranslations() {
+  const { localization, globals } = schema.value;
+  if (!localization) return false;
+  const configured = [
+    localization.translations ? globals?.translations : undefined,
+    globals?.["tenon:structure"],
+  ].filter((g) => !!g);
+  return !configured.length || configured.some((g) => can(g, "read"));
 }
 
 export type Tool = MenuItem & { active: boolean };

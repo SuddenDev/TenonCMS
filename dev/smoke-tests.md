@@ -163,6 +163,20 @@ rm app/pages/smoke.vue
 
 Expect no output from the loop. Then start the build on another port and its own `DATABASE_URL`, and run the curl calls above. Expect the same codes, and 200 for `/smoke`.
 
+## Nuxt with Nuxt UI
+
+Run after a change to the Nuxt module, the rich text renderer or the Tiptap version. Nuxt UI brings its own Tiptap, and only the browser in `nuxt dev` can load two copies of it. Scaffold `pnpm smoke:templates nuxt node libsql local website`. In the folder it prints:
+
+```sh
+npx nuxt module add @nuxt/ui && pnpm add tailwindcss
+printf '%s\n' '<script setup lang="ts">' 'import { Richtext } from "tenoncms/richtext/vue";' \
+  'const content = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "JSON" }] }] };' \
+  '</script>' '<template><ClientOnly><Richtext :content="content" /></ClientOnly></template>' > app/pages/smoke.vue
+npx nuxt dev
+```
+
+Open `/smoke` in a browser. Expect `JSON` on the page and no error in the console.
+
 ## Postgres
 
 For Postgres and S3 together, use [the Vercel example's Docker Compose setup](../examples/vercel/README.md). It includes commands for the live adapter tests and an admin upload check.

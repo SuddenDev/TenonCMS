@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { inject, ref } from "vue";
+import { computed, inject } from "vue";
 import { useI18n } from "vue-i18n";
-import { client, schema } from "@/shared/api";
-import { openRefKey, titleField } from "@/modules/documents/fields";
+import { useRelationTargets } from "@/modules/documents/composables/useRelationTargets";
+import { openRefKey } from "@/modules/documents/fields";
 import type { FieldProps } from "./types";
 import FieldFrame from "./FieldFrame.vue";
 import ChoiceInput from "./ChoiceInput.vue";
@@ -13,16 +13,10 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/shared/components/ui/
 const props = defineProps<FieldProps<"relation">>();
 const model = defineModel<any>();
 const { t } = useI18n();
-// shortcut: loads the target collection in full; add search and paging when collections grow.
-const options = ref<{ value: string; label: string }[]>([]);
+const { docs, title } = useRelationTargets(props.field.collection);
+const options = computed(() => docs.value.map((doc) => ({ value: doc.id, label: title(doc) })));
 const openRef = inject(openRefKey, undefined);
 const optionLabel = (v: string) => options.value.find((o) => o.value === v)?.label ?? v;
-const target = props.field.collection;
-client.find(target, { populate: false }).then((docs) => {
-  const collection = schema.value.collections?.[target];
-  const key = collection ? titleField(collection) : "";
-  options.value = docs.map((d) => ({ value: d.id, label: String(d[key] || d.id) }));
-});
 </script>
 
 <template>

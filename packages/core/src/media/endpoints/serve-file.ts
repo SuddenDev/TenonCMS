@@ -1,4 +1,5 @@
 import type { Core } from "../../cms/runtime/types.ts";
+import { mediaVersion } from "../images/decorate.ts";
 import type { Storage } from "../storage/types.ts";
 
 /** Headers for every served file. User files MAY be HTML or SVG; they MUST NOT run scripts on the host's origin. */
@@ -8,13 +9,38 @@ export const SAFE = {
 };
 
 /**
- * `Cache-Control` of a served file or variant. Without a media `read` rule, anyone gets the same bytes, so a CDN MAY keep
- * them. Not `immutable`: a key returns after a delete or move, so the cache MUST expire.
+ * `Cache-Control` of a served file or variant. Without a media `read` rule, anyone gets the same bytes, so a browser
+ * MAY keep them for a day and a CDN for an hour. Not `immutable`: a key returns after a delete or move, so the cache
+ * MUST expire. With a `read` rule, every request MUST reach the rule.
  */
-export const mediaCacheControl = (core: Core) =>
+const mediaCacheControl = (core: Core) =>
   core.schema.collections.media.access?.read === undefined
-    ? "public, max-age=300, s-maxage=3600"
+    ? "public, max-age=86400, s-maxage=3600"
     : "private, no-cache";
+
+/**
+ * `Cache-Control` and `ETag` of a served file, or of its variant `variant`. The tag names the row, its last write and
+ * its size, so another file at the same key gets another tag. A variant's tag is weak: a later render of the same
+ * modifiers MAY differ in bytes.
+ */
+export function mediaCacheHeaders(core: Core, doc: Record<string, any>, variant?: string) {
+  const file = `${doc.id}-${mediaVersion(doc)}-${doc.size}`;
+  const etag = variant === undefined ? `"${file}"` : `W/"${file}-${encodeURIComponent(variant)}"`;
+  return { "cache-control": mediaCacheControl(core), etag };
+}
+
+/**
+ * A 304 with `headers` when `If-None-Match` names their `etag`, by the weak comparison of RFC 9110. Callers MUST
+ * check access first, and call it before they read storage.
+ * @returns `undefined` without the header or without a match.
+ */
+export function notModified(ifNoneMatch: string | undefined, headers: { etag: string }) {
+  if (!ifNoneMatch) return undefined;
+  const opaque = (tag: string) => tag.trim().replace(/^W\//, "");
+  const tags = ifNoneMatch.split(",").map(opaque);
+  if (!tags.includes("*") && !tags.includes(opaque(headers.etag))) return undefined;
+  return new Response(null, { status: 304, headers });
+}
 
 /** `bytes=a-b`, `bytes=a-` or `bytes=-n` of a file of `size` bytes. `null` for a range that does not fit. */
 function parseRange(header: string, size: number) {

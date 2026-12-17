@@ -1,6 +1,7 @@
-import { defineComponent, h, type PropType } from "vue";
+import { defineComponent, h, inject, type PropType } from "vue";
 import { type PictureSource, pictureAttrs } from "../../media/runtime/image-attrs.ts";
 import type { Image as ImageRead } from "../../schema/inference/data.ts";
+import { isMainImageKey } from "./blocks.ts";
 
 /**
  * Renders a `<picture>` that shows another image where a source's `media` matches, else `image`. Attributes go on the
@@ -16,8 +17,9 @@ export const Picture = defineComponent({
     sources: Array as PropType<readonly PictureSource[]>,
   },
   setup(props, { attrs }) {
+    const isMain = inject(isMainImageKey, undefined);
     return () => {
-      const own = pictureAttrs(props.image, props.sources, attrs);
+      const own = pictureAttrs(props.image, props.sources, attrs, isMain);
       if (!own) return null;
       return h("picture", [...own.sources.map((source) => h("source", source)), h("img", own.img)]);
     };

@@ -39,6 +39,9 @@ const ApiKeys = () => import("@/modules/api-keys/views/ApiKeys.vue");
 const ApiKeyEdit = () => import("@/modules/api-keys/views/ApiKeyEdit.vue");
 const NewApiKey = () => import("@/modules/api-keys/views/NewApiKey.vue");
 const Backup = () => import("@/modules/backup/views/Backup.vue");
+const Translations = () => import("@/modules/translations/views/Translations.vue");
+const InterfaceTexts = () => import("@/modules/translations/views/InterfaceTexts.vue");
+const ContentStructure = () => import("@/modules/translations/views/ContentStructure.vue");
 
 const { t } = i18n.global;
 const empty = { render: () => null };
@@ -163,6 +166,16 @@ export function createAdminRouter(base: string) {
       component: Settings,
       meta: { breadcrumb: () => t("nav.settings"), panes: true },
       children: [{ path: "globals/:name", component: GlobalEdit, meta: { panes: true } }],
+    },
+    {
+      path: `${CONTENT}/translations`,
+      component: Translations,
+      meta: { breadcrumb: () => t("nav.translations"), panes: true },
+      // `structure` MUST come before `:locale`.
+      children: [
+        { path: "structure", component: ContentStructure, meta: { panes: true } },
+        { path: ":locale", component: InterfaceTexts, meta: { panes: true } },
+      ],
     },
     {
       path: `${CONTENT}/media`,

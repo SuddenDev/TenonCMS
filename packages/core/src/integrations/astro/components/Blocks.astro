@@ -1,6 +1,6 @@
 ---
 import type { HTMLAttributes, HTMLTag } from "astro/types";
-import { type BlocksEdit, editBlock } from "tenoncms/components";
+import { type BlocksEdit, editBlock, mainImages } from "tenoncms/components";
 
 type Block = { id?: string; blockType: string };
 type Props = HTMLAttributes<"div"> & {
@@ -11,6 +11,7 @@ type Props = HTMLAttributes<"div"> & {
   as?: HTMLTag;
 };
 const { blocks, components, edit, as: Tag = "div", ...attrs } = Astro.props;
+mainImages.mark((blocks ?? []).filter((block) => components[block.blockType]));
 ---
 
 <Tag {...attrs}>

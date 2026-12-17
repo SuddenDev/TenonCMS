@@ -5,6 +5,7 @@ import type { Nuxt } from "@nuxt/schema";
 import { adminChunk, adminInput } from "../../admin/build.ts";
 import { faviconDefine } from "../../admin/favicon.ts";
 import { adminHtml } from "../../admin/html.ts";
+import { removeAdminChunks } from "./remove-admin-chunks.ts";
 
 /**
  * Serves the admin on `path`: a second browser entry in the host's Vite build, on a page of its own.
@@ -38,7 +39,7 @@ export function setupAdmin(nuxt: Nuxt, path: string, runtime: string) {
       ([, c]) => c.isEntry && c.name === adminChunk,
     )!;
     // Nuxt preloads every manifest entry on every page. The admin MUST stay off the host's pages.
-    delete manifest[key];
+    removeAdminChunks(manifest, key);
     const css = (chunk.css ?? []).map((file) => assets + file);
     html = adminHtml(path, [assets + chunk.file], css);
   });

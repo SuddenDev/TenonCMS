@@ -16,6 +16,7 @@ import {
   origin,
   otherDatabase,
   post,
+  recorded,
   relational,
   seed,
   testDatabase,
@@ -413,6 +414,18 @@ describe("full backup", () => {
       new Request(`${origin}/_tenon/export/summary`, { headers: { "x-api-key": key } }),
     );
     expect(res.status).toBe(200);
+  });
+
+  it("leaves no migration and no sync for the next start", async () => {
+    const a = relational();
+    await seed(a);
+    const { database } = testDb();
+    await relational(database).import(await fullArchive(a), { mode: "replace" });
+
+    const next = recorded(database);
+    await relational(next.database).find("posts", { populate: false });
+    expect(next.writes()).toEqual([]);
+    expect(next.statements).toHaveLength(3);
   });
 
   it("moves users, API keys and content to the other kind of database and back", async () => {
@@ -841,3 +854,70 @@ describe("staged export and import", () => {
 });
 
 const bodyShared = { body: { type: "text", localized: false } } as const;
+
+describe("an archive with the structure switches under their old name", () => {
+  const options = (extra: object = {}) => ({
+    secret: base.secret,
+    auth: base.auth,
+    media: false as const,
+    localization: { locales: ["en", "de"], defaultLocale: "en" },
+    collections: {
+      pages: {
+        localized: true,
+        fields: { list: { type: "array", fields: { text: { type: "text" } } } },
+      },
+    },
+    ...extra,
+  });
+  const make = (extra?: object) =>
+    defineCms({ ...options(extra), database: testDatabase() } as never) as any;
+
+  // What an older version exported: `translations` in the rows, the versions and the manifest.
+  async function olderArchive() {
+    const a = make();
+    await a.setGlobal("tenon:structure", { pages: false });
+    let archive = await archiveOf(a);
+    for (const entry of ["manifest.json", "globals.ndjson", "versions.ndjson"])
+      archive = await edited(archive, entry, (t) =>
+        t.replaceAll("tenon:structure", "translations"),
+      );
+    return archive;
+  }
+
+  it.each(["merge", "missing", "replace"] as const)("restores them in mode %s", async (mode) => {
+    const b = make();
+    const archive = await olderArchive();
+    expect(await b.import(archive, { mode, dryRun: true })).toMatchObject({
+      errors: [],
+      unknown: [],
+    });
+    await b.import(archive, { mode });
+    expect(await b.getGlobal("tenon:structure")).toMatchObject({ pages: false });
+    expect(await b.prune({ dryRun: true })).toEqual({});
+  });
+
+  it("passes the check of its manifest alone", async () => {
+    const { client } = await withAdmin(make());
+    const manifest = await readArchiveManifest(await olderArchive());
+    expect(await client.checkImport(manifest!, { mode: "merge" })).toMatchObject({
+      errors: [],
+      unknown: [],
+    });
+  });
+
+  it("restores them where the interface texts take the name", async () => {
+    const translations = { pages: { strings: { title: "Title" } } };
+    const b = make({ localization: { locales: ["en", "de"], defaultLocale: "en", translations } });
+    await b.import(await olderArchive(), { mode: "replace" });
+    expect(await b.getGlobal("tenon:structure")).toMatchObject({ pages: false });
+    expect((await b.getGlobal("translations")).pages).toEqual({ title: "Title" });
+  });
+
+  it("stays as it is where the site has its own global of that name", async () => {
+    const own = { translations: { fields: { pages: { type: "boolean" } } } };
+    const b = make({ globals: own });
+    await b.import(await olderArchive(), { mode: "replace" });
+    expect(await b.getGlobal("translations")).toMatchObject({ pages: false });
+    expect((await b.getGlobal("tenon:structure")).pages).toBeUndefined();
+  });
+});

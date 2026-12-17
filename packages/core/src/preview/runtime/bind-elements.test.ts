@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
-import { edit, excludedSelector, patch, pickBound } from "./bind-elements.ts";
+import { excludedSelector, patch, pickBound } from "./bind-elements.ts";
+import { edit } from "./binding.ts";
 import { setDraft } from "./store.ts";
 
 describe("edit", () => {

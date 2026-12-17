@@ -1,5 +1,6 @@
-import { API_BASE } from "./constants.ts";
+import { API_BASE, API_KEY_HEADER } from "./constants.ts";
 import { CmsError } from "./errors.ts";
+import { sharedReads } from "./shared-reads.ts";
 import type { ClientOptions } from "./types/index.ts";
 
 /**
@@ -52,3 +53,24 @@ export async function readReply(res: Response, label: string) {
 
 /** The bound request function of one client. */
 export type Request = ReturnType<typeof createRequest>;
+
+/** How one client reaches the CMS. */
+export type Connection = {
+  request: Request;
+  baseUrl: string;
+  fetchFn: typeof fetch;
+  /** Headers for calls to the CMS. Direct upload parts (S3) MUST NOT get them. */
+  auth: Record<string, string>;
+};
+
+/** Resolves the options of a client to its connection. */
+export function connect({
+  baseUrl = "",
+  fetch: hostFetch = fetch,
+  apiKey,
+  shareReads = false,
+}: ClientOptions): Connection {
+  const fetchFn = shareReads ? sharedReads(hostFetch) : hostFetch;
+  const auth: Record<string, string> = apiKey ? { [API_KEY_HEADER]: apiKey } : {};
+  return { request: createRequest(baseUrl, fetchFn, auth), baseUrl, fetchFn, auth };
+}

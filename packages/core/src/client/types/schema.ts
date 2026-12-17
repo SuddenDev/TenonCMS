@@ -4,6 +4,7 @@ import type {
   Field,
   Fields,
   GlobalLocaleMeta,
+  GlobalFieldsRead,
   GlobalMeta,
   Locale,
   LocaleMeta,
@@ -14,6 +15,7 @@ import type {
   SelectOf,
 } from "../../schema/index.ts";
 import type { Replace } from "../../schema/inference/common.ts";
+import type { RichtextOutput, RichtextOutputOf } from "../../richtext/config/output.ts";
 import type { Register } from "../index.ts";
 
 // Fields as the HTTP API sends them: private fields optional, inside groups, array items and block items too.
@@ -64,6 +66,11 @@ export type GlobalFields<
 
 export type Depth<C> = C extends { populate: { depth: infer D extends number } } ? D : 2;
 
+/** The default output of rich text of `C`, its `richtext.output`. */
+export type Output<C> = C extends { richtext: { output: infer R extends RichtextOutput } }
+  ? R
+  : "html";
+
 export type ReadCollection<
   C extends { schema: Schema },
   K extends keyof Collections<C>,
@@ -74,11 +81,23 @@ export type ReadCollection<
   PopulateOf<O, Depth<C>>,
   SelectOf<O>,
   LocaleMeta<Collections<C>[K], Locale<C>, SelectOf<O>, AlternatesOf<O>> &
-    PermalinkMeta<O, SelectOf<O>>
+    PermalinkMeta<O, SelectOf<O>>,
+  RichtextOutputOf<O, Output<C>>
 >;
 
-export type ReadGlobal<C extends { schema: Schema }, K extends keyof Globals<C>, O> = Partial<
-  Read<Collections<C>, GlobalFields<C, K>, PopulateOf<O, Depth<C>>, SelectOf<O>>
+export type ReadGlobal<
+  C extends { schema: Schema },
+  K extends keyof Globals<C>,
+  O,
+> = GlobalFieldsRead<
+  Globals<C>[K],
+  Read<
+    Collections<C>,
+    GlobalFields<C, K>,
+    PopulateOf<O, Depth<C>>,
+    SelectOf<O>,
+    RichtextOutputOf<O, Output<C>>
+  >
 > &
   GlobalMeta<SelectOf<O>> &
   GlobalLocaleMeta<Globals<C>[K], Locale<C>, SelectOf<O>>;
@@ -172,7 +191,9 @@ type BlockFields<B> = { [N in keyof B]: B[N] extends { fields: infer G } ? G : n
 
 // Each field reads on its own, with the default populate depth, like the field of a document.
 type ReadItems<C extends { schema: Schema }, F> = F extends Field
-  ? Read<Collections<C>, { value: F }, PopulateOf<{}, Depth<C>>> extends { value?: infer V }
+  ? Read<Collections<C>, { value: F }, PopulateOf<{}, Depth<C>>, true, Output<C>> extends {
+      value?: infer V;
+    }
     ? ItemOf<V>
     : never
   : never;

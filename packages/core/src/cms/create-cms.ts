@@ -1,14 +1,19 @@
 import { checkRichtextConfig } from "../richtext/config/check-config.ts";
+import { defaultRichtextOutput, type RichtextOutput } from "../richtext/config/output.ts";
 import { mergeRichtext } from "../richtext/config/merge-richtext.ts";
 import { mergeAdmin } from "../admin/merge/merge-options.ts";
 import { consola } from "consola";
 import { createApp } from "../http/index.ts";
 import { caller } from "../auth/get-caller.ts";
+import { isDevelopment } from "../auth/config/base-url.ts";
+import { sessionCookieName } from "../auth/session-cookie.ts";
+import { resolvePageCache, type PageCacheSettings } from "../page-cache/config.ts";
 import { createMediaCore } from "../media/runtime/create-media-core.ts";
 import type { MediaOptions } from "../media/config/options.ts";
 import { type Plugin } from "../plugins/index.ts";
 import type { Block, Collection, Global, Schema } from "../schema/index.ts";
 import type { Api } from "./api/types.ts";
+import type { CmsInstance } from "./instance.ts";
 import { createLocalApi } from "./api/create-local-api.ts";
 import type { AuthOptions } from "../auth/config/options.ts";
 import type {
@@ -28,6 +33,7 @@ import type {
 import { mergePlugins } from "./config/merge-plugins.ts";
 import { mergePresets } from "./config/merge-presets.ts";
 import { createSiteSettings } from "./config/site-settings.ts";
+import { schemaJson } from "../schema/config/schema-json.ts";
 import { checkSchema } from "../schema/validation/check-schema.ts";
 import { linkBlocks } from "../schema/config/link-blocks.ts";
 import type { LinkedOwners } from "../schema/inference/linked.ts";
@@ -47,13 +53,17 @@ import { checkMcpOptions } from "../mcp/tool-access.ts";
 import { resolveJobs } from "../jobs/config/resolve-jobs.ts";
 import { scheduleTasks } from "../schedule/tasks.ts";
 import { runJobs } from "../jobs/operations/run-jobs.operation.ts";
-import type { RunResult } from "../jobs/types.ts";
 import { sitemapEntries } from "../seo/sitemap-entries.ts";
 import { resolveWebhooks } from "../webhooks/config/resolve-webhooks.ts";
 import { webhookTasks } from "../webhooks/tasks.ts";
 import { reportError, runInit, runSeeds } from "../lifecycle/run-lifecycle.ts";
 import { usersApi } from "../users/api.ts";
 import { requireSignInMethod } from "../auth/config/sign-in-methods.ts";
+import type { Translations, TranslationsGlobals } from "../translations/types.ts";
+import {
+  addTranslationsGlobal,
+  resolveTranslations,
+} from "../translations/config/translations-global.ts";
 
 /**
  * Creates a CMS instance.
@@ -80,6 +90,8 @@ export function defineCms<
   const L extends string = never,
   const B extends Record<string, Block> = {},
   const PR extends readonly Preset[] = [],
+  const R extends RichtextOutput = "html",
+  const TR extends Translations | undefined = undefined,
 >({
   database,
   secret,
@@ -103,19 +115,20 @@ export function defineCms<
   mcp: mcpOption,
   jobs: jobsOption,
   webhooks: webhooksOption,
+  cache: cacheOption,
   seed,
   onInit,
   afterImport,
   afterError,
   ...own
-}: CmsOptions<C, G, A, P, PL, M, S, L, B, PR>) {
+}: CmsOptions<C, G, A, P, PL, M, S, L, B, PR, R, TR>) {
   type T = {
     collections?: LinkedOwners<
       C & PluginCollections<PR> & PluginCollections<PL> & MediaCollections<M>,
       B & PresetBlocks<PR>
     >;
     globals?: LinkedOwners<
-      G & PluginGlobals<PR> & PluginGlobals<PL> & SettingsGlobals<S>,
+      G & PluginGlobals<PR> & PluginGlobals<PL> & SettingsGlobals<S> & TranslationsGlobals<TR>,
       B & PresetBlocks<PR>
     >;
   };
@@ -128,11 +141,16 @@ export function defineCms<
     depth: populateOptions.depth ?? 2,
     maxDepth: populateOptions.maxDepth ?? 5,
   };
-  const localization: Localization<L> | undefined = localizationOption && {
-    fallback: true,
-    routing: { prefix: "except-default" },
-    ...localizationOption,
-  };
+  // `cms.localization` reaches browsers, so the texts stay out of it.
+  let localization: Localization<L> | undefined;
+  let translationOptions: Translations | undefined;
+  if (localizationOption) {
+    const { translations, ...options } = localizationOption;
+    localization = { fallback: true, routing: { prefix: "except-default" }, ...options };
+    translationOptions = translations;
+  }
+  const translations =
+    localization && translationOptions && resolveTranslations(translationOptions, localization);
   const mediaOptions =
     typeof mediaOption === "object"
       ? mediaOption
@@ -149,12 +167,19 @@ export function defineCms<
   /* ── Schema creation + validation ────────────────────────────────────────────────────── */
 
   const pluginsSchema = mergePlugins(plugins, mergePresets(presets, own));
-  const { schema: settingsSchema, translations } = createSiteSettings(
+  const {
+    schema: settingsSchema,
+    structureSettings,
+    renamed,
+  } = createSiteSettings(
     pluginsSchema,
     settingsOption,
     !!mediaOptions,
     !!localization,
+    !!translations,
   );
+  if (translations)
+    addTranslationsGlobal(settingsSchema, translations, localization!.defaultLocale);
   const mediaSchema = mediaOptions
     ? { collections: { media: { ...mediaCollection, access: mediaOptions.access } } }
     : undefined;
@@ -173,21 +198,27 @@ export function defineCms<
   });
 
   const richtext = mergeRichtext(plugins, richtextOption);
+  const richtextOutput = defaultRichtextOutput(richtextOption?.output);
   checkRichtextConfig(schema, richtext);
   const adminRuntime =
     admin === false ? undefined : mergeAdmin(plugins, admin, siteConfig.name, richtext);
+  const sessionCookie = sessionCookieName(host.advanced);
+  const pageCache = resolvePageCache(cacheOption, adminRuntime?.path ?? false, sessionCookie);
   const knownRoles = new Set(roles.map((r) => r.name));
   for (const [key, { access }] of adminRuntime?.actions ?? [])
     checkRoles(knownRoles, `admin action "${key}"`, { run: access });
   const mcp = mcpOption === true ? {} : mcpOption || false;
   if (mcp) checkMcpOptions(mcp, knownRoles);
 
-  const count = (o: object) => Object.keys(o).length;
-  consola
-    .withTag("tenon")
-    .info(
-      `Initialized with ${count(schema.collections)} collection(s), ${count(schema.globals)} global(s)`,
-    );
+  // In development only, because the first line that consola formats on Node costs a cold start several milliseconds.
+  if (isDevelopment()) {
+    const count = (o: object) => Object.keys(o).length;
+    consola
+      .withTag("tenon")
+      .info(
+        `Initialized with ${count(schema.collections)} collection(s), ${count(schema.globals)} global(s)`,
+      );
+  }
 
   /* ── Core, Runtime(db, auth) ────────────────────────────────────────────── */
 
@@ -206,6 +237,7 @@ export function defineCms<
     ),
     defaultLocale: localization?.defaultLocale ?? "",
     fields: Object.fromEntries(entries.map(([id, e]) => [id, e.fields])),
+    renamed,
   };
 
   // email service
@@ -226,12 +258,31 @@ export function defineCms<
     mediaOptions &&
     createMediaCore(mediaOptions, schema, { siteUrl: siteConfig.url, baseURL: host.baseURL });
 
-  /** The part of an instance bound to one database: connection, auth and the HTTP app. */
+  // Here and not with the HTTP app, so an option that is not JSON fails at startup.
+  const publicSchema = schemaJson(schema, {
+    // Without `media.images`, the admin makes its own previews.
+    media: media && { thumbnails: !media.images },
+    site: siteConfig.url,
+    admin: adminRuntime?.descriptor,
+    view: adminRuntime?.view,
+    localization,
+    translations: !!translations,
+    roles,
+    email: !!emailOptions,
+    richtext: richtextOutput,
+    mcp: !!mcp,
+  });
+
+  /**
+   * The part of an instance bound to one database: connection, auth and the HTTP app. `app()` builds the app on its
+   * first call, because the instance of a `durableObject()` config never serves a request.
+   */
   function bindDatabase(database: DatabaseOptions, wake: (at: number) => void = () => {}) {
     const {
       db: connect,
       auth,
       oauth,
+      sessionCookie,
       getSession,
       getApiKey,
       getAgentUser,
@@ -267,6 +318,7 @@ export function defineCms<
 
     const core: Core = {
       schema,
+      schemaJson: publicSchema,
       plugins,
       rootHooks,
       populate: populateOption,
@@ -275,6 +327,7 @@ export function defineCms<
       auth,
       oauth,
       secret,
+      sessionCookie,
       getSession,
       getApiKey,
       getAgentUser,
@@ -283,6 +336,7 @@ export function defineCms<
       email,
       emailTemplates: emailOptions && { ...emailTemplates, ...emailOptions.templates },
       roles,
+      structureSettings,
       translations,
       sitemap,
       robots,
@@ -292,9 +346,11 @@ export function defineCms<
       webhooks,
       localApi: (scope) => createLocalApi(core, scope),
       site: siteConfig,
+      cacheMaxAge: pageCache?.maxAge,
       cors,
       media,
       richtext,
+      richtextOutput,
       admin: adminRuntime,
       lifecycle: { seed, onInit, afterImport, afterError },
       localized,
@@ -304,7 +360,8 @@ export function defineCms<
       db: connect,
       localApi: (scope) => createLocalApi(starting, scope),
     };
-    return { core, auth, bindRequest, app: createApp(core) };
+    let app: ReturnType<typeof createApp> | undefined;
+    return { core, auth, bindRequest, app: () => (app ??= createApp(core)) };
   }
 
   /* ── Instance ──────────────────────────────────────────────────────────────────────── */
@@ -319,60 +376,43 @@ export function defineCms<
     bound: ReturnType<typeof bindDatabase>,
     visitor: Caller,
     overrideAccess: boolean,
-  ) {
+  ): CmsInstance<T, D, L, A, R> {
     const { core, auth, app } = bound;
     const api = createLocalApi(core, outerScope({ ...visitor, overrideAccess })) as unknown as Api<
       T,
       D,
-      L
+      L,
+      R
     >;
     return {
       schema: schema as unknown as T,
       auth,
       populate: populateOption as { depth: D; maxDepth: number },
-      /** The `localization` option with defaults, or `undefined`. `locales` keeps its literal types. */
+      richtext: { output: richtextOutput as R },
       localization,
-      /** The `site` option: `url` as an origin, `undefined` without it; `name` defaults to `tenoncms`. */
-      site: siteConfig as { readonly url?: string; readonly name: string },
-      /** The `admin.path` without a trailing slash, `/admin` by default, or `undefined` with `admin: false`. */
+      site: siteConfig,
       adminPath: adminRuntime?.path,
       // The local API is untyped. `Api` adds the schema's types.
       ...api,
 
-      /**
-       * The job queue, and `run()`: one tick of the clock. Call `run()` from the host's trigger, never from a hook.
-       * Hooks get `queue()` only, because running jobs inside a hook's open transaction blocks a single-connection
-       * database.
-       */
-      jobs: { ...api.jobs, run: (): Promise<RunResult> => runJobs(core) },
-
-      /** Invites, creates and recovers users. Server code only: a `withSession()` copy refuses it. */
+      jobs: { ...api.jobs, run: () => runJobs(core) },
       users: usersApi(core, overrideAccess),
 
-      /** Returns a copy whose reads include drafts. */
+      // `<S>(this: S): S` here and on `withSession` avoids TS2589.
       withDrafts<S>(this: S): S {
-        return createInstance(bound, { ...visitor, perspective: "drafts" }, overrideAccess) as S; // (`<S>(this: S): S` here and on `withSession` avoids TS2589.)
+        return createInstance(bound, { ...visitor, perspective: "drafts" }, overrideAccess) as S;
       },
 
-      /**
-       * Returns a copy for the session user or API key of `request`, which the access rules check. Reads include drafts
-       * with the preview cookie.
-       */
       async withSession<S>(this: S, request: Request): Promise<S> {
         bound.bindRequest(request);
         return createInstance(bound, await caller(core, request), false) as S;
       },
 
-      /**
-       * The entries of `/sitemap.xml`, absolute against `site.url`, else as given. Render them with `sitemapXml()` in a
-       * route of your own.
-       */
       sitemap: () => sitemapEntries(core),
 
-      /** Handles `/_tenon`, `/sitemap.xml`, `/robots.txt` and `/llms.txt`. Mount it in any framework that speaks Request/Response. */
-      fetch(request: Request): Promise<Response> {
+      async fetch(request: Request): Promise<Response> {
         bound.bindRequest(request);
-        return app.fetch(request) as Promise<Response>;
+        return app().fetch(request);
       },
     };
   }
@@ -380,8 +420,8 @@ export function defineCms<
   const root = (database: DatabaseOptions, wake?: (at: number) => void) =>
     createInstance(bindDatabase(database, wake), { user: null, perspective: "published" }, true);
   const cms = root(database);
-  roots.set(cms, { database, copy: root });
-  return cms as ReturnType<typeof createInstance> & MediaOf<M>;
+  roots.set(cms, { database, copy: root, pageCache, sessionCookie });
+  return cms as CmsInstance<T, D, L, A, R> & MediaOf<M>;
 }
 
 export type Cms<T extends Schema> = ReturnType<
@@ -397,12 +437,15 @@ export type Cms<T extends Schema> = ReturnType<
   >
 >;
 
-// The instance of each `defineCms()` call, mapped to its `database` option and to how it builds a copy on another one.
+// The instance of each `defineCms()` call, mapped to its `database` option, to how it builds a copy on another one and
+// to the settings of its page cache.
 const roots = new WeakMap<
   object,
   {
     database: DatabaseOptions;
     copy: (database: DatabaseOptions, wake?: (at: number) => void) => object;
+    pageCache: PageCacheSettings | undefined;
+    sessionCookie: string;
   }
 >();
 
@@ -422,6 +465,23 @@ function requireRoot(cms: object) {
  */
 export function databaseOf(cms: object): DatabaseOptions {
   return requireRoot(cms).database;
+}
+
+/**
+ * The settings of the page cache of `cms`, for the code that caches rendered pages outside the CMS.
+ * @param cms The instance that `defineCms()` returns, not one from `withSession()`, `withDrafts()` or `withDatabase()`.
+ * @returns `undefined` without `cache`: the page cache is off.
+ */
+export function pageCacheOf(cms: object): PageCacheSettings | undefined {
+  return requireRoot(cms).pageCache;
+}
+
+/**
+ * The name of the session cookie of `cms`, without the secure prefix, for `isAnonymousRequest()` outside the CMS.
+ * @param cms The instance that `defineCms()` returns, not one from `withSession()`, `withDrafts()` or `withDatabase()`.
+ */
+export function sessionCookieOf(cms: object): string {
+  return requireRoot(cms).sessionCookie;
 }
 
 /**

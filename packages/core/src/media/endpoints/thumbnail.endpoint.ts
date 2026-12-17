@@ -15,7 +15,7 @@ import {
   thumbnailType,
 } from "../variants/thumbnail.ts";
 import { scope } from "./request-context.ts";
-import { mediaCacheControl, SAFE } from "./serve-file.ts";
+import { mediaCacheHeaders, notModified, SAFE } from "./serve-file.ts";
 
 /**
  * Public `GET /thumbnail/<key>`: the admin's preview of an image, or a redirect to the original while there is none.
@@ -31,14 +31,21 @@ export function thumbnailFileEndpoints(core: Core) {
     if (!doc || !isRaster(doc)) throw notFound();
     const stored = await storage.get(variantKey(doc.key, THUMBNAIL));
     if (!stored) return c.redirect(storage.url(doc.key), 302);
+    // A new thumbnail leaves the row as it is, so the tag also names the stored size.
+    const caching = mediaCacheHeaders(core, doc, `${THUMBNAIL}-${stored.size}`);
+    const unchanged = notModified(c.req.header("if-none-match"), caching);
+    if (unchanged) {
+      await stored.body.cancel();
+      return unchanged;
+    }
 
     const data = new Uint8Array(await new Response(stored.body).arrayBuffer());
     return new Response(data, {
       headers: {
         ...SAFE,
+        ...caching,
         "content-type": thumbnailType(data) ?? "application/octet-stream",
         "content-length": String(data.length),
-        "cache-control": mediaCacheControl(core),
       },
     });
   });

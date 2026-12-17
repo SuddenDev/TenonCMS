@@ -1,8 +1,19 @@
+import type { RichtextOutput } from "../../richtext/config/output.ts";
 import type { DocumentRef, Drafts, Unsubscribe } from "../config/types.ts";
 
 let drafts: Drafts = {};
 const listeners = new Set<(drafts: Drafts) => void>();
 const reads = new Map<object, DocumentRef[]>();
+
+type RenderedRichtext = { html: string; output: RichtextOutput };
+const rendered = new WeakMap<object, RenderedRichtext>();
+
+/** Keeps the HTML that the admin rendered for one rich text value of a draft. */
+export const setRenderedRichtext = (value: object, richtext: RenderedRichtext) =>
+  void rendered.set(value, richtext);
+
+/** The HTML of a draft's rich text value. Only the admin's message sets it, never the content. */
+export const renderedRichtext = (value: object) => rendered.get(value);
 
 /** The key of a document in `Drafts`. A global has an empty `id`. */
 export const draftKey = (collection: string, id: string) => `${collection}:${id}`;

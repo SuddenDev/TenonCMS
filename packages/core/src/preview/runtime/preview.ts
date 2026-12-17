@@ -1,6 +1,5 @@
 import type { Unsubscribe, PreviewOptions } from "../config/types.ts";
-import { startAdminBar } from "./admin-bar.ts";
-import { hasSessionHint } from "./site-api.ts";
+import { hasSessionHint } from "./session-hint.ts";
 
 let stop: Unsubscribe | undefined;
 
@@ -23,7 +22,8 @@ export function isLivePreview(headers?: Headers): boolean {
  * - `tenon-preview-…` (a preview the admin opened in a tab): live preview and the admin bar with an edit switch.
  * - Anything else: the admin bar, but only with the session hint cookie and a session. Otherwise it does nothing.
  *
- * The live preview loads on demand, so visitors without a session do not download it.
+ * The live preview and the admin bar load on demand. Visitors download neither, so this module and what it imports
+ * MUST NOT import them statically.
  * Calling it again returns the same stop function.
  */
 export const preview: (options?: PreviewOptions) => Unsubscribe = ({
@@ -43,7 +43,9 @@ export const preview: (options?: PreviewOptions) => Unsubscribe = ({
     return track(lazy(() => import("./live.ts").then((m) => m.startLive(name, morph, admin))));
   }
   if (!admin || !hasSessionHint()) return () => {};
-  return track(startAdminBar("site", admin).stop);
+  return track(
+    lazy(() => import("./admin-bar.ts").then((m) => m.startAdminBar("site", admin).stop)),
+  );
 };
 
 // Whether the page is the admin or below it. An admin on another origin never matches.
@@ -59,7 +61,7 @@ const track = (cleanup: Unsubscribe) =>
     cleanup();
   });
 
-// Starts the live preview once its chunk has loaded. A stop before that stops it right after.
+// Runs `start` once its chunk has loaded. A stop before that stops it right after.
 const lazy = (start: () => Promise<Unsubscribe>): Unsubscribe => {
   let stopped = false;
   let cleanup: Unsubscribe | undefined;

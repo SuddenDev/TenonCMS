@@ -6,6 +6,7 @@ import { locOf } from "../reads/loc-of.ts";
 import { databaseForScope } from "../../cms/runtime/transaction.ts";
 import { hookArgs } from "../lifecycle/hook-args.ts";
 import { slot } from "../lifecycle/collect-hooks.ts";
+import { runChangeHooks } from "../lifecycle/run-change-hooks.ts";
 import { runHooks } from "../../schema/runtime/run-hooks.ts";
 import { onDelete } from "../integrity/apply-on-delete.ts";
 import { update } from "../../collections/operations/update.operation.ts";
@@ -54,5 +55,5 @@ export async function remove(
     delete: (collection, id) => s.cms.delete(collection, id, options),
   });
 
-  await runHooks(slot(core, collectionTarget(collection), "afterDelete"), "doc", doc, base);
+  await runChangeHooks(core, s, collectionTarget(collection), "afterDelete", doc, { id, doc });
 }

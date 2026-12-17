@@ -4,9 +4,8 @@ import { runOperation } from "../lifecycle/run-operation.ts";
 import { databaseForScope } from "../../cms/runtime/transaction.ts";
 import { actorId } from "../../cms/runtime/operation-context.ts";
 import { hookArgs } from "../lifecycle/hook-args.ts";
-import { slot } from "../lifecycle/collect-hooks.ts";
+import { runChangeHooks } from "../lifecycle/run-change-hooks.ts";
 import { afterRead } from "../lifecycle/run-read-hooks.ts";
-import { runHooks } from "../../schema/runtime/run-hooks.ts";
 import { runFieldHooks } from "../../schema/runtime/run-field-hooks.ts";
 import { DOCUMENT_LOCALES, GLOBAL_LOCALES } from "../../db/queries/document-sql.ts";
 import { unpublishDoc, unpublishGlobal } from "../../db/queries/drafts/unpublish.query.ts";
@@ -83,12 +82,10 @@ export const unpublish = (
       ...hookArgs(s, name, { operation, id: args.id, originalDoc: before }),
       data: stored,
     });
-    const doc = await runHooks(
-      slot(core, name, "afterChange"),
-      "doc",
-      stored,
-      hookArgs(s, name, { operation, previousDoc: before }),
-    );
+    const doc = await runChangeHooks(core, s, name, "afterChange", stored, {
+      operation,
+      previousDoc: before,
+    });
     return (await afterRead(core, s, name, [doc], operation, { draft: true }))[0];
   });
 };

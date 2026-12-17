@@ -4,6 +4,7 @@ import css from "./admin.css?raw";
 import type { Redirect } from "./index.ts";
 import de from "./locales/de.json";
 import en from "./locales/en.json";
+import frCA from "./locales/fr-CA.json";
 
 const client = createClient();
 
@@ -14,7 +15,7 @@ export const mountTools: Mount<PageContext> = (el, ctx) => {
   addStyles();
   let locale = ctx.tenon.locale;
   const render = () => {
-    const t = translator({ en, de }, locale);
+    const t = translator({ en, de, "fr-CA": frCA }, locale);
     el.innerHTML = page(t);
     const lookup = form(el, "lookup");
     const importer = form(el, "import");

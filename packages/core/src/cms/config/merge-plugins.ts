@@ -12,6 +12,7 @@ const reserved = [
   "auth-status",
   "collections",
   "connected-agents",
+  "content-version",
   "globals",
   "invites",
   "jobs",
@@ -24,6 +25,7 @@ const reserved = [
   "export",
   "import",
   "prune",
+  "translations",
 ];
 
 /**

@@ -22,7 +22,9 @@ import type { AdapterOptions } from "../admin/types.ts";
 import { configResolver, readAdminPath } from "../admin/read-admin-path.ts";
 import { setupAdmin } from "./lib/setup-admin.ts";
 import { libsqlBinaries } from "./lib/libsql.ts";
+import { onDemandChunks } from "./lib/on-demand-chunks.ts";
 import { SERVER_CMS, setupCloudflare } from "./lib/cloudflare.ts";
+import { setupPageCache } from "./lib/page-cache.ts";
 import { siteRoutes } from "../admin/seo-routes.ts";
 import { JOBS_TASK, withJobsTask } from "../nitro-jobs.ts";
 
@@ -43,7 +45,8 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
   meta: { name: "tenoncms", configKey: "tenonCms" },
   defaults: { entry: "./tenon.config.ts" },
   async setup(options, nuxt) {
-    const runtime = createResolver(import.meta.url).resolve("./runtime");
+    const resolver = createResolver(import.meta.url);
+    const runtime = resolver.resolve("./runtime");
     if (nuxt.options.dev)
       nuxt.hook("listen", (_server, listener: { url: string }) => {
         process.env.__TENON_DEV_ORIGIN = new URL(listener.url).origin;
@@ -65,6 +68,15 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
     // A linked install would resolve its own copy of Vue from the tenoncms checkout.
     const resolveOptions = (nuxt.options.vite.resolve ??= {});
     resolveOptions.dedupe = [...(resolveOptions.dedupe ?? []), "vue", "vue-router"];
+    // Nuxt transpiles tenoncms, so Vite does not pre-bundle its imports in dev. Another user of Tiptap, such as Nuxt UI,
+    // gets a pre-bundled `@tiptap/core`. The renderer MUST come from the same bundle: two copies of `prosemirror-model`
+    // reject each other's nodes.
+    const optimizeDeps = (nuxt.options.vite.optimizeDeps ??= {});
+    optimizeDeps.include = [
+      ...(optimizeDeps.include ?? []),
+      "tenoncms > @tiptap/core",
+      "tenoncms > @tiptap/static-renderer/pm/html-string",
+    ];
     addServerHandler({ route: `${API_BASE}/**`, handler: `${runtime}/server/handler` });
 
     // Nitro registers module handlers after the host's `server/routes`, so the same route here would win. The
@@ -109,6 +121,9 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
     // The preview runtime reads the admin path for the bars' links; `false` renders no admin bar.
     nuxt.options.runtimeConfig.public.tenon = { admin: path };
     addPlugin(`${runtime}/plugin`);
+    const { plugin, unlink } = onDemandChunks(resolver.resolve("../.."));
+    addVitePlugin(plugin as Parameters<typeof addVitePlugin>[0], { server: false });
+    nuxt.hook("build:manifest", unlink);
     addServerHandler({ middleware: true, handler: `${runtime}/server/site` });
 
     // Types `createClient()` from `tenoncms/client` without a type argument.
@@ -148,6 +163,7 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
     // The preset is known only now: Nitro reads it from the config, the environment or the CI provider.
     nuxt.hook("nitro:init", (nitro) => {
       const { preset } = nitro.options;
+      setupPageCache(nitro, `${runtime}/server`, nuxt.options.buildId);
       if (preset.startsWith("cloudflare")) setupCloudflare(nitro, `${runtime}/server`);
       // Nitro 2 makes no Vercel Cron Job of a scheduled task, so the jobs would never run there.
       else if (options.jobs !== false && preset.startsWith("vercel"))

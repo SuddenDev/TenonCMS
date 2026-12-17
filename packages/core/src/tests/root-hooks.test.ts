@@ -144,4 +144,100 @@ describe("populated hooks", () => {
     ).toHaveLength(2);
     expect(calls.sort()).toEqual(["authors:1", "posts:2"]);
   });
+
+  it("overlap between the fields and block types of a read, but not inside a transaction", async () => {
+    let active = 0;
+    let peak = 0;
+    const track = async () => {
+      peak = Math.max(peak, ++active);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      active--;
+    };
+    const author = { type: "relation", collection: "authors" } as const;
+    const insideTransaction: unknown[] = [];
+    const cms = defineCms({
+      collections: {
+        authors: { fields: { name: { type: "text" } }, hooks: { afterRead: [track] } },
+        posts: {
+          fields: {
+            author,
+            editor: author,
+            content: {
+              type: "blocks",
+              blocks: { quote: { fields: { author } }, card: { fields: { author } } },
+            },
+          },
+        },
+        logs: {
+          fields: { text: { type: "text" } },
+          hooks: {
+            afterChange: [
+              async ({ cms }) => {
+                peak = 0;
+                insideTransaction.push(...(await cms.find("posts")));
+              },
+            ],
+          },
+        },
+      },
+      database: testDatabase(),
+      secret: "x".repeat(32),
+    });
+    const [ann, bo] = [
+      await cms.create("authors", { name: "Ann" }),
+      await cms.create("authors", { name: "Bo" }),
+    ];
+    await cms.create("posts", {
+      author: ann.id,
+      editor: bo.id,
+      content: [
+        { blockType: "quote", author: ann.id },
+        { blockType: "card", author: bo.id },
+      ],
+    });
+    const expected = {
+      author: { name: "Ann" },
+      editor: { name: "Bo" },
+      content: [{ author: { name: "Ann" } }, { author: { name: "Bo" } }],
+    };
+
+    peak = 0;
+    expect(await cms.find("posts")).toMatchObject([expected]);
+    expect(peak).toBe(4);
+
+    await cms.create("logs", { text: "x" });
+    expect(insideTransaction).toMatchObject([expected]);
+    expect(peak).toBe(1);
+  });
+
+  it("fail the read when one field fails", async () => {
+    const cms = defineCms({
+      collections: {
+        authors: { fields: { name: { type: "text" } } },
+        tags: {
+          fields: { name: { type: "text" } },
+          hooks: {
+            beforeRead: [
+              ({ context }) => {
+                if (context.populating) throw new Error("no tags");
+              },
+            ],
+          },
+        },
+        posts: {
+          fields: {
+            author: { type: "relation", collection: "authors" },
+            tag: { type: "relation", collection: "tags" },
+          },
+          hooks: { beforeRead: [({ context }) => void (context.populating = true)] },
+        },
+      },
+      database: testDatabase(),
+      secret: "x".repeat(32),
+    });
+    const author = await cms.create("authors", { name: "Ann" });
+    const tag = await cms.create("tags", { name: "x" });
+    await cms.create("posts", { author: author.id, tag: tag.id });
+    await expect(cms.find("posts")).rejects.toThrow("no tags");
+  });
 });

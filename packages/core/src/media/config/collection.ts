@@ -1,6 +1,6 @@
 /** The reserved collection of the media library. Written only through the media API. */
 export const mediaCollection = {
-  label: { en: "Media", de: "Medien" },
+  label: { en: "Media", de: "Medien", "fr-CA": "Médias" },
   titleField: "filename",
   drafts: false,
   fields: {

@@ -1,6 +1,6 @@
 {
   "name": "tenoncms",
-  "version": "0.32.0",
+  "version": "0.33.0",
   "license": "MIT",
   "author": {
     "name": "Dominik Tampe",
@@ -21,7 +21,13 @@
   ],
   "type": "module",
   "imports": {
-    "#tenon/client-registry": "./dist/admin/empty-registry.mjs"
+    "#tenon/client-registry": "./dist/admin/empty-registry.mjs",
+    "#tenon/richtext-renderer": {
+      "workerd": "./dist/richtext/runtime/renderer.mjs",
+      "edge-light": "./dist/richtext/runtime/renderer.mjs",
+      "browser": "./dist/richtext/runtime/renderer.browser.mjs",
+      "default": "./dist/richtext/runtime/renderer.mjs"
+    }
   },
   "exports": {
     ".": {
@@ -50,6 +56,10 @@
     "./cloudflare": {
       "types": "./dist/integrations/cloudflare/index.d.mts",
       "default": "./dist/integrations/cloudflare/index.mjs"
+    },
+    "./page-cache": {
+      "types": "./dist/page-cache/index.d.mts",
+      "default": "./dist/page-cache/index.mjs"
     },
     "./libsql": {
       "types": "./dist/integrations/libsql/index.d.mts",

@@ -2,8 +2,10 @@ import type { CmsUser } from "../../admin/index.d.ts";
 import type { ApiKeyCaller } from "../../api-keys/types.ts";
 import type { OAuthBinding } from "../../auth/oauth-binding.ts";
 import type { AdminRuntime } from "../../admin/merge/merge-options.ts";
+import type { RichtextOutput } from "../../richtext/config/output.ts";
 import type { RichtextRegistration } from "../../richtext/config/types.ts";
 import type { Localization } from "../config/options.ts";
+import type { TranslationTexts } from "../../translations/types.ts";
 import type { MediaCore } from "../../media/runtime/create-media-core.ts";
 import type { EmailApi, EmailTemplates } from "../../email/types.ts";
 import type { CorsOptions } from "../../http/middleware/site-cors.middleware.ts";
@@ -27,6 +29,8 @@ import type { LifecycleHooks } from "../../lifecycle/types.ts";
 export type Core = {
   /** The host's schema with the plugins' collections and globals. */
   schema: Required<Schema>;
+  /** The JSON of `/schema`, without the permissions of a caller. */
+  schemaJson: Record<string, any>;
   plugins: readonly Plugin[];
   rootHooks: RootHooks;
   /** The `populate` config with defaults. */
@@ -47,6 +51,8 @@ export type Core = {
    * have one before such a call. The first origin stays.
    */
   bindOrigin: (origin: string) => void;
+  /** The name of better-auth's session cookie, without the secure prefix. */
+  sessionCookie: string;
   /** The session of a request's headers, or `null`. */
   getSession: (headers: Headers) => Promise<{ user: CmsUser } | null>;
   /** The key of an API key's secret, or `null` for a key that is not valid. */
@@ -65,6 +71,8 @@ export type Core = {
   localApi: (scope: Scope) => LocalApi;
   /** The `site` option: `url` as an origin, missing without it; `name` defaults to `tenoncms`. */
   site: { url?: string; name: string };
+  /** `cache.maxAge`: the seconds a cache MAY reuse an answer while published content stays the same. Missing without `cache`. */
+  cacheMaxAge?: number;
   /** The `cors` option: Hono's `cors()` options over core's defaults. Missing without it. */
   cors?: CorsOptions;
   /** The `localization` option with defaults. Missing without it. */
@@ -73,14 +81,18 @@ export type Core = {
   media?: MediaCore;
   /** The rich text extensions of the plugins and the host, by feature name. Writes validate against them. */
   richtext: Record<string, RichtextRegistration>;
+  /** What a read without its own `richtext` option returns for rich text. */
+  richtextOutput: RichtextOutput;
   /** Instance-owned server-side delivery. Rejects without email configuration. */
   email: EmailApi;
   /** The built-in email templates with the host's replacements. Missing without email configuration. */
   emailTemplates?: EmailTemplates;
   /** The built-in roles, then the host's. */
   roles: Role[];
-  /** Whether the built-in `translations` global holds the default sync state of each entry. */
-  translations: boolean;
+  /** Whether the built-in `tenon:structure` global holds the default sync state of each entry. */
+  structureSettings: boolean;
+  /** The interface texts of `localization.translations`, held by the built-in `translations` global. */
+  translations: TranslationTexts | undefined;
   /** The `sitemap` option, `{}` by default. `false` turns `/sitemap.xml` off. */
   sitemap: SitemapOptions | false;
   /** The `robots` option, `{}` by default. `false` turns `/robots.txt` off. */
@@ -100,12 +112,14 @@ export type Core = {
   lifecycle: LifecycleHooks;
   /**
    * The localized keys of every `collection:<name>` / `global:<name>` (`null` when not localized), the default
-   * locale, and the fields of each entry. Stored rows are synced to it at startup.
+   * locale, and the fields of each entry. Stored rows are synced to it at startup. `renamed` maps the old id of a
+   * built-in target to its new one, for rows and archives of older versions.
    */
   localized: {
     current: Record<string, string[] | null>;
     defaultLocale: string;
     fields: Record<string, Fields>;
+    renamed: Record<string, string>;
   };
 
   /**
