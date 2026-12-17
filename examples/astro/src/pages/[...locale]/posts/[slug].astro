@@ -20,7 +20,7 @@ if (!post) return new Response("Not found", { status: 404 });
 const [general, seo, text] = await Promise.all([
   cms.getGlobal("general", { locale }),
   cms.getGlobal("seo", { locale }),
-  cms.getGlobal("strings", { locale, fallback: false }),
+  cms.getGlobal("translations", { locale }),
 ]);
 
 // `comments` denies `create` to everyone, so the server `cms` saves the comment. It skips access rules, so the page
@@ -66,30 +66,28 @@ const comments = await cms.find("comments", { where: { post: post.id }, populate
       {post.body}
     </p>
     <section id="comments">
-      <h2>{text.comments}</h2>
+      <h2>{text.comments.heading}</h2>
       {comments.map((comment) => (
         <article>
           <strong>{comment.name}</strong>
           <p style="white-space: pre-wrap">{comment.body}</p>
         </article>
       ))}
-      {Astro.url.searchParams.has("commented") && <p role="status">{text.commentThanks}</p>}
+      {Astro.url.searchParams.has("commented") && <p role="status">{text.comments.thanks}</p>}
       <form method="post" style="display: grid; gap: 0.5rem; max-width: 30rem">
         <label>
-          {text.commentName}
+          {text.comments.name}
           <input name="name" required maxlength="80" value={input.name} />
         </label>
         {errors.name && <p role="alert">{errors.name}</p>}
         <label>
-          {text.commentBody}
+          {text.comments.body}
           <textarea name="body" required maxlength="2000">{input.body}</textarea>
         </label>
         {errors.body && <p role="alert">{errors.body}</p>}
-        <button>{text.commentSend}</button>
+        <button>{text.comments.send}</button>
       </form>
     </section>
-    <a href="/" data-cms={edit("strings", null, "allPosts")}>
-      {text.allPosts}
-    </a>
+    <a href="/">{text.general.allPosts}</a>
   </body>
 </html>
