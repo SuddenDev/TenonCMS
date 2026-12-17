@@ -187,7 +187,7 @@ export async function syncLocalized(
 }
 
 /**
- * Moves the global, versions and state of each old id to the new one. A new id with a state row has moved already. A
+ * Moves the global, versions, API key permissions and state of each old id to the new one. A new id with a state row has moved already. A
  * localized old id belongs to another global, because no built-in one was localized.
  * @returns What moved, as log lines.
  */
@@ -202,6 +202,10 @@ async function renameTargets(trx: Db, renamed: Record<string, string>) {
     const [, name] = split(to);
     await trx.updateTable("cms_globals").set({ name }).where("name", "=", oldName).execute();
     await trx.updateTable("cms_versions").set({ target: to }).where("target", "=", from).execute();
+    // Another global MAY take the old name, and a key MUST NOT keep its permissions for that one.
+    await sql`UPDATE apikey SET permissions = REPLACE(permissions, ${`"${from}":`}, ${`"${to}":`})`.execute(
+      trx,
+    );
     await trx
       .updateTable("cms_schema_state")
       .set({ name })

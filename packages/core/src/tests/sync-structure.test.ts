@@ -551,6 +551,30 @@ describe("switches stored under the old name", () => {
     expect(await names()).toEqual([NEW]);
   });
 
+  it("take the permissions of API keys along", async () => {
+    const { database, exec } = testDb();
+    const { client } = await withAdmin(make({ database }));
+    const { key } = await (client as any).apiKeys.create({
+      name: "Key",
+      permissions: { [`global:${NEW}`]: ["read", "update"], "collection:pages": ["read"] },
+    });
+    await exec(`UPDATE cms_schema_state SET name = ? WHERE name = ?`, [OLD, NEW]);
+    await exec(`UPDATE apikey SET permissions = REPLACE(permissions, ?, ?)`, [
+      `global:${NEW}`,
+      `global:${OLD}`,
+    ]);
+
+    const cms = make({ database, localization: texts });
+    const scoped = await cms.withSession(
+      new Request("http://localhost/_tenon/schema", { headers: { "x-api-key": key } }),
+    );
+    await expect(scoped.setGlobal(OLD, { pages: { title: "Changed" } })).rejects.toMatchObject({
+      status: 403,
+    });
+    expect(await scoped.setGlobal(NEW, { pages: false })).toMatchObject({ pages: false });
+    expect(await scoped.find("pages")).toEqual([]);
+  });
+
   it.each([{ settings: false }, { settings: { contentStructure: false } }])(
     "move away from the interface texts with %o",
     async (settings) => {
