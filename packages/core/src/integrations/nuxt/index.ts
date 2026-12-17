@@ -68,6 +68,15 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
     // A linked install would resolve its own copy of Vue from the tenoncms checkout.
     const resolveOptions = (nuxt.options.vite.resolve ??= {});
     resolveOptions.dedupe = [...(resolveOptions.dedupe ?? []), "vue", "vue-router"];
+    // Nuxt transpiles tenoncms, so Vite does not pre-bundle its imports in dev. Another user of Tiptap, such as Nuxt UI,
+    // gets a pre-bundled `@tiptap/core`. The renderer MUST come from the same bundle: two copies of `prosemirror-model`
+    // reject each other's nodes.
+    const optimizeDeps = (nuxt.options.vite.optimizeDeps ??= {});
+    optimizeDeps.include = [
+      ...(optimizeDeps.include ?? []),
+      "tenoncms > @tiptap/core",
+      "tenoncms > @tiptap/static-renderer/pm/html-string",
+    ];
     addServerHandler({ route: `${API_BASE}/**`, handler: `${runtime}/server/handler` });
 
     // Nitro registers module handlers after the host's `server/routes`, so the same route here would win. The
