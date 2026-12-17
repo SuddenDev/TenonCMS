@@ -49,7 +49,8 @@ type Hop = {
 };
 
 /**
- * Resolves relation ids in `docs` in place. One query per relation or join field per hop.
+ * Resolves relation ids in `docs` in place. One query per relation or join field per hop. Outside a transaction, the
+ * fields of a level load at the same time, so read hooks of different fields MAY overlap.
  * @returns Nothing. `docs` holds the resolved values.
  */
 export async function populate(
@@ -62,9 +63,9 @@ export async function populate(
 ) {
   if (!docs.length) return;
 
-  for (const [key, field] of Object.entries(fields)) {
+  await forEach(db, Object.entries(fields), async ([key, field]) => {
     const { on, child } = step(plan, key, field);
-    if (!on) continue;
+    if (!on) return;
 
     const ctx: Hop = { db, collections, read, child };
     if (field.type === "group") {
@@ -75,10 +76,10 @@ export async function populate(
       const items = docs.flatMap((d) => (Array.isArray(d[key]) ? d[key].filter(isObject) : []));
       if (field.type === "array") await populate(db, collections, field.fields, items, child, read);
       else
-        for (const [name, group] of Object.entries(blockGroups(field))) {
+        await forEach(db, Object.entries(blockGroups(field)), async ([name, group]) => {
           const own = items.filter((item) => item.blockType === name);
           await populate(db, collections, group.fields, own, step(child, name, group).child, read);
-        }
+        });
     } else if (field.type === "richtext") {
       await read.richtext?.(docs.map((d) => d[key]).filter(Boolean));
     } else if (field.type === "link") {
@@ -88,7 +89,16 @@ export async function populate(
     } else if (field.type === "join") {
       await resolveJoin(ctx, docs, key, field);
     }
+  });
+}
+
+// Runs `task` for all items at the same time, or in order inside a transaction, which has only one connection.
+async function forEach<T>(db: Db, items: T[], task: (item: T) => Promise<void>) {
+  if (!db.isTransaction) {
+    await Promise.all(items.map(task));
+    return;
   }
+  for (const item of items) await task(item);
 }
 
 // Resolves reference fields by loading the target documents and applying read hooks.

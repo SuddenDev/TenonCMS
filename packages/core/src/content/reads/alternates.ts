@@ -1,7 +1,7 @@
 import { type Core, type Inner } from "../../cms/runtime/types.ts";
 import { inner } from "../../cms/runtime/operation-context.ts";
 import { databaseForScope } from "../../cms/runtime/transaction.ts";
-import { loadByIds } from "../../db/queries/documents/load-by-ids.query.ts";
+import { loadEveryLocale } from "../../db/queries/documents/load-every-locale.query.ts";
 import { permalinkUrl } from "../../preview/server/resolve-url.ts";
 import { afterRead } from "../lifecycle/run-read-hooks.ts";
 import { collectionTarget } from "../targets.ts";
@@ -11,7 +11,7 @@ import { locOf } from "./loc-of.ts";
  * Adds `alternates` to documents of a localized collection that has a `permalink`: the public URL of each locale the
  * document is published in, and `"x-default"`, the default locale's URL. A locale whose `permalink` resolves to
  * `null` is left out. It describes public URLs, so it reads the published perspective in every perspective.
- * Costs one batched read per locale.
+ * Costs one query for all locales. The read hooks run once per locale.
  * @returns The documents, with `alternates` where the collection supports it.
  */
 export async function addAlternates(
@@ -26,7 +26,9 @@ export async function addAlternates(
 
   const ids = docs.map((d) => d.id as string);
   const urls = new Map<string, Record<string, string>>(ids.map((id) => [id, {}]));
-  const db = await databaseForScope(core, s);
+  const name = collectionTarget(collection);
+  const loc = (await locOf(core, s, name))!;
+  const published = await loadEveryLocale(await databaseForScope(core, s), collection, ids, loc);
 
   for (const locale of l.locales) {
     const scope = inner(
@@ -35,14 +37,8 @@ export async function addAlternates(
       s.transaction,
       s.context,
     );
-    const loc = await locOf(core, scope, collectionTarget(collection));
-    const found = await afterRead(
-      core,
-      scope,
-      collectionTarget(collection),
-      await loadByIds(db, collection, ids, "published", loc),
-      "read",
-    );
+    const inLocale = published.filter((doc) => doc.locale === locale);
+    const found = await afterRead(core, scope, name, inLocale, "read");
 
     for (const doc of found) {
       const url = await permalinkUrl(entry, doc, scope.cms, { locale, localization: l });

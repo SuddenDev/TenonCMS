@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { defineCms } from "../index.ts";
 import { ConflictError, ValidationError } from "../errors.ts";
-import { base, testDatabase, testDb, withAdmin } from "./setup.ts";
+import { base, recorded, testDatabase, testDb, withAdmin } from "./setup.ts";
 
 const localization = { locales: ["en", "de"], defaultLocale: "en" } as const;
 const de = { locale: "de" } as const;
@@ -390,6 +390,91 @@ describe("translations setting", () => {
     const ger = await cms.withDrafts().findById("posts", post.id, { ...raw, ...de });
     expect(ger).toMatchObject({ syncStructure: true, syncStructureDefault: true });
     expect(ids(ger)).toEqual(ids(post));
+  });
+
+  it("is read once per call, also for populated documents and alternates", async () => {
+    const { database, statements } = recorded(testDatabase());
+    const cms = make({
+      database,
+      collections: {
+        pages: {
+          localized: true,
+          permalink: "/{title}",
+          fields: {
+            title: { type: "text" },
+            content: blocks,
+            parent: { type: "relation", collection: "pages" },
+          },
+        },
+        authors: schema().collections.authors,
+      },
+    });
+    const parent = await cms.create("pages", { title: "a" });
+    await cms.create("pages", { title: "b", parent: parent.id });
+    const settingReads = () => statements.filter((s) => s.includes("cms_globals")).length;
+
+    statements.length = 0;
+    const [page] = await cms.find("pages", { where: { title: "b" }, alternates: true });
+    expect(page).toMatchObject({ parent: { title: "a" }, alternates: { en: "/b" } });
+    expect(settingReads()).toBe(1);
+
+    await cms.find("pages");
+    expect(settingReads()).toBe(2);
+  });
+
+  it("is read once when several fields load at the same time", async () => {
+    const { database, statements } = recorded(testDatabase());
+    const page = { type: "relation", collection: "pages" } as const;
+    const cms = make({
+      database,
+      collections: {
+        ...schema().collections,
+        links: { fields: { first: page, second: page, third: page } },
+      },
+    });
+    const { id } = await cms.create("pages", { title: "a" });
+    await cms.create("links", { first: id, second: id, third: id });
+
+    statements.length = 0;
+    const [links] = await cms.find("links");
+    expect(links).toMatchObject({ first: { title: "a" }, third: { title: "a" } });
+    expect(statements.filter((s) => s.includes("cms_globals"))).toHaveLength(1);
+  });
+
+  it("shows a change to later reads of the same call", async () => {
+    const seen: unknown[] = [];
+    const sync = async (cms: any) =>
+      seen.push((await cms.findOne("pages", { ...raw, where: { title: "a" } })).syncStructure);
+    const cms = make({
+      seed: async ({ cms }: any) => {
+        await cms.create("pages", { title: "a" });
+        await sync(cms);
+        await cms.setGlobal("translations", { pages: false });
+        await sync(cms);
+        await cms.setGlobal("translations", { pages: true });
+        await sync(cms);
+      },
+    });
+    await cms.find("pages");
+    expect(seen).toEqual([true, false, true]);
+  });
+
+  it("shows an imported change to later reads of the same call", async () => {
+    const source = make();
+    await source.create("pages", { title: "a" });
+    await source.setGlobal("translations", { pages: false });
+    const archive = await new Response(await source.export()).blob();
+
+    const seen: unknown[] = [];
+    const cms = make({
+      seed: async ({ cms }: any) => {
+        seen.push((await cms.create("pages", { title: "b" })).syncStructure);
+        await cms.import(archive);
+        seen.push((await cms.findOne("pages", { ...raw, where: { title: "a" } })).syncStructure);
+      },
+    });
+    await cms.find("pages");
+    expect(seen).toEqual([true, false]);
   });
 
   it("is missing with settings.translations false", () => {

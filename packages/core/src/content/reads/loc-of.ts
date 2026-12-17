@@ -30,10 +30,33 @@ export async function locOf(core: Core, s: Scope, name: ContentTarget): Promise<
 export async function syncDefault(core: Core, s: Scope, name: ContentTarget) {
   const code = target(core, name).syncStructure ?? true;
   if (!core.translations) return code;
-  const stored = await loadGlobal(await databaseForScope(core, s), TRANSLATIONS);
-  const value = stored?.[name.name];
+  const value = (await translationsOf(core, s))?.[name.name];
   return typeof value === "boolean" ? value : code;
 }
+
+type Translations = ReturnType<typeof loadGlobal>;
+
+// The `translations` global of each call, by the `context` that its nested calls share. `"changed"` after the call wrote it.
+const loaded = new WeakMap<Scope["context"], Translations | "changed">();
+
+// Loads the global once per call. A call that changed it loads it each time, so a rollback shows too.
+async function translationsOf(core: Core, s: Scope): Translations {
+  // Nothing MAY await between the lookup and the `set()`, or reads that start together each load it.
+  const db = await databaseForScope(core, s);
+  const known = loaded.get(s.context);
+  if (known && known !== "changed") return known;
+
+  const load = loadGlobal(db, TRANSLATIONS);
+  // The context of an outer scope MAY live as long as the server, so only a nested scope keeps the result.
+  if (s.nested && !known) {
+    loaded.set(s.context, load);
+    load.catch(() => loaded.get(s.context) === load && loaded.delete(s.context));
+  }
+  return load;
+}
+
+/** MUST run after a write to the `translations` global, so later reads of the same call see it. */
+export const translationsChanged = (s: Scope) => void loaded.set(s.context, "changed");
 
 /** The name of the built-in global that holds the default sync state of each entry. */
 export const TRANSLATIONS = "translations";
