@@ -1,9 +1,7 @@
 import { useStorage } from "@vueuse/core";
 import { computed, watch } from "vue";
 import { createI18n } from "vue-i18n";
-import de from "./de";
 import en from "./en";
-import frCA from "./fr-ca";
 import { translate } from "../../../../core/src/admin/browser/text.ts";
 import type { AdminLocale, Text } from "../../../../core/src/admin/index.d.ts";
 import {
@@ -17,6 +15,12 @@ export type Messages = typeof en;
 declare module "vue-i18n" {
   export interface DefineLocaleMessage extends Messages {}
 }
+
+// English is the fallback of every language, so it is always there.
+const load: Record<Exclude<AdminLocale, "en">, () => Promise<{ default: Messages }>> = {
+  de: () => import("./de"),
+  "fr-CA": () => import("./fr-ca"),
+};
 
 /** The name of each admin language in that language, as WordPress writes it. */
 export const adminLocaleNames: Record<AdminLocale, string> = {
@@ -38,20 +42,29 @@ const locale = computed<AdminLocale>({
 
 export const i18n = createI18n<[Messages], AdminLocale, false>({
   legacy: false,
-  locale: locale.value,
+  locale: "en",
   fallbackLocale: "en",
-  messages: { en, de, "fr-CA": frCA },
+  messages: { en } as Record<AdminLocale, Messages>,
 });
 
-// The admin page is a document of its own, so its `lang` follows the admin language.
-watch(
-  locale,
-  (code) => {
-    i18n.global.locale.value = code;
-    document.documentElement.lang = code;
-  },
-  { immediate: true },
-);
+async function show(code: AdminLocale) {
+  if (code !== "en" && !i18n.global.availableLocales.includes(code))
+    i18n.global.setLocaleMessage(code, (await load[code]()).default);
+  // Another choice can win while the messages load.
+  if (locale.value !== code) return;
+  i18n.global.locale.value = code;
+  // The admin page is a document of its own, so its `lang` follows the admin language.
+  document.documentElement.lang = code;
+}
+
+let shown = Promise.resolve();
+watch(locale, (code) => void (shown = show(code).catch(console.error)), {
+  immediate: true,
+  flush: "sync",
+});
+
+/** Resolves when the chosen admin language shows. If its messages do not load, the language before stays. */
+export const localeShown = () => shown;
 
 /** The language of the admin UI, kept in `localStorage`. It is independent of the content locales. */
 export function useAdminLocale() {
