@@ -6,6 +6,8 @@ const state = new Map<string, Ref>();
 
 // Like Nuxt, whose `useAsyncData` runs the read again for a key it already read in the same render.
 vi.mock("#app", () => ({
+  createError: (input: { statusCode: number; message: string }) =>
+    Object.assign(new Error(input.message), input, { __nuxt_error: true }),
   useNuxtApp: () => mocks.app,
   useRequestEvent: () => mocks.event,
   useRoute: () => ({ path: "/" }),
@@ -122,5 +124,30 @@ describe("loadLocalization()", () => {
 
     expect(fetch.mock.calls.map(([input]) => String(input))).toEqual(["/_tenon/localization"]);
     expect(localization()).toEqual(config);
+  });
+});
+
+describe("a read that the API refuses", () => {
+  const answering = (status: number, body: string) => ({
+    headers: new Headers(),
+    fetch: async () => new Response(body, { status }),
+  });
+
+  // Nuxt hides every other error behind a 500.
+  it.each([401, 403])("throws a Nuxt error with the status %i", async (status) => {
+    mocks.event = answering(status, JSON.stringify({ message: "Refused" }));
+
+    const expected = { __nuxt_error: true, statusCode: status, message: "Refused" };
+    await expect(useTenon().getGlobal("site" as never)).rejects.toMatchObject(expected);
+    await expect(useTenon().count("posts" as never)).rejects.toMatchObject(expected);
+  });
+
+  it("does not pass on the status of an answer that is not JSON", async () => {
+    mocks.event = answering(200, "<html>");
+
+    const error = await useTenon()
+      .getGlobal("site" as never)
+      .then(undefined, (e: unknown) => e);
+    expect(error).not.toHaveProperty("__nuxt_error");
   });
 });

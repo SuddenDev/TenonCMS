@@ -23,7 +23,7 @@ In `wrangler.jsonc` (Cloudflare), every `tenon-site` becomes the project's name 
 
 - `_targets/cloudflare/` holds the one `wrangler.jsonc` with the CMS object, the bucket and the Images binding. Each framework's layer adds its `main` through `part.json`: Astro `src/worker.ts`, TanStack Start `src/server.ts`, standalone `server.ts`. Nuxt adds none, because Nitro writes the Worker's config from it.
 - TanStack Start and standalone run on Nitro on Node and Vercel, and on `@cloudflare/vite-plugin` on Cloudflare. So `nitro` sits in `tanstack/_targets/{node,vercel}/package.json` and `standalone/_targets/{node,vercel}/package.json`, not in the starters.
-- TanStack pages read through `cmsForRequest()` from `src/cms.ts`, which each target provides: `cms.withSession(getRequest())` on Node and Vercel, `createObjectClient()` over the CMS object on Cloudflare. The Cloudflare layer also replaces `src/routes/[_]tenon.$.ts`, `vite.config.ts` and `tsconfig.json`.
+- TanStack pages read through `cmsForRequest()` from `src/cms.ts`, which each target provides: `cms.withSession(getRequest())` on Node and Vercel, which also sets the status of a refused API key, `createObjectClient()` over the CMS object on Cloudflare. The Cloudflare layer also replaces `src/routes/[_]tenon.$.ts`, `vite.config.ts` and `tsconfig.json`.
 - Nuxt on Cloudflare starts with `nuxt dev --dotenv .dev.vars`, because Nuxt reads `.env` by default.
 
 ## part.json
