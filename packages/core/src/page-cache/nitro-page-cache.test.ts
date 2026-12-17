@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { defineCms } from "../index.ts";
 import { durableObject } from "../integrations/cloudflare/index.ts";
 import type { CacheOptions } from "./config.ts";
@@ -31,6 +31,7 @@ async function send(
     cacheControl?: string;
     vary?: string;
     cookie?: string;
+    path?: string;
   },
   rendered = true,
   cms: object = makeCms({ maxAge: 600 }),
@@ -50,6 +51,7 @@ async function send(
   };
   const waited: Promise<unknown>[] = [];
   const event = {
+    path: answer.path ?? "/about",
     context: { tenonPageKey: answer.key },
     headers: new Headers(answer.cookie ? { cookie: answer.cookie } : {}),
     node: {
@@ -79,6 +81,33 @@ describe("nitroPageCache", () => {
 
     expect(header).toBe("MISS");
     expect((await store.get("https://site.test/about?k=1"))!.body).toBe("<h1>Hi</h1>");
+  });
+
+  it("does not store the error page, which Nuxt renders with a 200 in a request of its own", async () => {
+    const key = "https://site.test/__nuxt_error?k=1";
+    const { store, header } = await send({ key, path: "/__nuxt_error?statusCode=404" });
+
+    expect(header).toBe("BYPASS");
+    expect(await store.get(key)).toBeUndefined();
+  });
+
+  it.each([
+    [
+      "Vercel",
+      Symbol.for("@vercel/request-context"),
+      (waitUntil: unknown) => ({ get: () => ({ waitUntil }) }),
+    ],
+    ["Netlify", "Netlify", (waitUntil: unknown) => ({ context: { waitUntil } })],
+  ])("keeps the function alive on %s until the page is stored", async (_, name, host) => {
+    const waitUntil = vi.fn();
+    vi.stubGlobal(name as string, host(waitUntil));
+    try {
+      await send({ key: "https://site.test/about?k=1" });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(waitUntil).toHaveBeenCalledOnce();
   });
 
   it("stores nothing for a request without a key and marks it as a bypass", async () => {

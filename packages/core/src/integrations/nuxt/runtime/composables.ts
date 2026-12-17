@@ -1,5 +1,6 @@
 import {
   type AsyncData,
+  createError,
   navigateTo,
   type NuxtError,
   onNuxtReady,
@@ -13,6 +14,7 @@ import {
 import type cms from "#tenon/config";
 import {
   type Checked,
+  CmsError,
   type Collections as HttpCollections,
   type CountOptions,
   createReadClient,
@@ -142,9 +144,18 @@ const documentRefs = (collection: string, value: unknown) =>
 
 // Reads once per key into Nuxt's payload, with the preview drafts merged in.
 function load<T>(name: string, key: () => string, read: () => Promise<T>) {
-  return live(
-    name,
-    useAsyncData(() => `tenon:${key()}`, read),
+  return live(name, readOnce(key, read));
+}
+
+// Nuxt hides the status of any error but its own behind a 500, so a refused read becomes one.
+function readOnce<T>(key: () => string, read: () => Promise<T>) {
+  return useAsyncData(
+    () => `tenon:${key()}`,
+    () =>
+      read().catch((error: unknown) => {
+        if (!(error instanceof CmsError) || error.status < 400) throw error;
+        throw createError({ statusCode: error.status, message: error.message });
+      }),
   );
 }
 
@@ -234,8 +245,8 @@ export function useTenon(): TenonReads {
       ),
 
     count: (collection: string, options: Options = {}) =>
-      useAsyncData(
-        () => `tenon:${keyOf(`${collection}:count`, toValue(options))}`,
+      readOnce(
+        () => keyOf(`${collection}:count`, toValue(options)),
         () => untyped.count(collection, withLocale(toValue(options))),
       ),
 
