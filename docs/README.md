@@ -71,7 +71,7 @@ A post is one markdown file in `content/blog/`. The file name is the URL: `tenon
 
 ```yaml
 ---
-title: "Tenon 0.33: Performance improvements for your Tenon site"
+title: "Tenon 0.33: Faster sites and easier translations"
 description: One or two sentences. Cards, the feed and search engines show them.
 date: 2026-12-06
 category: Releases
