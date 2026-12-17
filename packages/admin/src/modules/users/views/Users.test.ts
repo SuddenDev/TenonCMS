@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { client, type Session } from "@/shared/api";
-import { i18n } from "@/shared/i18n";
+import { useAdminLocale } from "@/shared/i18n";
 import { nextTick } from "vue";
 import { cleanup, fill, render, submit, loadViews } from "@/modules/auth/components/render";
 
@@ -44,7 +44,7 @@ function signIn(role: string) {
 }
 
 beforeEach(() => {
-  i18n.global.locale.value = "en";
+  useAdminLocale().locale.value = "en";
   document.cookie = "tenon-preview=drafts";
 });
 afterEach(cleanup);
@@ -79,6 +79,31 @@ it("opens a user in a pane with the role as a dropdown", async () => {
   const select = root.querySelector<HTMLSelectElement>("select#user-role")!;
   expect(select.value).toBe("admin");
   expect([...select.options].map((o) => o.value)).toEqual(["admin", "editor"]);
+});
+
+it("names the user in the question before a deactivation", async () => {
+  signIn("admin");
+  const ben = {
+    id: "u2",
+    name: "Ben",
+    email: "ben@b.co",
+    role: "editor",
+    createdAt: invite.createdAt,
+  };
+  vi.spyOn(client, "request").mockImplementation(async (path: string) =>
+    path === "/auth/admin/list-users" ? { users: [ben], total: 1 } : {},
+  );
+  const { root } = await render("/users/u2");
+  useAdminLocale().locale.value = "fr-CA";
+  const button = () =>
+    [...root.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Désactiver");
+  await vi.waitFor(() => expect(button()).toBeDefined());
+  button()!.click();
+  await vi.waitFor(() =>
+    expect(document.querySelector("[role=alertdialog]")?.textContent).toContain(
+      "Toutes les sessions de Ben",
+    ),
+  );
 });
 
 it("invites without email and shows the link to copy", async () => {

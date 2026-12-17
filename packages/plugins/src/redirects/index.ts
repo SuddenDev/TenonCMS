@@ -32,7 +32,11 @@ export function RedirectsPlugin({
     admin: {
       pages: {
         "redirects-tools": {
-          title: { en: "Redirect Tools", de: "Weiterleitungs-Tools" },
+          title: {
+            en: "Redirect Tools",
+            de: "Weiterleitungs-Tools",
+            "fr-CA": "Outils de redirection",
+          },
           nav: { icon: "arrow-right-left", order: 11 },
           mount: clientRef("tenoncms/plugins/redirects/admin#mountTools"),
         },
@@ -40,14 +44,18 @@ export function RedirectsPlugin({
     },
     collections: {
       redirects: defineCollection({
-        label: { en: "Redirects", de: "Weiterleitungen" },
+        label: { en: "Redirects", de: "Weiterleitungen", "fr-CA": "Redirections" },
         titleField: "from",
         fields: {
           from: {
             type: "text",
             required: true,
             pattern: "/\\S*",
-            description: { en: "Old path, e.g. /old-page", de: "Alter Pfad, z. B. /old-page" },
+            description: {
+              en: "Old path, e.g. /old-page",
+              de: "Alter Pfad, z. B. /old-page",
+              "fr-CA": "Ancien chemin, par exemple /old-page",
+            },
           },
           to: {
             type: "text",
@@ -56,12 +64,17 @@ export function RedirectsPlugin({
             description: {
               en: "New path, e.g. /new-page, or an http(s) URL",
               de: "Neuer Pfad, z. B. /new-page, oder eine http(s)-URL",
+              "fr-CA": "Nouveau chemin, par exemple /new-page, ou une URL http(s)",
             },
           },
           permanent: {
             type: "boolean",
             default: true,
-            description: { en: "301 instead of 302", de: "301 statt 302" },
+            description: {
+              en: "301 instead of 302",
+              de: "301 statt 302",
+              "fr-CA": "301 au lieu de 302",
+            },
           },
           locale: {
             ...(locales
@@ -70,6 +83,7 @@ export function RedirectsPlugin({
             description: {
               en: "Locale the redirect applies to. Empty: every locale",
               de: "Sprache, für die die Weiterleitung gilt. Leer: alle Sprachen",
+              "fr-CA": "Langue à laquelle la redirection s'applique. Vide : toutes les langues",
             },
           },
         },

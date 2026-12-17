@@ -78,7 +78,7 @@ export type Session = {
     emailVerified: boolean;
     /** Avatar URL. */
     image?: string | null;
-    /** Admin language, `en` or `de`. `null` follows the browser. */
+    /** Admin language: `en`, `de` or `fr-CA`. `null` follows the browser. */
     language?: string | null;
     /** IANA time zone the admin shows dates in. `null` follows the device. */
     timezone?: string | null;

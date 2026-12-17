@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ADMIN_LOCALES } from "../admin/browser/locale.ts";
 import { defineCms, definePlugin } from "../index.ts";
 import { mediaCollection } from "../media/config/collection.ts";
 import { menu, seo, settings, strings } from "../presets/index.ts";
@@ -30,7 +31,7 @@ describe("presets", () => {
     }
   });
 
-  it("ship every label and description in English and German", () => {
+  it("ship every label and description in every admin language", () => {
     const texts: unknown[] = [];
     const walk = (node: object) => {
       for (const [key, value] of Object.entries(node)) {
@@ -47,8 +48,10 @@ describe("presets", () => {
       media: mediaCollection,
     });
     expect(texts.length).toBeGreaterThan(10);
-    for (const text of texts)
-      expect(text).toEqual({ en: expect.any(String), de: expect.any(String) });
+    const everyLanguage = Object.fromEntries(
+      ADMIN_LOCALES.map((code) => [code, expect.any(String)]),
+    );
+    for (const text of texts) expect(text).toEqual(everyLanguage);
   });
 });
 const opts = { database: testDatabase(), secret: "x".repeat(32) };

@@ -1,0 +1,11 @@
+{
+  "title": "Outils de redirection",
+  "test": "Tester un chemin",
+  "lookUp": "Rechercher",
+  "import": "Importer",
+  "hint": "Une redirection par ligne : {format}. Commencez une ligne par {temporary} pour une redirection temporaire.",
+  "none": "Aucune redirection",
+  "imported": "Importation terminée : {count}.",
+  "view": "Voir les redirections",
+  "failed": "Échec de la demande"
+}

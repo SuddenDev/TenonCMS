@@ -3,6 +3,7 @@ import { computed, watch } from "vue";
 import { createI18n } from "vue-i18n";
 import de from "./de";
 import en from "./en";
+import frCA from "./fr-ca";
 import { translate } from "../../../../core/src/admin/browser/text.ts";
 import type { AdminLocale, Text } from "../../../../core/src/admin/index.d.ts";
 import {
@@ -16,6 +17,13 @@ export type Messages = typeof en;
 declare module "vue-i18n" {
   export interface DefineLocaleMessage extends Messages {}
 }
+
+/** The name of each admin language in that language, as WordPress writes it. */
+export const adminLocaleNames: Record<AdminLocale, string> = {
+  en: "English",
+  de: "Deutsch",
+  "fr-CA": "Français du Canada",
+};
 
 // A throwing or missing storage only means the choice is not remembered. Without a choice, the browser language
 // applies, so it is not written as a default.
@@ -32,7 +40,7 @@ export const i18n = createI18n<[Messages], AdminLocale, false>({
   legacy: false,
   locale: locale.value,
   fallbackLocale: "en",
-  messages: { en, de },
+  messages: { en, de, "fr-CA": frCA },
 });
 
 // The admin page is a document of its own, so its `lang` follows the admin language.

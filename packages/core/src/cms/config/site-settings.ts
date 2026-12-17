@@ -60,16 +60,19 @@ function translationsGlobal(schema: Required<Schema>): Global | undefined {
       description: {
         en: "Same content structure in all languages",
         de: "Gleiches Structure in allen Sprachen",
+        "fr-CA": "Même structure de contenu dans toutes les langues",
       },
       default: entry.syncStructure ?? true,
     };
   }
   if (!Object.keys(fields).length) return undefined;
   return {
-    label: { en: "Translations", de: "Übersetzungen" },
+    label: { en: "Translations", de: "Übersetzungen", "fr-CA": "Traductions" },
     description: {
       en: "Whether new documents keep one structure in every language.",
       de: "Ob neue Dokumente in jeder Sprache dasselbe Structure haben.",
+      "fr-CA":
+        "Indique si les nouveaux documents gardent la même structure dans toutes les langues.",
     },
     nav: { display: "settings", icon: "languages", order: 3 },
     drafts: false,

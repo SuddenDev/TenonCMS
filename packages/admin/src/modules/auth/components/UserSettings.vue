@@ -4,8 +4,7 @@ import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import { schema } from "@/shared/api";
 import { sessionKey } from "@/shared/options";
-import { localeLabel } from "@/shared/locale";
-import { useAdminLocale } from "@/shared/i18n";
+import { adminLocaleNames, useAdminLocale } from "@/shared/i18n";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import TimezoneSelect from "@/shared/components/TimezoneSelect.vue";
 import { Button } from "@/shared/components/ui/button";
@@ -133,7 +132,7 @@ async function save() {
                 <FieldLabel for="account-language">{{ t("account.language") }}</FieldLabel>
                 <NativeSelect id="account-language" v-model="form.language" class="w-full">
                   <NativeSelectOption v-for="code in locales" :key="code" :value="code">
-                    {{ localeLabel(code) }}
+                    {{ adminLocaleNames[code] }}
                   </NativeSelectOption>
                 </NativeSelect>
               </Field>
