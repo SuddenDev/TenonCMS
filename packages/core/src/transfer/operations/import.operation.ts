@@ -2,7 +2,7 @@ import { consola } from "consola";
 import { type Kysely, sql } from "kysely";
 import type { Core, Scope } from "../../cms/runtime/types.ts";
 import { afterCommit, databaseForScope, transaction } from "../../cms/runtime/transaction.ts";
-import { translationsChanged } from "../../content/reads/loc-of.ts";
+import { structureSettingsChanged } from "../../content/reads/loc-of.ts";
 import { hasTarget, targetOfKey } from "../../content/targets.ts";
 import { syncLocalizedIn } from "../../db/migrations/sync-localized.ts";
 import { inIds } from "../../db/queries/document-sql.ts";
@@ -34,6 +34,7 @@ import {
   unknownTargets,
 } from "./check-archive.ts";
 import { jsonColumns, userBoundTables } from "./full-tables.ts";
+import { renameManifest, renameRows } from "./rename-targets.ts";
 
 type Row = Record<string, unknown>;
 type Rows = Record<TableName, Row[]>;
@@ -80,8 +81,9 @@ export async function importContent(
   }: { mode?: ImportMode; dryRun?: boolean; skipUnknown?: boolean } = {},
 ): Promise<ImportCounts | ArchiveCheck> {
   const entries = await readArchive(archive);
-  const manifest = await readManifest(entries);
-  const archived = await readRows(entries);
+  const original = await readManifest(entries);
+  const manifest = renameManifest(core, original);
+  const archived = renameRows(core, original, await readRows(entries));
   const extra = await readExtraRows(entries, manifest);
   const targets = archiveTargets({
     documents: archived.cms_documents,
@@ -125,7 +127,7 @@ export async function importContent(
     const synced =
       mode === "replace" ? await syncTo(db, core, manifest!) : { messages: [] as string[] };
     await bumpContentVersion(db);
-    translationsChanged(inner);
+    structureSettingsChanged(inner);
 
     afterCommit(inner, async (s) => {
       if (files && core.media?.images?.provider.prerender) await regenerate(core, s);

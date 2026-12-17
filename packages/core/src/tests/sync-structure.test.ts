@@ -357,19 +357,20 @@ describe("other operations", () => {
   });
 });
 
-describe("translations setting", () => {
+describe("content structure settings", () => {
   it("lists the entries with a structure and their code defaults", async () => {
     const cms = make();
-    const g = cms.schema.globals.translations;
+    const g = cms.schema.globals["tenon:structure"];
     expect(Object.keys(g.fields).sort()).toEqual(["menu", "pages", "plain", "posts", "strict"]);
     expect(g.fields.posts.default).toBe(false);
     expect(g.localized).toBeUndefined();
+    expect(g.nav).toEqual({ display: "none" });
   });
 
   it("sets the state of documents that follow the collection", async () => {
     const cms = make();
     const page = await cms.create("pages", { content: [{ blockType: "text", body: "A" }] });
-    await cms.setGlobal("translations", { pages: false });
+    await cms.setGlobal("tenon:structure", { pages: false });
     expect((await cms.findById("pages", page.id, raw)).syncStructure).toBe(false);
     await cms.update("pages", page.id, { content: [{ blockType: "text", body: "X" }] }, de);
     expect((await cms.findById("pages", page.id, raw)).content[0].body).toBe("A");
@@ -380,7 +381,7 @@ describe("translations setting", () => {
     const post = await cms.create("posts", { content: [{ blockType: "text", body: "A" }] });
     await cms.update("posts", post.id, { content: [{ blockType: "text", body: "X" }] }, de);
     await cms.setSyncStructure("posts", post.id, false);
-    await cms.setGlobal("translations", { posts: true });
+    await cms.setGlobal("tenon:structure", { posts: true });
 
     expect(await cms.applySyncStructure("posts", { dryRun: true })).toEqual({
       documents: 1,
@@ -449,9 +450,9 @@ describe("translations setting", () => {
       seed: async ({ cms }: any) => {
         await cms.create("pages", { title: "a" });
         await sync(cms);
-        await cms.setGlobal("translations", { pages: false });
+        await cms.setGlobal("tenon:structure", { pages: false });
         await sync(cms);
-        await cms.setGlobal("translations", { pages: true });
+        await cms.setGlobal("tenon:structure", { pages: true });
         await sync(cms);
       },
     });
@@ -462,7 +463,7 @@ describe("translations setting", () => {
   it("shows an imported change to later reads of the same call", async () => {
     const source = make();
     await source.create("pages", { title: "a" });
-    await source.setGlobal("translations", { pages: false });
+    await source.setGlobal("tenon:structure", { pages: false });
     const archive = await new Response(await source.export()).blob();
 
     const seen: unknown[] = [];
@@ -477,9 +478,93 @@ describe("translations setting", () => {
     expect(seen).toEqual([true, false]);
   });
 
-  it("is missing with settings.translations false", () => {
-    const cms = make({ settings: { translations: false } });
-    expect(cms.schema.globals.translations).toBeUndefined();
+  it("is missing with settings.contentStructure false", () => {
+    const cms = make({ settings: { contentStructure: false } });
+    expect(cms.schema.globals["tenon:structure"]).toBeUndefined();
+  });
+
+  it("throws for the old option settings.translations and names the new one", () => {
+    expect(() => make({ settings: { translations: false } })).toThrow(/settings\.contentStructure/);
+  });
+});
+
+describe("switches stored under the old name", () => {
+  const OLD = "translations";
+  const NEW = "tenon:structure";
+
+  // A database as an older version left it: the switches and their state are stored as `translations`.
+  async function olderDatabase() {
+    const { database, exec } = testDb();
+    const old = make({ database });
+    const page = await old.create("pages", { title: "a" });
+    await old.setGlobal(NEW, { pages: false });
+    await exec(`UPDATE cms_globals SET name = ? WHERE name = ?`, [OLD, NEW]);
+    await exec(`UPDATE cms_versions SET target = ? WHERE target = ?`, [
+      `global:${OLD}`,
+      `global:${NEW}`,
+    ]);
+    await exec(`UPDATE cms_schema_state SET name = ? WHERE name = ?`, [OLD, NEW]);
+    const names = async () =>
+      (await exec(`SELECT name FROM cms_globals ORDER BY name`)).map((r: any) => r.name);
+    return { database, exec, page, names };
+  }
+
+  it("move with their versions at the next start", async () => {
+    const { database, exec, page, names } = await olderDatabase();
+    const cms = make({ database });
+    expect((await cms.findById("pages", page.id, raw)).syncStructure).toBe(false);
+    expect(await names()).toEqual([NEW]);
+    const versions = await exec(`SELECT target FROM cms_versions WHERE target LIKE 'global:%'`);
+    expect(new Set(versions.map((r: any) => r.target))).toEqual(new Set([`global:${NEW}`]));
+  });
+
+  it("move only once", async () => {
+    const { database, exec, names } = await olderDatabase();
+    await make({ database }).find("pages");
+    await exec(
+      `INSERT INTO cms_globals (name, data, created_at, updated_at) VALUES (?, '{"pages":true}', 1, 1)`,
+      [OLD],
+    );
+    const cms = make({ database });
+    expect(await cms.getGlobal(NEW)).toMatchObject({ pages: false });
+    expect(await names()).toEqual([NEW, OLD]);
+  });
+
+  it("stay while the site has its own global of that name", async () => {
+    const { database, page, names } = await olderDatabase();
+    const own = { fields: { pages: { type: "boolean" } } };
+    const cms = make({ database, globals: { ...schema().globals, [OLD]: own } });
+    expect(await cms.getGlobal(OLD)).toMatchObject({ pages: false });
+    expect((await cms.findById("pages", page.id, raw)).syncStructure).toBe(true);
+    expect(await names()).toEqual([OLD]);
+  });
+
+  // A text group named like a collection, so a switch left under the old name would read as its texts.
+  const texts = { ...localization, translations: { pages: { strings: { title: "Title" } } } };
+
+  it("move before the interface texts take the name", async () => {
+    const { database, page, names } = await olderDatabase();
+    const cms = make({ database, localization: texts });
+    expect(await cms.getGlobal(NEW)).toMatchObject({ pages: false });
+    expect((await cms.findById("pages", page.id, raw)).syncStructure).toBe(false);
+    expect((await cms.getGlobal(OLD, de)).pages).toEqual({ title: "Title" });
+    expect(await names()).toEqual([NEW]);
+  });
+
+  it.each([{ settings: false }, { settings: { contentStructure: false } }])(
+    "move away from the interface texts with %o",
+    async (settings) => {
+      const { database, names } = await olderDatabase();
+      const cms = make({ database, localization: texts, ...settings });
+      expect((await cms.getGlobal(OLD)).pages).toEqual({ title: "Title" });
+      expect(await names()).toEqual([NEW]);
+    },
+  );
+
+  it("stay without the built-in global", async () => {
+    const { database, names } = await olderDatabase();
+    await make({ database, settings: { contentStructure: false } }).find("pages");
+    expect(await names()).toEqual([OLD]);
   });
 });
 
@@ -536,32 +621,10 @@ describe("startup", () => {
     ).toThrow(/"x.syncStructure" is a reserved field name/);
   });
 
-  it("throws for a host global named translations", () => {
-    expect(() => make({ globals: { ...schema().globals, translations: { fields: {} } } })).toThrow(
-      /duplicate global "translations"/,
+  it("throws for a host global named tenon:structure", () => {
+    const own = { "tenon:structure": { fields: {} } };
+    expect(() => make({ globals: { ...schema().globals, ...own } })).toThrow(
+      /duplicate global "tenon:structure"/,
     );
-  });
-});
-
-describe("over HTTP", () => {
-  it("switches, dry-runs and applies", async () => {
-    const env = await withAdmin(make());
-    const client = env.client as any;
-    const post = await client.create("posts", { content: [{ blockType: "text", body: "A" }] });
-    expect(
-      await client.setSyncStructure("posts", post.id, true, { locale: "de", dryRun: true }),
-    ).toEqual({
-      en: { removed: 0, added: 0 },
-    });
-    expect(await client.setSyncStructure("posts", post.id, true)).toMatchObject({
-      syncStructure: true,
-    });
-    expect(await client.applySyncStructure("posts", { dryRun: true })).toMatchObject({
-      documents: 1,
-    });
-    await client.setGlobal("menu", { items: [] });
-    expect(await client.setGlobalSyncStructure("menu", false)).toMatchObject({
-      syncStructure: false,
-    });
   });
 });

@@ -98,6 +98,8 @@ A localized collection or global keeps shared fields in `cms_documents` / `cms_g
 
 `syncLocalized()` runs once per connection, after the migrations (`cms/runtime/create-runtime.ts`). It compares the localized keys per entry and the default locale with `cms_schema_state`. Without a change that is one read, so a second start writes nothing and opens no transaction. With one, a transaction reads the state again, writes the rows that differ and moves the changed keys for `data` and `draft`: shared to the default locale's row (a missing row is created with the document's `published_at`), or back to the shared data. Other locales keep their rows. The first run with an empty state only records. The row `kind = 'meta'`, `name = 'defaultLocale'` stores the default locale; a change moves nothing and logs a warning with the number of documents that have no row in the new one. Moves are logged with consola, for example `moved posts.title to locale rows (12 documents)`.
 
+The same transaction first moves the rows of a renamed built-in global: `core.localized.renamed` maps the old id to the new one. A migration cannot do this, because a site MAY have its own global with the old name, and only the config knows. The rename runs once, at the first start that records the new id.
+
 ## Postgres
 
 `isPostgres(db)` (`create-db.ts`) is true when the Kysely adapter is `PostgresAdapter`: `postgres()` and `pglite()` from `tenoncms/postgres` and `tenoncms/pglite`. It holds for a transaction too. better-auth gets `type: "postgres"` from it.

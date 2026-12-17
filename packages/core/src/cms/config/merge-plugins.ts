@@ -25,6 +25,7 @@ const reserved = [
   "export",
   "import",
   "prune",
+  "translations",
 ];
 
 /**

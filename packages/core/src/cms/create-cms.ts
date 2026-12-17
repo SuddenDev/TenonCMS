@@ -59,6 +59,11 @@ import { webhookTasks } from "../webhooks/tasks.ts";
 import { reportError, runInit, runSeeds } from "../lifecycle/run-lifecycle.ts";
 import { usersApi } from "../users/api.ts";
 import { requireSignInMethod } from "../auth/config/sign-in-methods.ts";
+import type { Translations, TranslationsGlobals } from "../translations/types.ts";
+import {
+  addTranslationsGlobal,
+  resolveTranslations,
+} from "../translations/config/translations-global.ts";
 
 /**
  * Creates a CMS instance.
@@ -86,6 +91,7 @@ export function defineCms<
   const B extends Record<string, Block> = {},
   const PR extends readonly Preset[] = [],
   const R extends RichtextOutput = "html",
+  const TR extends Translations | undefined = undefined,
 >({
   database,
   secret,
@@ -115,14 +121,14 @@ export function defineCms<
   afterImport,
   afterError,
   ...own
-}: CmsOptions<C, G, A, P, PL, M, S, L, B, PR, R>) {
+}: CmsOptions<C, G, A, P, PL, M, S, L, B, PR, R, TR>) {
   type T = {
     collections?: LinkedOwners<
       C & PluginCollections<PR> & PluginCollections<PL> & MediaCollections<M>,
       B & PresetBlocks<PR>
     >;
     globals?: LinkedOwners<
-      G & PluginGlobals<PR> & PluginGlobals<PL> & SettingsGlobals<S>,
+      G & PluginGlobals<PR> & PluginGlobals<PL> & SettingsGlobals<S> & TranslationsGlobals<TR>,
       B & PresetBlocks<PR>
     >;
   };
@@ -135,11 +141,16 @@ export function defineCms<
     depth: populateOptions.depth ?? 2,
     maxDepth: populateOptions.maxDepth ?? 5,
   };
-  const localization: Localization<L> | undefined = localizationOption && {
-    fallback: true,
-    routing: { prefix: "except-default" },
-    ...localizationOption,
-  };
+  // `cms.localization` reaches browsers, so the texts stay out of it.
+  let localization: Localization<L> | undefined;
+  let translationOptions: Translations | undefined;
+  if (localizationOption) {
+    const { translations, ...options } = localizationOption;
+    localization = { fallback: true, routing: { prefix: "except-default" }, ...options };
+    translationOptions = translations;
+  }
+  const translations =
+    localization && translationOptions && resolveTranslations(translationOptions, localization);
   const mediaOptions =
     typeof mediaOption === "object"
       ? mediaOption
@@ -156,12 +167,19 @@ export function defineCms<
   /* ── Schema creation + validation ────────────────────────────────────────────────────── */
 
   const pluginsSchema = mergePlugins(plugins, mergePresets(presets, own));
-  const { schema: settingsSchema, translations } = createSiteSettings(
+  const {
+    schema: settingsSchema,
+    structureSettings,
+    renamed,
+  } = createSiteSettings(
     pluginsSchema,
     settingsOption,
     !!mediaOptions,
     !!localization,
+    !!translations,
   );
+  if (translations)
+    addTranslationsGlobal(settingsSchema, translations, localization!.defaultLocale);
   const mediaSchema = mediaOptions
     ? { collections: { media: { ...mediaCollection, access: mediaOptions.access } } }
     : undefined;
@@ -219,6 +237,7 @@ export function defineCms<
     ),
     defaultLocale: localization?.defaultLocale ?? "",
     fields: Object.fromEntries(entries.map(([id, e]) => [id, e.fields])),
+    renamed,
   };
 
   // email service
@@ -247,6 +266,7 @@ export function defineCms<
     admin: adminRuntime?.descriptor,
     view: adminRuntime?.view,
     localization,
+    translations: !!translations,
     roles,
     email: !!emailOptions,
     richtext: richtextOutput,
@@ -316,6 +336,7 @@ export function defineCms<
       email,
       emailTemplates: emailOptions && { ...emailTemplates, ...emailOptions.templates },
       roles,
+      structureSettings,
       translations,
       sitemap,
       robots,

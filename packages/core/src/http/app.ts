@@ -28,6 +28,7 @@ import { pluginMiddleware } from "../plugins/http/collect-middleware.ts";
 import { mountRoutes } from "../plugins/http/mount-routes.ts";
 import { collectionsRoutes } from "../collections/endpoints/routes.ts";
 import { globalsRoutes } from "../globals/endpoints/routes.ts";
+import { translationsEndpoint } from "../translations/endpoints/translations.endpoint.ts";
 import { readEndpoint } from "../schema/endpoints/read.endpoint.ts";
 import type { SchemaFor } from "../schema/config/schema-json.ts";
 import { localizationEndpoint } from "../schema/endpoints/localization.endpoint.ts";
@@ -103,6 +104,7 @@ export function createApp(core: Core) {
   signedIn.route("/", transferEndpoint(core));
   signedIn.route("/", locksEndpoint(core));
   signedIn.route("/", versionsEndpoint(core));
+  signedIn.route("/", translationsEndpoint(core));
   signedIn.route("/", jobsEndpoint(core));
   if (core.mcp) {
     signedIn.route("/", mcpEndpoint(core, core.mcp, schemaFor));

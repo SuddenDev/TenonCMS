@@ -12,6 +12,7 @@ export function publishEndpoint(core: Core) {
       await c.var.cms.publishGlobal(name, {
         locale: c.req.query("locale"),
         updatedAt: c.req.query("updatedAt"),
+        all: c.req.query("all") === "true",
       }),
     );
   });

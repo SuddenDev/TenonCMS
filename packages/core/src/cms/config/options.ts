@@ -16,6 +16,7 @@ import type { DatabaseOptions } from "../../db/create-db.ts";
 import type { LlmsOptions, RobotsOptions, SitemapOptions } from "../../seo/config/types.ts";
 import type { RichtextOutput } from "../../richtext/config/output.ts";
 import type { RichtextOptions } from "../../richtext/config/types.ts";
+import type { CheckTranslations, Translations } from "../../translations/types.ts";
 import type {
   Block,
   CheckRefs,
@@ -78,9 +79,10 @@ export type SettingsOptions = {
   seo?: Global | false;
   /**
    * Whether new documents of each localized entry with lists use one structure in every locale. Added with
-   * `localization` when such an entry exists. `false` drops it, so the `syncStructure` of the code applies.
+   * `localization` when such an entry exists. `false` drops it, so the `syncStructure` of the code applies. Stored as
+   * `tenon:structure`.
    */
-  translations?: false;
+  contentStructure?: false;
 };
 
 type Defaults = ReturnType<typeof settings>;
@@ -110,7 +112,7 @@ type ExactSettings<S> = [S] extends [never]
  * Content localization. Collections and globals opt in with `localized: true`; their fields are then localized unless
  * a field sets `localized: false`.
  */
-export type LocalizationOptions<L extends string = string> = {
+export type LocalizationOptions<L extends string = string, TR = Translations<L>> = {
   /** The locale codes of the site, like `["en", "de"]`. MUST NOT be empty or hold duplicates. */
   locales: readonly L[];
   /** The locale that reads use without a `locale` option, and the one a missing value falls back to. MUST be in `locales`. */
@@ -124,10 +126,23 @@ export type LocalizationOptions<L extends string = string> = {
    * - `false`: the host routes on its own.
    */
   routing?: { prefix: "except-default" | "always" } | false;
+  /**
+   * The interface texts of the site, such as "Read more", by group. Editors translate them on the Translations page.
+   * Read them with `cms.getGlobal("translations", { locale })`. A text is its code default: a text for the default
+   * locale, a text per locale, or `{ label, default }`. A locale without a saved text or code default reads the
+   * default locale's text. Adds the global `translations`, so no other global MAY have that name.
+   * @example
+   * translations: {
+   *   general: { label: "General", strings: { readMore: { en: "Read more", de: "Weiterlesen" }, close: "Close" } },
+   * }
+   */
+  translations?: TR;
 };
 
-/** The `localization` option with its defaults applied. */
-export type Localization<L extends string = string> = Required<LocalizationOptions<L>>;
+/** The `localization` option with its defaults applied. `cms.localization` reaches browsers, so it has no texts. */
+export type Localization<L extends string = string> = Required<
+  Omit<LocalizationOptions<L>, "translations">
+>;
 
 export type SiteOptions = {
   /**
@@ -156,6 +171,7 @@ export type CmsOptions<
   B extends Record<string, Block> = {},
   PR extends readonly Preset[] = [],
   R extends RichtextOutput = RichtextOutput,
+  TR extends Translations | undefined = undefined,
 > = {
   /**
    * Blocks that `blocks` fields name instead of defining them: `blocks: { section: "section" }`. A shared block MAY
@@ -237,7 +253,7 @@ export type CmsOptions<
    */
   settings?: S & NoInfer<ExactSettings<S>>;
   /** Content in several languages. Without it, nothing is localized and `localized` options throw. See {@link LocalizationOptions}. */
-  localization?: LocalizationOptions<L>;
+  localization?: LocalizationOptions<L, TR & NoInfer<CheckTranslations<TR, L>>>;
   /** The public site. See {@link SiteOptions}. */
   site?: SiteOptions;
   /**

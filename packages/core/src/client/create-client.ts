@@ -143,8 +143,8 @@ export function createClient<C extends { schema: Schema } = RegisteredCms>(
     setGlobalDraft: (name: string, data: unknown, { locale, updatedAt }: Save = {}) =>
       request("PUT", `${global(name)}/draft`, data, { locale, updatedAt }),
 
-    publishGlobal: (name: string, { locale, updatedAt }: Save = {}) =>
-      request("POST", `${global(name)}/publish`, undefined, { locale, updatedAt }),
+    publishGlobal: (name: string, { locale, updatedAt, all }: Save & { all?: boolean } = {}) =>
+      request("POST", `${global(name)}/publish`, undefined, { locale, updatedAt, all }),
 
     unpublishGlobal: (name: string, { locale, updatedAt }: Save = {}) =>
       request("POST", `${global(name)}/unpublish`, undefined, { locale, updatedAt }),
@@ -179,6 +179,8 @@ export function createClient<C extends { schema: Schema } = RegisteredCms>(
 
     restoreGlobalVersion: (name: string, version: string) =>
       request("POST", `${global(name)}/versions/${enc(version)}/restore`),
+
+    getStoredTranslations: () => request("GET", "/translations"),
 
     previewUrl: async (name: string, data: unknown, { locale }: { locale?: string } = {}) =>
       (await request("POST", `${collection(name)}/preview-url`, data, { locale })).url,

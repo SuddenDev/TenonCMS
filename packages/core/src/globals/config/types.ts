@@ -22,7 +22,7 @@ export type Global<F extends Fields = Fields> = Layout & {
   /**
    * Whether the items of groups, arrays and blocks have the same structure in every locale: which items exist, their
    * order, nesting and block type. Values stay per locale. This is the starting default; editors switch it per
-   * document, admins per entry in the `translations` settings. Needs `localized`. Default `true`.
+   * document, admins per entry in the **Content structure** settings. Needs `localized`. Default `true`.
    */
   syncStructure?: boolean;
   /** The global keeps a draft next to the published data, saved with `{ draft: true }` and published with `publishGlobal()`. Default `true`. */
