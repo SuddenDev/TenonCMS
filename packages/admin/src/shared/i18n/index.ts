@@ -26,7 +26,7 @@ const load: Record<Exclude<AdminLocale, "en">, () => Promise<{ default: Messages
 export const adminLocaleNames: Record<AdminLocale, string> = {
   en: "English",
   de: "Deutsch",
-  "fr-CA": "Français du Canada",
+  "fr-CA": "Français (CA)",
 };
 
 // A throwing or missing storage only means the choice is not remembered. Without a choice, the browser language
