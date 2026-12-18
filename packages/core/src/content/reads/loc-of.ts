@@ -19,7 +19,7 @@ export async function locOf(core: Core, s: Scope, name: ContentTarget): Promise<
   return {
     locale: s.locale ?? l.defaultLocale,
     defaultLocale: l.defaultLocale,
-    // The interface texts fill each text in their `afterRead` hook. A fallback per group would hide code defaults.
+    // The translations fill each text in their `afterRead` hook. A fallback per group would hide code defaults.
     fallback: isTranslations(core, name) ? false : (s.fallback ?? l.fallback),
     keys: localizedKeys(entry),
     locales: l.locales,

@@ -127,7 +127,7 @@ export type LocalizationOptions<L extends string = string, TR = Translations<L>>
    */
   routing?: { prefix: "except-default" | "always" } | false;
   /**
-   * The interface texts of the site, such as "Read more", by group. Editors translate them on the Translations page.
+   * The translations of the site, such as "Read more", by group. Editors translate them on the Localizations page.
    * Read them with `cms.getGlobal("translations", { locale })`. A text is its code default: a text for the default
    * locale, a text per locale, or `{ label, default }`. A locale without a saved text or code default reads the
    * default locale's text. Adds the global `translations`, so no other global MAY have that name.

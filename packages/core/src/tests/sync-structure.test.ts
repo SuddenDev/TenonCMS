@@ -542,7 +542,7 @@ describe("switches stored under the old name", () => {
   // A text group named like a collection, so a switch left under the old name would read as its texts.
   const texts = { ...localization, translations: { pages: { strings: { title: "Title" } } } };
 
-  it("move before the interface texts take the name", async () => {
+  it("move before the translations take the name", async () => {
     const { database, page, names } = await olderDatabase();
     const cms = make({ database, localization: texts });
     expect(await cms.getGlobal(NEW)).toMatchObject({ pages: false });
@@ -576,7 +576,7 @@ describe("switches stored under the old name", () => {
   });
 
   it.each([{ settings: false }, { settings: { contentStructure: false } }])(
-    "move away from the interface texts with %o",
+    "move away from the translations with %o",
     async (settings) => {
       const { database, names } = await olderDatabase();
       const cms = make({ database, localization: texts, ...settings });

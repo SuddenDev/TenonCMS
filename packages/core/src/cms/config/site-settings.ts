@@ -10,7 +10,7 @@ import type { SettingsOptions } from "./options.ts";
  * @param option Disable all or individual preset setting schemas
  * @param hasMedia Indicates whether the media fields should be included in the default site settings (e.g. favicon or social media images)
  * @param localized Localizes the default globals. A replacement is taken as is.
- * @param translations Whether the config has interface texts. The switches of older versions then move too.
+ * @param translations Whether the config has translations. The switches of older versions then move too.
  * @returns The schema, whether the built-in `tenon:structure` global was added, and the old target ids to rename.
  * @throws For a taken name, or the old option `translations`.
  */
@@ -61,7 +61,7 @@ export function createSiteSettings(
 }
 
 // Older versions store the switches as `translations`. A global of the host with that name keeps its rows. The global
-// of the interface texts is added later, so it does not count here.
+// of the translations is added later, so it does not count here.
 const renamedTargets = (schema: Required<Schema>): Record<string, string> =>
   Object.hasOwn(schema.globals, "translations")
     ? {}
@@ -97,7 +97,7 @@ function structureGlobal(schema: Required<Schema>): Global | undefined {
       "fr-CA":
         "Indique si les nouveaux documents gardent la même structure dans toutes les langues.",
     },
-    // The admin shows it on its Translations page.
+    // The admin shows it on its Localizations page.
     nav: { display: "none" },
     drafts: false,
     fields,

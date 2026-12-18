@@ -905,7 +905,7 @@ describe("an archive with the structure switches under their old name", () => {
     });
   });
 
-  it("restores them where the interface texts take the name", async () => {
+  it("restores them where the translations take the name", async () => {
     const translations = { pages: { strings: { title: "Title" } } };
     const b = make({ localization: { locales: ["en", "de"], defaultLocale: "en", translations } });
     await b.import(await olderArchive(), { mode: "replace" });

@@ -1,6 +1,6 @@
 # translations
 
-The interface texts of a site, such as "Read more" or "Send": `localization.translations` in the config. Developers add texts and groups in code. Editors change the wording and translate on the admin's Translations page. The [strings preset](../presets/README.md) is a separate global and stays as it is.
+The translations of a site, such as "Read more" or "Send": `localization.translations` in the config. Developers add texts and groups in code. Editors change the wording and translate on the admin's Localizations page. The [strings preset](../presets/README.md) is a separate global and stays as it is.
 
 `defineCms()` turns the config into a built-in localized global named `translations`: one `group` field per group, one `text` field per text, in the order of the config. It is a normal global, so reads, writes, drafts, versions, backups, HTTP and the client work without code of their own. `cms.localization` reaches browsers, so `create-cms.ts` takes `translations` out of it, and the `Localization` type has no such key.
 

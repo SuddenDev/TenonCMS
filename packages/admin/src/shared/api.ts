@@ -38,7 +38,7 @@ export const schema = ref<
     media?: { thumbnails: boolean };
     site?: string;
     admin?: AdminDescriptor;
-    /** `translations`: the global `translations` holds the interface texts, not a site's own global. */
+    /** `translations`: the global `translations` holds the translations, not a site's own global. */
     localization?: { locales: string[]; defaultLocale: string; translations?: boolean };
     roles?: Role[];
     email?: boolean;

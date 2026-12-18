@@ -85,7 +85,7 @@ The content version is a string that changes with every change of published cont
 
 `withLocale()` (`locale.ts`) puts `locale` and `fallback` on the scope. An option wins over the scope's value, which a nested call inherits, and the defaults are `localization.defaultLocale` and `localization.fallback`. An unknown locale, or any locale without `localization`, throws a `ValidationError`. Hooks get `locale` from the scope. Unlocalized collections and globals ignore it.
 
-`locOf()` turns `fallback` off for the global of the interface texts, which fills each text in an `afterRead` hook instead ([translations](../translations/README.md)).
+`locOf()` turns `fallback` off for the global of the translations, which fills each text in an `afterRead` hook instead ([translations](../translations/README.md)).
 
 The default sync state in a `Loc` comes from the `tenon:structure` global, which each call loads once (`reads/loc-of.ts`). A write path that can change that global MUST call `structureSettingsChanged()`, as `runChangeHooks()` and the import do.
 

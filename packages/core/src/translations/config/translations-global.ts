@@ -8,7 +8,7 @@ import type {
 } from "../types.ts";
 import { fillTexts } from "../reads/fill-texts.ts";
 
-/** The name of the built-in global that holds the interface texts. */
+/** The name of the built-in global that holds the translations. */
 export const TRANSLATIONS = "translations";
 
 /**
@@ -42,7 +42,7 @@ export function resolveTranslations(
 }
 
 /**
- * Adds the global of the interface texts to `schema`, in place: one localized `group` per group, with a `text` field
+ * Adds the global of the translations to `schema`, in place: one localized `group` per group, with a `text` field
  * per text.
  * @throws When the host, a plugin or a preset has a global named `translations`.
  */
@@ -75,7 +75,7 @@ export function addTranslationsGlobal(
   }
 
   schema.globals[TRANSLATIONS] = {
-    label: { en: "Interface texts", de: "Oberflächentexte", "fr-CA": "Textes de l’interface" },
+    label: { en: "Translations", de: "Übersetzungen", "fr-CA": "Traductions" },
     localized: true,
     nav: { display: "none" },
     visualEditing: false,

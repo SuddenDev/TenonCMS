@@ -32,7 +32,7 @@ const make = (extra: { fallback?: boolean; database?: ReturnType<typeof testData
 const de = { locale: "de" } as const;
 const fr = { locale: "fr" } as const;
 
-describe("reading interface texts", () => {
+describe("reading translations", () => {
   it.each([true, false])("picks the first text that exists, with fallback %s", async (fallback) => {
     const cms = make({ fallback });
     await cms.setGlobal("translations", {
