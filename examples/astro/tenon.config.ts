@@ -28,7 +28,7 @@ export default defineCms({
     locales: ["en", "de"],
     defaultLocale: "en",
     fallback: false,
-    // Interface texts: editors translate them under Translations. Read them with `getGlobal("translations")`.
+    // Translations: editors translate them under Localizations. Read them with `getGlobal("translations")`.
     translations: {
       general: {
         label: { en: "General", de: "Allgemein" },

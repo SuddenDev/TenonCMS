@@ -150,7 +150,7 @@ export type LocalApi = {
     options?: SyncStructureOptions,
   ): Promise<Row | StructureCounts | undefined>;
   /**
-   * The code defaults of the interface texts and what each locale stores, without defaults, in the perspective of the
+   * The code defaults of the translations and what each locale stores, without defaults, in the perspective of the
    * call. A normal read fills every text, so it cannot tell a missing text from one that equals the default locale's.
    * Needs the read rule of `translations`. Throws without `localization.translations`.
    */

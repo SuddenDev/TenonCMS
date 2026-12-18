@@ -91,7 +91,7 @@ export type Core = {
   roles: Role[];
   /** Whether the built-in `tenon:structure` global holds the default sync state of each entry. */
   structureSettings: boolean;
-  /** The interface texts of `localization.translations`, held by the built-in `translations` global. */
+  /** The translations of `localization.translations`, held by the built-in `translations` global. */
   translations: TranslationTexts | undefined;
   /** The `sitemap` option, `{}` by default. `false` turns `/sitemap.xml` off. */
   sitemap: SitemapOptions | false;

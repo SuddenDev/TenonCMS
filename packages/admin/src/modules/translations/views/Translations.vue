@@ -28,7 +28,7 @@ const router = useRouter();
 
 const locales = computed(() => schema.value.localization?.locales ?? []);
 const defaultLocale = computed(() => schema.value.localization?.defaultLocale);
-// A site MAY have its own global named `translations`. Only the built-in one holds interface texts.
+// A site MAY have its own global named `translations`. Only the built-in one holds translations.
 const texts = computed(() =>
   schema.value.localization?.translations ? schema.value.globals?.[TRANSLATIONS] : undefined,
 );
@@ -94,7 +94,7 @@ watchEffect(() => {
 <template>
   <Pane :title="t('nav.translations')" storage-key="translations">
     <PaneMenu layout="compact">
-      <PaneMenuLabel>{{ t("translations.interfaceTexts") }}</PaneMenuLabel>
+      <PaneMenuLabel>{{ t("translations.texts") }}</PaneMenuLabel>
       <PaneMenuItem
         v-for="l in locales"
         :key="l"

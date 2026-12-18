@@ -526,7 +526,7 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
   ): Promise<Partial<Data<GlobalFields<C, K>>> & GlobalMeta>;
 
   /**
-   * The code defaults of the interface texts and what each locale stores, without defaults. Needs a session. Answers
+   * The code defaults of the translations and what each locale stores, without defaults. Needs a session. Answers
    * 404 without `localization.translations`.
    * `GET /_tenon/translations`
    */
@@ -568,7 +568,7 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
     site?: string;
     /**
      * The locales and the default locale, with `localization`. `translations` is `true` when the global `translations`
-     * holds the interface texts of `localization.translations`.
+     * holds the translations of `localization.translations`.
      */
     localization?: { locales: Locale<C>[]; defaultLocale: Locale<C>; translations?: true };
     admin?: AdminDescriptor;

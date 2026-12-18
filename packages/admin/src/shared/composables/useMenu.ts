@@ -191,7 +191,7 @@ export function useMenu() {
   });
 }
 
-// The Translations page shows with `localization`. It hides only when the config has texts or switches and the user MAY
+// The Localizations page shows with `localization`. It hides only when the config has texts or switches and the user MAY
 // read neither.
 function showTranslations() {
   const { localization, globals } = schema.value;

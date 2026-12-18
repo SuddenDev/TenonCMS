@@ -15,7 +15,7 @@ export type SchemaExtras = {
   /** The default `view` of collections: `admin.view`. */
   view?: "pane" | "table";
   localization?: Localization;
-  /** Whether the global `translations` holds the interface texts of `localization.translations`. */
+  /** Whether the global `translations` holds the translations of `localization.translations`. */
   translations?: boolean;
   roles: Role[];
   /** Whether email is configured. */
@@ -32,7 +32,7 @@ export type SchemaFor = (visitor: Caller) => Promise<Record<string, any>>;
 /**
  * Serializes the schema once, without hooks or other functions, with each collection's resolved `view` and
  * `columns`. With `localization`, it adds the locales and the default locale, and `translations: true` when the
- * global `translations` is the built-in one of the interface texts, not a site's own.
+ * global `translations` is the built-in one of the translations, not a site's own.
  * @returns The JSON without permissions. `withPermissions()` adds them to a copy per caller.
  * @throws For an option that is not JSON, such as a `BigInt`.
  */

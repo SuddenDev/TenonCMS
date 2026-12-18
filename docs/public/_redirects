@@ -1,3 +1,4 @@
 # 302, because browsers cache a 301 and the first page can change.
 /docs /docs/core/getting-started/introduction 302
 /docs/ /docs/core/getting-started/introduction 302
+/docs/guide/recipes/translate-interface-texts /docs/guide/recipes/manage-translations 301

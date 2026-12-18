@@ -4,7 +4,7 @@ import type { Text } from "../admin/index.d.ts";
 export type TranslationDefault<L extends string = string> = string | { readonly [K in L]?: string };
 
 /**
- * One interface text: its code default, or `{ label, default }`. A plain text counts for the default language only,
+ * One translation: its code default, or `{ label, default }`. A plain text counts for the default language only,
  * so the other languages show it as missing.
  */
 export type TranslationString<L extends string = string> =
@@ -15,7 +15,7 @@ export type TranslationString<L extends string = string> =
       default: TranslationDefault<L>;
     };
 
-/** A group of interface texts. */
+/** A group of translations. */
 export type TranslationGroup<L extends string = string> = {
   /** The name in the admin. Defaults to the key. */
   label?: Text;
@@ -23,7 +23,7 @@ export type TranslationGroup<L extends string = string> = {
   strings: { readonly [key: string]: TranslationString<L> };
 };
 
-/** The interface texts of a site, by group. See `localization.translations`. */
+/** The translations of a site, by group. See `localization.translations`. */
 export type Translations<L extends string = string> = {
   readonly [group: string]: TranslationGroup<L>;
 };
