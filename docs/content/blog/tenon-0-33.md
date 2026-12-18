@@ -96,7 +96,7 @@ const texts = await cms.getGlobal("translations", { locale: "fr" });
 texts.comments.send; // "Send"
 ```
 
-The strings preset still works. See [Translate Interface Texts](/docs/guide/recipes/translate-interface-texts).
+The strings preset still works. See [Manage Translations](/docs/guide/recipes/manage-translations).
 
 ### Load the main image first
 
@@ -165,7 +165,7 @@ See [Languages](/docs/core/customization/admin#languages).
 - **Shared reads.** When the header, the footer and the head tags of a page all read the same global, Tenon now sends that read once. This works in Nuxt during server rendering, in Astro on Cloudflare and with `createRequestClient()` on a headless site. `createClient()` has the option `shareReads`, which is off by default. See [Read shared content once](/docs/core/working-with-content/reading#read-shared-content-once).
 - **A client that only reads.** `createReadClient()` from `tenoncms/client` takes the options of `createClient()` and leaves the code for writes, uploads and sign-in out of the browser. See [Client](/docs/core/reference/api/client#createreadclientoptions).
 - **Publish a global in all languages.** `publishGlobal(name, { all: true })` publishes the drafts of every language in one step. If one draft fails, none goes live. See [Globals](/docs/core/reference/api/local-api#globals).
-- **Find missing translations.** `getStoredTranslations()` returns the defaults and the saved interface texts of each language. A text that has neither is missing. See [Interface texts](/docs/core/reference/api/local-api#interface-texts).
+- **Find missing translations.** `getStoredTranslations()` returns the defaults and the saved translations of each language. A text that has neither is missing. See [Translations](/docs/core/reference/api/local-api#translations).
 - **`Cache-Control` on every `GET`.** Tenon now sends the header with each `GET`, so a browser or a CDN does not pick a lifetime on its own. With the `cache` option, Tenon also sends an `ETag` with public content reads and answers `304` when nothing changed. See [Cache-Control of reads](/docs/core/reference/api/http-routes#cache-control-of-reads).
 
 ---
