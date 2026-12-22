@@ -33,6 +33,7 @@ import { provideLinks } from "@/modules/documents/composables/useLinks";
 // `schedulable`: the form offers Schedule…, which emits `schedule` for the host to open its dialog.
 // `scheduledAt`: when the scheduled publish of the active language runs. It locks the fields and the discard, and
 // Publish opens the schedule instead.
+// `locked`: the fields cannot change and nothing saves. `publishBlocked`: why Publish is not possible now.
 // `changed`: marks these top-level fields and fades the others, to show what a version changed.
 const props = defineProps<{
   id?: string;
@@ -46,6 +47,8 @@ const props = defineProps<{
   unpublish?: () => Promise<void>;
   schedulable?: boolean;
   scheduledAt?: string;
+  locked?: boolean;
+  publishBlocked?: string;
   doc?: Record<string, unknown>;
   isNew?: boolean;
   global?: boolean;
@@ -207,7 +210,7 @@ defineShortcuts(() => ({
   meta_s: (drafts || !!props.save) && {
     usingInput: true,
     handler: () => {
-      if (!drafts) return void (busy.value || submit());
+      if (!drafts) return void (busy.value || props.locked || submit());
       void autosave.flush();
       toast(t("documents.autosaves"), { id: "autosaves" });
     },
@@ -240,7 +243,8 @@ async function discard() {
   >
     <div
       class="mx-auto flex w-full max-w-2xl flex-col px-6 pb-12 group-data-[expanded=true]/pane:max-w-none inert:opacity-60 sm:px-8"
-      :inert="!!scheduledAt"
+      :inert="!!scheduledAt || locked"
+      data-testid="doc-fields"
     >
       <FieldLayout
         split
@@ -312,12 +316,14 @@ async function discard() {
             size="sm"
             :disabled="busy || !!scheduledAt"
             :title="scheduledAt ? t('documents.discardScheduled') : undefined"
+            data-testid="doc-discard"
             @click="discard"
           >
             {{ t("documents.discardChanges") }}
           </Button>
           <PublishButton
-            :disabled="busy || !canPublish"
+            :disabled="busy || !canPublish || !!publishBlocked"
+            :reason="publishBlocked"
             :busy="busy"
             :can-schedule="schedulable"
             :scheduled-at="scheduledAt"
@@ -328,7 +334,9 @@ async function discard() {
             @unpublish="unpublish"
           />
         </template>
-        <Button v-else type="submit" size="sm" :disabled="busy">{{ t("common.save") }}</Button>
+        <Button v-else type="submit" size="sm" :disabled="busy || locked">{{
+          t("common.save")
+        }}</Button>
       </div>
     </footer>
   </form>

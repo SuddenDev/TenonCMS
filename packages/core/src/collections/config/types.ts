@@ -1,8 +1,24 @@
 import type { Nav, Text } from "../../admin/index.d.ts";
 import type { Preview } from "../../preview/config/types.ts";
 import type { Fields, Layout } from "../../schema/fields/index.ts";
+import type { ItemLabels } from "../../schema/fields/array.ts";
 import type { CollectionHooks } from "../../schema/hooks/index.ts";
 import type { Access } from "../../access/types.ts";
+
+/** How the documents of a collection nest. `K` is a field key of the collection. */
+export type Nested<K extends string = string> = {
+  /**
+   * The top-level `relation` field that holds the parent document. It MUST point to the same collection, hold one id,
+   * not be `required` (top-level documents have none) and set `onDelete: "restrict"`, so a document with nested
+   * documents cannot be deleted. In a localized collection it MAY differ per locale.
+   */
+  parent: K;
+  /**
+   * The names of a nested document in the admin, e.g. `{ singular: "Session", plural: "Sessions" }`: "Add nested
+   * Session", "View nested Sessions" and "3 Sessions". Default: "Add nested", "View nested" and "3 nested".
+   */
+  itemLabels?: Pick<ItemLabels, "singular" | "plural">;
+};
 
 export type Collection<F extends Fields = Fields> = Layout & {
   /** Name in the admin. Defaults to the collection key. */
@@ -51,6 +67,12 @@ export type Collection<F extends Fields = Fields> = Layout & {
    * neither a draft nor a version. A field MUST NOT be named `custom` then. Default `false`.
    */
   orderable?: boolean;
+  /**
+   * Documents MAY sit inside another document of the same collection. The admin then lists the top-level documents,
+   * shows how many nested documents each one holds and opens a level per document. `countNested()` counts them.
+   * See {@link Nested}.
+   */
+  nested?: Nested<Extract<keyof F, string>>;
   /** Documents keep a draft next to the published data, saved with `{ draft: true }` and published with `publish()`. Default `true`. */
   drafts?: boolean;
   /**

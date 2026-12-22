@@ -27,6 +27,7 @@ import { optionValue } from "../fields/select.ts";
 import { linkKinds } from "../../links/runtime/value.ts";
 import { isRef, isText } from "../../admin/describe/registration-checks.ts";
 import { checkColumns, checkThumbnailField } from "../../collections/config/columns.ts";
+import { checkNested } from "../../collections/config/nested.ts";
 
 type Collections = Record<string, Collection>;
 
@@ -62,7 +63,8 @@ const uniqueTypes = [
  * field, `unique` where it cannot apply, an invalid `pattern`, a `preview` placeholder on an unknown field,
  * a `localized` option or `localization` config that does not fit, `schedule` without drafts, array or block items or row limits that do not
  * fit, select, number, size or link options that do not fit, an admin layout that names unknown tabs or fieldsets,
- * table `columns` that do not fit, or a field named `custom` in an `orderable` collection.
+ * table `columns` that do not fit, a `nested` parent field that does not fit, or a field named `custom` in an
+ * `orderable` collection.
  */
 export function checkSchema(
   schema: Schema,
@@ -91,6 +93,7 @@ export function checkSchema(
   for (const [name, collection] of Object.entries(collections)) {
     checkColumns(name, collection);
     checkThumbnailField(name, collection);
+    checkNested(name, collection);
     if (collection.orderable && Object.hasOwn(collection.fields, "custom"))
       fail(`field "${name}.custom" is a reserved field name in an orderable collection`);
   }

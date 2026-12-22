@@ -492,6 +492,65 @@ export default {
     empty: "Noch keine Einstellungen.",
     select: "Einstellung auswählen",
   },
+  nested: {
+    group: "Verschachtelung",
+    add: "Untergeordnet hinzufügen",
+    addItem: "{item} hinzufügen",
+    view: "Untergeordnete anzeigen",
+    viewItems: "{items} anzeigen",
+    count: "{count} untergeordnet",
+    countItems: "{count} {singular} | {count} {plural}",
+    empty: "Noch keine untergeordneten Einträge.",
+    emptyItems: "Noch keine {items}.",
+    missing: "Diese Ebene gibt es nicht, oder du hast keinen Zugriff darauf.",
+    levels: "Suchen in",
+    currentLevel: "Aktuelle Ebene",
+    allLevels: "Alle Ebenen",
+    otherMatches:
+      "{count} weiterer Treffer in anderen Ebenen | {count} weitere Treffer in anderen Ebenen",
+    show: "Anzeigen",
+    inside: "In {title}",
+    moved: 'Verschoben unter "{title}"',
+    movedTop: "Auf die oberste Ebene verschoben",
+    hasNested: "Es hat untergeordnete Einträge. Lösche oder verschiebe sie zuerst.",
+    move: "Verschieben",
+    moveText: 'Von "{from}" nach "{to}" verschieben?',
+    moveNested:
+      "Sein {count} untergeordneter Eintrag wird mitverschoben. | Seine {count} untergeordneten Einträge werden mitverschoben.",
+    moveToTop: 'Von "{from}" auf die oberste Ebene verschieben?',
+    moveFromTop: 'Von der obersten Ebene nach "{to}" verschieben?',
+    replaceOrder: "Reihenfolge dieser Ebene ersetzen",
+    replaceOrderText:
+      "Wenn du hier einen Eintrag verschiebst, wird die Reihenfolge dieser Liste zur eigenen Reihenfolge dieser Ebene. Andere Ebenen behalten ihre.",
+    needed: {
+      published:
+        "{count} untergeordneter Eintrag ist noch veröffentlicht. Nimm zuerst seine Veröffentlichung zurück oder verschiebe ihn. | {count} untergeordnete Einträge sind noch veröffentlicht. Nimm zuerst ihre Veröffentlichung zurück oder verschiebe sie.",
+      version:
+        "{count} untergeordneten Eintrag gibt es noch in dieser Sprache. Entferne oder verschiebe ihn zuerst. | {count} untergeordnete Einträge gibt es noch in dieser Sprache. Entferne oder verschiebe sie zuerst.",
+    },
+    parent: {
+      saveFirst: "Speichere zuerst den übergeordneten Eintrag",
+      publishFirst: "Veröffentliche zuerst den übergeordneten Eintrag",
+      unsaved:
+        '"{title}" gibt es noch nicht auf {language}. Speichere den Eintrag zuerst in dieser Sprache und mach dann hier weiter.',
+      unpublished:
+        '"{title}" ist noch nicht veröffentlicht. Du kannst hier Entwürfe speichern und sie danach veröffentlichen.',
+      unpublishedLocale:
+        '"{title}" ist auf {language} noch nicht veröffentlicht. Du kannst hier Entwürfe speichern und sie danach veröffentlichen.',
+      open: "Übergeordneten Eintrag öffnen",
+      moveUnsaved:
+        '"{title}" gibt es noch nicht auf {language}. Speichere den Eintrag zuerst in dieser Sprache und verschiebe diesen dann dorthin.',
+      moveUnpublished:
+        '"{title}" ist noch nicht veröffentlicht. Veröffentliche den Eintrag zuerst und verschiebe diesen dann dorthin.',
+      moveUnpublishedLocale:
+        '"{title}" ist auf {language} noch nicht veröffentlicht. Veröffentliche den Eintrag zuerst und verschiebe diesen dann dorthin.',
+    },
+    notice: {
+      title: "Untergeordnete Einträge",
+      description:
+        "{count} untergeordneter Eintrag liegt in diesem. | {count} untergeordnete Einträge liegen in diesem.",
+    },
+  },
   documents: {
     actions: "Dokumentaktionen",
     document: "Dokument",

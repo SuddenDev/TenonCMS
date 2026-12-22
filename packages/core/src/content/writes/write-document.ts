@@ -12,8 +12,12 @@ import { persistDocument } from "./persist-document.ts";
 import { guard } from "../../access/rule.ts";
 import { dropDenied } from "../../access/field-access.ts";
 import { ConflictError } from "../../errors.ts";
+import { nestedParentKey } from "../integrity/nested-stages.ts";
 import { requireUnscheduled } from "../../schedule/operations/require-unscheduled.ts";
 import type { Db } from "../../db/types.ts";
+import { bumpContentVersion } from "../../db/queries/meta/content-version.query.ts";
+import { levelsOf } from "../reads/read-documents.ts";
+import { lastSortOrder, setSortOrder } from "../../db/queries/documents/sort-order.query.ts";
 
 export type WriteMode = "save" | "draft" | "publish" | "deletion-effect";
 export type WriteOperation = "create" | "update" | "setGlobal";
@@ -53,7 +57,9 @@ export type WriteState = {
  * Drafts run before hooks and type checks, but skip custom validation, integrity and after-change hooks.
  * Publish compares hooks against published content. Deletion effects bypass access and reference checks.
  * A stale `updatedAt` throws a `ConflictError` after access and before any hook. A draft of a locale with a scheduled
- * publish throws a `ValidationError`: the schedule locks it.
+ * publish throws a `ValidationError`: the schedule locks it. A save or draft that gives a document of an orderable
+ * nested collection another parent puts it last in the custom order, so last in its new level. A document of a nested
+ * collection goes where its parent is first: see `requireParent()`.
  * @returns The document after read hooks, or `undefined` for a missing update target.
  */
 export async function writeDocument(core: Core, scope: Inner, request: WriteRequest) {
@@ -77,7 +83,13 @@ export async function writeDocument(core: Core, scope: Inner, request: WriteRequ
     throw new ConflictError([], "Changed since it was loaded", "CHANGED");
   const originalDoc =
     mode === "publish" ? await loadSource(database, name, id, "published", locale) : source;
-  const sourceData = locale && source ? withoutLocaleMeta(source) : source;
+  const sourceData =
+    locale && source
+      ? await withInheritedParent(database, name, locale, source, {
+          key: nestedParentKey({ core, target: name }),
+          perspective: sourcePerspective,
+        })
+      : source;
   const args = hookArgs(scope, name, { operation, id, originalDoc, draft: mode === "draft" });
   const state: WriteState = {
     core,
@@ -100,7 +112,60 @@ export async function writeDocument(core: Core, scope: Inner, request: WriteRequ
       ? request.input
       : await dropDenied(core, scope, name, accessOperation, request.input, sourceData);
   const preparedData = await prepareData(state, input);
-  return persistDocument(state, preparedData);
+  const level = await levelBefore(state);
+  const saved = await persistDocument(state, preparedData);
+  await placeMovedLast(state, level);
+  return saved;
+}
+
+// The data a localized write builds on. The first version of a language sits where the default language has the document,
+// so a write that names no parent keeps it in its level. A `null` in the input still puts it on the top level.
+async function withInheritedParent(
+  db: Db,
+  name: ContentTarget,
+  loc: Loc,
+  source: Record<string, any>,
+  { key, perspective }: { key?: string; perspective: Perspective },
+) {
+  const data = withoutLocaleMeta(source);
+  if (!key || !loc.keys.includes(key) || source.locales.includes(loc.locale)) return data;
+  const base = await loadSource(db, name, source.id, perspective, {
+    ...loc,
+    locale: loc.defaultLocale,
+  });
+  return { ...data, [key]: base?.[key] ?? null };
+}
+
+// The parent of a document as the admin's list shows it: with drafts, and from the default language while the language
+// has no version. `undefined` where a write gives no new place: outside an update of an orderable nested collection.
+async function levelBefore(state: WriteState): Promise<string | null | undefined> {
+  const { core, scope, target: name, operation, mode, id } = state;
+  if (operation !== "update" || !id || (mode !== "save" && mode !== "draft")) return undefined;
+  if (name.kind !== "collection") return undefined;
+  const entry = core.schema.collections[name.name];
+  if (!entry.orderable || !entry.nested) return undefined;
+  return levelInList(core, scope, name.name, id);
+}
+
+// A document that leaves its level for another goes last in the custom order. The place is one for every locale and
+// perspective, so it is last in its old level, too, wherever that level still shows. Without a custom order nothing
+// moves: unplaced documents keep their newest-first order.
+async function placeMovedLast(state: WriteState, before: string | null | undefined) {
+  const { core, scope, target: name, mode, id, database } = state;
+  if (before === undefined || !id) return;
+  const after = await levelInList(core, scope, name.name, id);
+  if (after === before) return;
+
+  const last = await lastSortOrder(database, name.name);
+  if (last === undefined) return;
+  await setSortOrder(database, name.name, id, last + 1);
+  // The live order changes with a draft, too, and a draft save does not bump.
+  if (mode === "draft") await bumpContentVersion(database);
+}
+
+async function levelInList(core: Core, scope: Inner, collection: string, id: string) {
+  const list = { ...scope, perspective: "drafts", fallback: true } as const;
+  return (await levelsOf(core, list, collection, [id])).get(id) ?? null;
 }
 
 /**

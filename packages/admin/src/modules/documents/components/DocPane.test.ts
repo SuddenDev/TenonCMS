@@ -1,0 +1,628 @@
+// @vitest-environment happy-dom
+import { createHead } from "@unhead/vue/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createApp, defineComponent, h, ref, type App } from "vue";
+import { createMemoryHistory, createRouter, RouterView, type RouteLocationRaw } from "vue-router";
+import { toast } from "vue-sonner";
+import { client, CmsError, schema } from "@/shared/api";
+import { pendingConfirm } from "@/shared/composables/useAction";
+import { i18n } from "@/shared/i18n";
+import { providePanes, useLocale } from "@/shared";
+import { TooltipProvider } from "@/shared/components/ui/tooltip";
+import { tableBackKey } from "@/modules/documents/fields";
+import { parentsChanged } from "@/modules/documents/composables/useParentGate";
+import DocPane from "./DocPane.vue";
+
+vi.mock("vue-sonner", () => ({ toast: vi.fn() }));
+
+let app: App | undefined;
+let router: ReturnType<typeof createRouter>;
+
+// A nested `talks`: `t1` holds three talks, `t2` none.
+beforeEach(() => {
+  schema.value = {
+    collections: {
+      talks: {
+        titleField: "title",
+        drafts: false,
+        nested: { parent: "parent" },
+        fields: {
+          title: { type: "text" },
+          parent: { type: "relation", collection: "talks", onDelete: "restrict" },
+        },
+      },
+    },
+  } as never;
+  vi.spyOn(client, "findById").mockImplementation((async (_: string, id: string) => ({
+    id,
+    title: id,
+  })) as never);
+  vi.spyOn(client, "find").mockResolvedValue([] as never);
+  vi.spyOn(client, "lock").mockResolvedValue({} as never);
+  vi.spyOn(client, "unlock").mockResolvedValue({} as never);
+  vi.spyOn(client, "countNested").mockImplementation((async (_: string, ids: string[]) =>
+    Object.fromEntries(ids.map((id) => [id, id === "t1" ? 3 : 0]))) as never);
+});
+
+afterEach(() => {
+  app?.unmount();
+  document.body.innerHTML = "";
+  pendingConfirm.value = undefined;
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.mocked(toast).mockReset();
+  useLocale().locale.value = undefined;
+});
+
+// `back`: the table the document was opened from.
+async function mount(path: string, props: Record<string, unknown> = {}, back?: RouteLocationRaw) {
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      {
+        path: "/content/collections/:name/:id",
+        component: defineComponent({
+          setup() {
+            return () => h(DocPane, { name: "talks", id: path.split(/[/?]/)[4]!, ...props });
+          },
+        }),
+      },
+      { path: "/presentation/collections/:name/:id", component: { render: () => null } },
+    ],
+  });
+  await router.push(path);
+  const View = defineComponent({
+    setup() {
+      const row = ref<HTMLElement>();
+      providePanes(row);
+      return () => h(TooltipProvider, () => h("div", { ref: row }, h(RouterView)));
+    },
+  });
+  app = createApp(View).use(i18n).use(router).use(createHead());
+  if (back) app.provide(tableBackKey, ref(back));
+  app.mount(document.body.appendChild(document.createElement("div")));
+  await settle();
+}
+
+const settle = () => new Promise((r) => setTimeout(r, 50));
+const q = (testid: string) => document.querySelector<HTMLElement>(`[data-testid="${testid}"]`);
+
+it("tells that a document has nested items and opens their level, closing the document", async () => {
+  await mount("/content/collections/talks/t1");
+
+  expect(q("nested-notice")!.textContent).toContain("3");
+  q("nested-notice-view")!.click();
+  await settle();
+
+  expect(router.currentRoute.value.path).toBe("/content/collections/talks");
+  expect(router.currentRoute.value.query).toEqual({ parent: "t1" });
+});
+
+it("shows no notice for a document without nested items", async () => {
+  await mount("/content/collections/talks/t2");
+
+  expect(q("nested-notice")).toBeNull();
+});
+
+it("shows no notice for a new document", async () => {
+  await mount("/content/collections/talks/new?parent=t1");
+
+  expect(q("nested-notice")).toBeNull();
+});
+
+it("shows the notice in a reference pane too", async () => {
+  await mount("/content/collections/talks/t1", { closable: true });
+
+  expect(q("nested-notice")).not.toBeNull();
+});
+
+it("counts nested items like the list, with the default language for untranslated ones", async () => {
+  Object.assign(schema.value, { localization: { locales: ["en", "de"], defaultLocale: "en" } });
+  schema.value.collections!.talks!.localized = true;
+  useLocale().locale.value = "de";
+  // The nested items of `t1` exist only in English.
+  vi.mocked(client.countNested).mockImplementation((async (
+    _: string,
+    ids: string[],
+    options: { fallback?: boolean },
+  ) => Object.fromEntries(ids.map((id) => [id, options.fallback ? 3 : 0]))) as never);
+  await mount("/content/collections/talks/t1");
+
+  expect(q("nested-notice")).not.toBeNull();
+});
+
+// Each talk sits in the parent given here, else on the top level.
+const withParents = (parents: Record<string, string>) =>
+  vi.mocked(client.findById).mockImplementation((async (_: string, id: string) => ({
+    id,
+    title: id,
+    parent: parents[id] ?? null,
+  })) as never);
+
+const pressSave = () =>
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ctrlKey: true, cancelable: true }));
+
+it("moves the list to the level of the open document when a save moves it", async () => {
+  withParents({ t2: "t1" });
+  vi.spyOn(client, "update").mockResolvedValue({ id: "t2", title: "t2", parent: null } as never);
+  await mount("/content/collections/talks/t2?parent=t1");
+  expect(router.currentRoute.value.query).toEqual({ parent: "t1" });
+
+  pressSave();
+
+  await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({}));
+  expect(router.currentRoute.value.path).toBe("/content/collections/talks/t2");
+  expect(toast).toHaveBeenCalledWith("Moved to the top level");
+});
+
+it("moves the list to the level of a document opened from another level, without a toast", async () => {
+  withParents({ t3: "t1" });
+  await mount("/content/collections/talks/t3");
+
+  expect(router.currentRoute.value.path).toBe("/content/collections/talks/t3");
+  expect(router.currentRoute.value.query).toEqual({ parent: "t1" });
+  expect(toast).not.toHaveBeenCalled();
+});
+
+it("moves the list to the parent of the default language for an untranslated document", async () => {
+  Object.assign(schema.value, { localization: { locales: ["en", "de"], defaultLocale: "en" } });
+  schema.value.collections!.talks!.localized = true;
+  useLocale().locale.value = "de";
+  vi.mocked(client.findById).mockImplementation((async (
+    _: string,
+    id: string,
+    options: { locale?: string },
+  ) =>
+    options.locale === "en"
+      ? { id, title: id, parent: "t1", locales: ["en"] }
+      : { id, locales: ["en"] }) as never);
+  await mount("/content/collections/talks/t3");
+
+  expect(router.currentRoute.value.query).toEqual({ parent: "t1" });
+});
+
+it("keeps the list on every level while a search covers them", async () => {
+  withParents({ t3: "t1" });
+  await mount("/content/collections/talks/t3?levels=all");
+
+  expect(router.currentRoute.value.query).toEqual({ levels: "all" });
+});
+
+it("keeps the list where it is for a document the route does not open", async () => {
+  withParents({ t3: "t1" });
+  await mount("/content/collections/talks/t2", { id: "t3", closable: true });
+
+  expect(router.currentRoute.value.query).toEqual({});
+});
+
+it("moves the list to the level a new document gets on its first save", async () => {
+  schema.value.collections!.talks!.drafts = true;
+  vi.spyOn(client, "createDraft").mockResolvedValue({
+    id: "t9",
+    title: "New",
+    parent: "t2",
+    publishedAt: null,
+  } as never);
+  await mount("/content/collections/talks/new");
+
+  const title = q("text-input") as HTMLInputElement;
+  title.value = "New";
+  title.dispatchEvent(new Event("input"));
+
+  await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({ parent: "t2" }));
+  expect(router.currentRoute.value.path).toBe("/content/collections/talks/t9");
+  expect(toast).toHaveBeenCalledWith('Moved under "t2"');
+});
+
+it("shows a skeleton while the document loads, and no title of a missing one", async () => {
+  let answer: (doc: unknown) => void = () => {};
+  vi.mocked(client.findById).mockImplementation((() => new Promise((r) => (answer = r))) as never);
+  await mount("/content/collections/talks/t2");
+
+  expect(q("doc-skeleton")).not.toBeNull();
+  expect(document.body.textContent).not.toContain("Untitled");
+
+  answer({ id: "t2", title: "Nuxt", parent: null });
+  await settle();
+  expect(q("doc-skeleton")).toBeNull();
+  expect(document.body.textContent).toContain("Nuxt");
+});
+
+it("shows a skeleton while another language loads", async () => {
+  Object.assign(schema.value, { localization: { locales: ["en", "de"], defaultLocale: "en" } });
+  schema.value.collections!.talks!.localized = true;
+  useLocale().locale.value = "en";
+  await mount("/content/collections/talks/t2");
+  expect(q("doc-skeleton")).toBeNull();
+  vi.mocked(client.findById).mockImplementation((() => new Promise(() => {})) as never);
+
+  useLocale().locale.value = "de";
+  await settle();
+
+  expect(q("doc-skeleton")).not.toBeNull();
+});
+
+it("shows no skeleton for a new document", async () => {
+  await mount("/content/collections/talks/new");
+
+  expect(q("doc-skeleton")).toBeNull();
+  expect(q("text-input")).not.toBeNull();
+});
+
+it("shows why a document did not load and loads it again on request", async () => {
+  vi.mocked(client.findById).mockRejectedValue(new Error("Offline"));
+  await mount("/content/collections/talks/t2");
+
+  expect(q("doc-skeleton")).toBeNull();
+  expect(q("doc-failure")!.textContent).toContain("Offline");
+
+  withParents({});
+  q("doc-retry")!.click();
+  await settle();
+  expect(q("doc-failure")).toBeNull();
+  expect(q("text-input")).not.toBeNull();
+});
+
+it("names the notice button with the labels of the collection", async () => {
+  schema.value.collections!.talks!.nested = {
+    parent: "parent",
+    itemLabels: { singular: "Session", plural: "Sessions" },
+  };
+  await mount("/content/collections/talks/t1");
+
+  expect(q("nested-notice-view")!.textContent).toContain("View nested Sessions");
+});
+
+it("blocks the delete button only while the document has nested items", async () => {
+  await mount("/content/collections/talks/t1");
+  expect(q("doc-delete-blocked")).not.toBeNull();
+  expect(q("doc-delete")).toBeNull();
+
+  app!.unmount();
+  document.body.innerHTML = "";
+  await mount("/content/collections/talks/t2");
+  expect(q("doc-delete-blocked")).toBeNull();
+  expect(q("doc-delete")).not.toBeNull();
+});
+
+// The state of a talk per language: `draft` or `live`. A missing language has no version.
+type States = Record<string, "draft" | "live">;
+
+// Localized `talks` with drafts, edited in German. `t2` sits inside `t1` in English.
+function german(
+  states: Record<string, States>,
+  { fallback = false, parents = { t2: "t1" } as Record<string, string> } = {},
+) {
+  Object.assign(schema.value, {
+    localization: { locales: ["en", "de"], defaultLocale: "en", fallback },
+  });
+  Object.assign(schema.value.collections!.talks!, { localized: true, drafts: true });
+  useLocale().locale.value = "de";
+  vi.mocked(client.findById).mockImplementation((async (
+    _: string,
+    id: string,
+    options: { locale?: string; fallback?: boolean } = {},
+  ) => {
+    const own = states[id]!;
+    const locale = options.locale ?? "en";
+    const read = !own[locale] && options.fallback ? "en" : locale;
+    return {
+      id,
+      title: own[read] ? `${id} ${read}` : null,
+      parent: (own[read] && parents[id]) || null,
+      publishedAt: own[read] === "live" ? "2026-12-01T10:00:00.000Z" : null,
+      hasDraft: own[read] === "draft",
+      locales: Object.keys(own),
+    };
+  }) as never);
+}
+
+const publishButton = () => q("doc-publish") as HTMLButtonElement;
+
+it("asks to save the parent first, and locks a first translation until it is saved", async () => {
+  const states: Record<string, States> = { t1: { en: "live" }, t2: { en: "live" } };
+  german(states);
+  await mount("/content/collections/talks/t2?parent=t1");
+
+  expect(q("parent-notice")!.textContent).toContain("Save the parent first");
+  expect(q("parent-notice")!.textContent).toContain("t1 en");
+  expect(q("doc-fields")!.hasAttribute("inert")).toBe(true);
+  expect(publishButton().disabled).toBe(true);
+
+  // Another pane saves the parent.
+  states.t1!.de = "draft";
+  parentsChanged();
+  await settle();
+  expect(q("parent-notice")!.textContent).toContain("Publish the parent first");
+  expect(q("doc-fields")!.hasAttribute("inert")).toBe(false);
+
+  states.t1!.de = "live";
+  parentsChanged();
+  await settle();
+  expect(q("parent-notice")).toBeNull();
+});
+
+it.each([
+  ["the level it sits in", { t2: "t1", t1: "t0" }, { parent: "t0" }],
+  ["the top level", { t2: "t1" }, {}],
+])("opens the parent in place of the document, and the list on %s", async (_, parents, query) => {
+  german({ t1: { en: "live" }, t2: { en: "live" } }, { parents });
+  const open = vi.fn();
+  await mount("/content/collections/talks/t2?parent=t1&levels=all&ref=talks:t3", { open });
+
+  q("parent-notice-open")!.click();
+  await settle();
+
+  expect(router.currentRoute.value.path).toBe("/content/collections/talks/t1");
+  expect(router.currentRoute.value.query).toEqual(query);
+  expect(open).not.toHaveBeenCalled();
+});
+
+it("opens the parent in place of the document and the panes next to it from the table", async () => {
+  german({ t1: { en: "live" }, t2: { en: "live" } });
+  const back = { path: "/content/collections/talks", query: { sort: "title" } };
+  await mount("/content/collections/talks/t2?sort=title&ref=talks:t3", {}, back);
+
+  q("parent-notice-open")!.click();
+  await settle();
+
+  expect(router.currentRoute.value.fullPath).toBe("/content/collections/talks/t1?sort=title");
+});
+
+it("opens the parent next to the page in the visual editor", async () => {
+  german({ t1: { en: "live" }, t2: { en: "live" } });
+  await mount("/content/collections/talks/t2", { previewing: true });
+
+  q("parent-notice-open")!.click();
+  await settle();
+
+  expect(router.currentRoute.value.path).toBe("/presentation/collections/talks/t1");
+});
+
+it("saves a first translation in the parent of the default language, and the list keeps its level", async () => {
+  german({ t1: { en: "live", de: "live" }, t2: { en: "live" } });
+  const updateDraft = vi.spyOn(client, "updateDraft").mockResolvedValue({
+    id: "t2",
+    title: "Neu",
+    parent: "t1",
+    publishedAt: null,
+    hasDraft: true,
+    locales: ["en", "de"],
+  } as never);
+  await mount("/content/collections/talks/t2?parent=t1");
+  expect(updateDraft).not.toHaveBeenCalled();
+
+  const title = q("text-input") as HTMLInputElement;
+  title.value = "Neu";
+  title.dispatchEvent(new Event("input", { bubbles: true }));
+  await settle();
+  pressSave();
+  await settle();
+
+  expect(updateDraft.mock.calls[0]![2]).toMatchObject({ title: "Neu", parent: "t1" });
+  expect(router.currentRoute.value.query).toEqual({ parent: "t1" });
+});
+
+it("allows drafts, but no publish, under a parent that is only a draft", async () => {
+  german({ t1: { en: "live", de: "draft" }, t2: { en: "live", de: "draft" } });
+  await mount("/content/collections/talks/t2?parent=t1");
+
+  expect(q("parent-notice")!.textContent).toContain("Publish the parent first");
+  expect(q("doc-fields")!.hasAttribute("inert")).toBe(false);
+  expect(publishButton().disabled).toBe(true);
+});
+
+it("keeps a live document publishable after its parent was unpublished", async () => {
+  german({ t1: { en: "live", de: "draft" }, t2: { en: "live", de: "live" } });
+  await mount("/content/collections/talks/t2?parent=t1");
+
+  expect(q("parent-notice")).toBeNull();
+});
+
+it("shows no parent notice where the site falls back to the default language", async () => {
+  german({ t1: { en: "live" }, t2: { en: "live" } }, { fallback: true });
+  await mount("/content/collections/talks/t2?parent=t1");
+
+  expect(q("parent-notice")).toBeNull();
+  expect(q("doc-fields")!.hasAttribute("inert")).toBe(false);
+});
+
+it("locks a new document inside a parent without a version in the language", async () => {
+  german({ t1: { en: "live" } });
+  await mount("/content/collections/talks/new?parent=t1");
+
+  expect(q("parent-notice")!.textContent).toContain("Save the parent first");
+  expect(q("doc-fields")!.hasAttribute("inert")).toBe(true);
+});
+
+it("asks to publish the parent first without languages, too", async () => {
+  schema.value.collections!.talks!.drafts = true;
+  vi.mocked(client.findById).mockImplementation((async (_: string, id: string) => ({
+    id,
+    title: id,
+    parent: id === "t2" ? "t1" : null,
+    publishedAt: null,
+    hasDraft: true,
+  })) as never);
+  await mount("/content/collections/talks/t2?parent=t1");
+
+  expect(q("parent-notice")!.textContent).toContain("Publish the parent first");
+  expect(publishButton().disabled).toBe(true);
+});
+
+const nestedConflict = (count: number) =>
+  new CmsError(409, {
+    message: "Unpublish or move the nested documents first",
+    code: "NESTED",
+    references: Array.from({ length: count }, (_, i) => ({ collection: "talks", id: `n${i}` })),
+  });
+
+it("names the published nested documents that keep it from an unpublish, and leads to them", async () => {
+  german({ t1: { en: "live", de: "live" } });
+  vi.spyOn(client, "unpublish").mockRejectedValue(nestedConflict(2));
+  await mount("/content/collections/talks/t1");
+
+  q("doc-publish-options")!.click();
+  await settle();
+  q("doc-unpublish")!.click();
+  await settle();
+  q("doc-unpublish-confirm")!.click();
+  await settle();
+
+  expect(pendingConfirm.value!.question).toContain("2 nested documents are still published");
+  pendingConfirm.value!.answer(true);
+  await settle();
+  expect(router.currentRoute.value.path).toBe("/content/collections/talks");
+  expect(router.currentRoute.value.query).toEqual({ parent: "t1" });
+});
+
+it("keeps the document open when the editor stays, after a refused discard", async () => {
+  german({ t1: { en: "live", de: "draft" } });
+  vi.stubGlobal("confirm", () => true);
+  vi.spyOn(client, "discard").mockRejectedValue(nestedConflict(1));
+  await mount("/content/collections/talks/t1");
+
+  q("doc-discard")!.click();
+  await settle();
+
+  expect(pendingConfirm.value!.question).toContain("1 nested document still has a version");
+  pendingConfirm.value!.answer(false);
+  await settle();
+  expect(router.currentRoute.value.path).toBe("/content/collections/talks/t1");
+  expect(q("doc-publish")).not.toBeNull();
+});
+
+const openActions = async () => {
+  q("doc-actions")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  q("doc-actions")!.click();
+  await settle();
+};
+const inTable = { path: "/content/collections/talks", query: { sort: "title" } };
+
+it("offers the parent, the nested items and a new one in the document's menu", async () => {
+  withParents({ t1: "t0" });
+  await mount("/content/collections/talks/t1?parent=t0");
+  await openActions();
+
+  expect(q("doc-open-parent")).not.toBeNull();
+  expect(q("doc-view-nested")).not.toBeNull();
+  expect(q("doc-add-nested")).not.toBeNull();
+});
+
+it("offers only a new nested item for a top level document without any", async () => {
+  await mount("/content/collections/talks/t2");
+  await openActions();
+
+  expect(q("doc-nesting")).not.toBeNull();
+  expect(q("doc-open-parent")).toBeNull();
+  expect(q("doc-view-nested")).toBeNull();
+  expect(q("doc-add-nested")).not.toBeNull();
+});
+
+it("offers only the parent for a new document", async () => {
+  await mount("/content/collections/talks/new?parent=t1");
+  await openActions();
+
+  expect(q("doc-open-parent")).not.toBeNull();
+  expect(q("doc-view-nested")).toBeNull();
+  expect(q("doc-add-nested")).toBeNull();
+});
+
+it("shows no nesting in the menu of a collection that is not nested, or when nothing applies", async () => {
+  schema.value.collections!.talks!.access = { create: false } as never;
+  await mount("/content/collections/talks/t2");
+  await openActions();
+  expect(q("doc-nesting")).toBeNull();
+
+  app!.unmount();
+  document.body.innerHTML = "";
+  Object.assign(schema.value.collections!.talks!, { access: undefined, nested: undefined });
+  await mount("/content/collections/talks/t2");
+  await openActions();
+  expect(q("doc-nesting")).toBeNull();
+});
+
+it.each([
+  ["doc-open-parent", "/content/collections/talks/t0"],
+  ["doc-view-nested", "/content/collections/talks?parent=t1"],
+  ["doc-add-nested", "/content/collections/talks/new?parent=t1"],
+])("leads from %s to %s", async (entry, to) => {
+  withParents({ t1: "t0" });
+  await mount("/content/collections/talks/t1?parent=t0&ref=talks:t3");
+  await openActions();
+
+  q(entry)!.click();
+  await settle();
+
+  expect(router.currentRoute.value.fullPath).toBe(to);
+});
+
+it("filters the table by the parent to show the nested items", async () => {
+  await mount("/content/collections/talks/t1?sort=title&q=Vue&ref=talks:t3", {}, inTable);
+
+  q("nested-notice-view")!.click();
+  await settle();
+
+  expect(router.currentRoute.value.path).toBe("/content/collections/talks");
+  expect(router.currentRoute.value.query).toEqual({ sort: "title", f: ["parent:in:t1"] });
+});
+
+it("adds a nested item from the table, and leaves its parent out of the way back", async () => {
+  vi.spyOn(client, "create").mockResolvedValue({ id: "t9", title: "Neu" } as never);
+  await mount("/content/collections/talks/t1?sort=title", {}, inTable);
+  await openActions();
+  q("doc-add-nested")!.click();
+  await settle();
+  expect(router.currentRoute.value.fullPath).toBe(
+    "/content/collections/talks/new?sort=title&parent=t1",
+  );
+
+  app!.unmount();
+  document.body.innerHTML = "";
+  await mount("/content/collections/talks/new?sort=title&parent=t1", {}, inTable);
+  pressSave();
+  await settle();
+  expect(router.currentRoute.value.fullPath).toBe("/content/collections/talks/t9?sort=title");
+});
+
+const pick = async (testid: string) => {
+  q(testid)!.click();
+  await settle();
+};
+
+it.each([
+  ["a translation", { en: "live", de: "live" }, "doc-remove-translation", "removeLocale"],
+  ["every draft", { en: "draft", de: "draft" }, "doc-discard-all", "discard"],
+] as const)(
+  "names the nested documents that keep %s from being removed, and leads to them",
+  async (_, states, entry, method) => {
+    german({ t1: states });
+    const refused = vi.spyOn(client, method).mockRejectedValue(nestedConflict(2));
+    await mount("/content/collections/talks/t1");
+    await openActions();
+
+    await pick(entry);
+    await pick("doc-action-confirm");
+
+    expect(refused).toHaveBeenCalledOnce();
+    expect(pendingConfirm.value!.question).toContain("2 nested documents still have a version");
+    pendingConfirm.value!.answer(true);
+    await settle();
+    expect(router.currentRoute.value.fullPath).toBe("/content/collections/talks?parent=t1");
+  },
+);
+
+it("shows another error of a removal as it is, without a question about nested documents", async () => {
+  german({ t1: { en: "live", de: "live" } });
+  const failure = new CmsError(500, { message: "Database is locked" });
+  vi.spyOn(client, "removeLocale").mockRejectedValue(failure);
+  await mount("/content/collections/talks/t1");
+  await openActions();
+
+  await pick("doc-remove-translation");
+  await pick("doc-action-confirm");
+
+  expect(pendingConfirm.value).toBeUndefined();
+  expect(document.body.textContent).toContain("Database is locked");
+  expect(router.currentRoute.value.path).toBe("/content/collections/talks/t1");
+});

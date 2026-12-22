@@ -31,7 +31,7 @@ export type SchemaFor = (visitor: Caller) => Promise<Record<string, any>>;
 
 /**
  * Serializes the schema once, without hooks or other functions, with each collection's resolved `view` and
- * `columns`. With `localization`, it adds the locales and the default locale, and `translations: true` when the
+ * `columns`. With `localization`, it adds the locales, the default locale and the fallback, and `translations: true` when the
  * global `translations` is the built-in one of the translations, not a site's own.
  * @returns The JSON without permissions. `withPermissions()` adds them to a copy per caller.
  * @throws For an option that is not JSON, such as a `BigInt`.
@@ -69,6 +69,7 @@ export function schemaJson(
     publicSchema.localization = {
       locales: localization.locales,
       defaultLocale: localization.defaultLocale,
+      fallback: localization.fallback,
       ...(translations && { translations: true }),
     };
   publicSchema.roles = roles;

@@ -39,7 +39,7 @@ A joined query reads two tables with the same column names, so conditions and `O
 | `migrations/sync-localized.ts` | `syncLocalized()`: moves values between shared data and locale rows when the localized keys change.                        |
 | `queries/document-sql.ts`      | Shared perspective, JSON, row-column and ID expressions, and `holdsAt()` for reference scans.                              |
 | `queries/filter-sql.ts`        | `Filter`, `filterCondition()` and `valueAt()`: the SQL of the keys a find filters and sorts by.                            |
-| `queries/documents/`           | Find and count, load, batched ID reads, insert, update, delete and the custom order (`sort-order`).                        |
+| `queries/documents/`           | Find and count, load, batched ID reads, insert, update, delete and the custom order (`sort-order`), per level too.         |
 | `queries/globals/`             | Load and publish globals.                                                                                                  |
 | `queries/drafts/`              | Insert, save, discard and unpublish pending document and global versions.                                                  |
 | `queries/locales/`             | Upsert, discard, unpublish, delete and load the locale rows of a document or global.                                       |

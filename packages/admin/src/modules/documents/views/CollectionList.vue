@@ -16,12 +16,12 @@ const name = route.params.name as string;
 const wide = useMediaQuery("(width >= 40rem)");
 const table = computed(() => schema.value.collections?.[name]?.view === "table" && wide.value);
 
-// Without `ref`, which belongs to the open document.
+// Without `ref` and `parent`, which belong to the open document.
 provide(
   tableBackKey,
   computed(() => {
     if (!table.value) return undefined;
-    const { ref: _, ...query } = route.query;
+    const { ref: _, parent: __, ...query } = route.query;
     return { path: `${CONTENT}/collections/${name}`, query };
   }),
 );

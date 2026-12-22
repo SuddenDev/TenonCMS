@@ -6,8 +6,9 @@ import { useHead } from "@unhead/vue";
 import { computed, inject, provide, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { text } from "@/shared/i18n";
-import { useRouter } from "vue-router";
-import { client, schema, type Data, type Fields } from "@/shared/api";
+import { useRoute, useRouter } from "vue-router";
+import { client, CmsError, schema, type Data, type Fields } from "@/shared/api";
+import { askConfirm } from "@/shared/composables/useAction";
 import { can } from "@/shared/access";
 import {
   keepPaneKey,
@@ -19,6 +20,7 @@ import {
 } from "@/modules/documents/fields";
 import DocCrumbs from "@/modules/documents/components/DocCrumbs.vue";
 import DocForm from "@/modules/documents/components/DocForm.vue";
+import DocSkeleton from "@/modules/documents/components/DocSkeleton.vue";
 import DocActions from "@/modules/documents/components/DocActions.vue";
 import VersionHistory from "@/modules/documents/components/VersionHistory.vue";
 import StatusBadges from "@/modules/documents/components/StatusBadges.vue";
@@ -26,12 +28,22 @@ import { useTranslations } from "@/modules/documents/composables/useTranslations
 import type { SyncChoice } from "../../../../../core/src/content/writes/sync-structure";
 import { useLock } from "@/modules/documents/composables/useLock";
 import LockNotice from "@/modules/documents/components/LockNotice.vue";
+import NestedItemsNotice from "@/modules/documents/components/NestedItemsNotice.vue";
+import ParentNotice from "@/modules/documents/components/ParentNotice.vue";
 import ScheduledNotice from "@/modules/documents/components/ScheduledNotice.vue";
 import ScheduleDialog from "@/modules/documents/components/ScheduleDialog.vue";
 import PreviewButtons from "@/modules/preview/components/PreviewButtons.vue";
 import { useSchedules } from "@/modules/documents/composables/useSchedules";
+import { useLevelFollow } from "@/modules/documents/composables/useLevelFollow";
+import { useNestedCounts } from "@/modules/documents/composables/useNestedCounts";
+import { parentsChanged, useParentGate } from "@/modules/documents/composables/useParentGate";
+import { useNestedLabels } from "@/modules/documents/composables/useNestedLabels";
+import { useListLocale } from "@/modules/documents/composables/useListLocale";
+import { writeState } from "@/modules/documents/table/url-state";
+import { levelOf, levelQuery, levelRoute, parentIdOf } from "@/modules/documents/nested";
 import { Pane, Icon, useLocale, usePerspective } from "@/shared";
 import { Button } from "@/shared/components/ui/button";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import PaneActionsSeparator from "@/shared/components/pane/PaneActionsSeparator.vue";
 import WithTooltip from "@/shared/components/WithTooltip.vue";
 
@@ -64,16 +76,29 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const doc = ref<Record<string, unknown> | null>(null);
 const initial = ref<Record<string, unknown>>({});
+// Why the document did not load. Without it and without `doc`, the document is loading.
+const failure = ref("");
 
 const router = useRouter();
-const reload = inject(reloadKey, () => {});
+const route = useRoute();
+const reloadList = inject(reloadKey, () => {});
+// MUST run after every write of this pane.
+function reload() {
+  parentsChanged();
+  reloadList();
+}
 const keepPane = inject(keepPaneKey, () => {});
 const back = inject(tableBackKey, undefined);
-// The table keeps its sort and filters in the query, so a path to a document of the same collection carries it.
-const docPath = (id: string) => ({
-  path: `${CONTENT}/collections/${props.name}/${id}`,
-  ...(back?.value && { query: router.currentRoute.value.query }),
-});
+// The table keeps its sort and filters in the query, so a path to a document of the same collection carries it. The pane
+// list of a nested collection keeps its level there.
+// In the table, `parent` only starts a new document, so the document's own path leaves it out.
+const docPath = (id: string) => {
+  const { parent: _, ...table } = router.currentRoute.value.query;
+  return {
+    path: `${CONTENT}/collections/${props.name}/${id}`,
+    query: back?.value ? table : levelQuery(levelOf(router.currentRoute.value.query)),
+  };
+};
 // The breadcrumb leads back to the table. A reference pane has none.
 const crumbs = computed(() => (props.closable ? undefined : back?.value));
 if (props.open) provide(openRefKey, props.open);
@@ -86,6 +111,23 @@ provide(
   computed(() => ({ collection: props.name, ...(isNew.value ? {} : { id: docId.value }) })),
 );
 const collection = computed(() => schema.value.collections?.[props.name]);
+// A new document opened in a level of a nested collection starts inside that level's document.
+const startParent = () => {
+  const nested = collection.value?.nested;
+  const { parent } = levelOf(route.query);
+  return nested && parent && !props.closable ? { [nested.parent]: parent } : {};
+};
+// A document with nested documents cannot be deleted. They count as in the list: an untranslated one counts with its
+// default language, so the pane and the list's badge agree.
+const listLocale = useListLocale(() => collection.value);
+const nested = useNestedCounts(
+  props.name,
+  () => collection.value,
+  () => listLocale.localeOptions.value,
+);
+const nestedCount = computed(() => nested.counts.value[docId.value] ?? 0);
+const nestedLabels = useNestedLabels(() => collection.value);
+const levelFollow = useLevelFollow(props.name);
 const drafts = computed(() => collection.value?.drafts !== false);
 // The Published view shows the live version. An edit there would replace the pending draft, so the form is inert.
 const published = computed(() => drafts.value && usePerspective().perspective === "published");
@@ -101,6 +143,34 @@ const lock = useLock({
   onRegain: load,
 });
 const readOnly = computed(() => published.value || !editable.value || !!lock.holder.value);
+// The notice shows for a saved document with nested documents.
+const hasNestedItems = computed(() => !isNew.value && nestedCount.value > 0);
+// The level of its nested documents closes the document, which is not in it. The table has no levels, so it filters by
+// the parent and keeps only its order.
+function viewNested() {
+  const id = docId.value;
+  if (!back?.value)
+    return router.push(
+      levelRoute(props.name, { id, query: route.query }, { parent: id, all: false }),
+    );
+
+  const { ref: _, parent: __, ...table } = route.query;
+  const sort = typeof table.sort === "string" ? table.sort : undefined;
+  const filters = [{ key: collection.value!.nested!.parent, op: "in" as const, value: [id] }];
+  return router.push({
+    path: `${CONTENT}/collections/${props.name}`,
+    query: writeState(table, { sort, q: "", page: 1, filters }),
+  });
+}
+// The new document starts inside this one, and the list shows its level. The table keeps its query for the way back.
+function addNested() {
+  const { ref: _, ...table } = route.query;
+  const level = levelQuery({ parent: docId.value, all: false });
+  return router.push({
+    path: `${CONTENT}/collections/${props.name}/new`,
+    query: back?.value ? { ...table, ...level } : level,
+  });
+}
 // Scheduling needs a saved document and the `update` rule.
 const schedulable = computed(
   () => !!collection.value?.schedule && drafts.value && editable.value && !isNew.value,
@@ -144,7 +214,7 @@ const title = () =>
         (collection.value &&
           (doc.value?.[titleField(collection.value)] ||
             tr.defaults.value?.[titleField(collection.value)])) ||
-          t("documents.untitled"),
+          (doc.value || failure.value ? t("documents.untitled") : t("common.loading")),
       );
 
 if (!props.closable) useHead({ title });
@@ -157,20 +227,33 @@ function show(d: Record<string, unknown>) {
 }
 
 // Loads the document in the active language. A later load wins, so a quick language switch shows the last one.
+// An error shows in place of the document. With a document on show, it goes to the caller.
 let loads = 0;
 async function load() {
   const at = ++loads;
+  failure.value = "";
   if (isNew.value) {
     doc.value = {};
+    initial.value = startParent();
     return;
   }
 
   const id = docId.value;
-  const d = await client.findById(props.name, id, { populate: false, ...tr.read() });
-  if (at !== loads) return;
+  try {
+    const d = await withListedParent(
+      await client.findById(props.name, id, { populate: false, ...tr.read() }),
+    );
+    if (at !== loads) return;
+    show(d);
+  } catch (e) {
+    if (at !== loads) return;
+    if (doc.value) throw e;
+    failure.value = (e as Error).message;
+    return;
+  }
 
-  show(d);
   tr.refresh();
+  void nested.refresh([id]);
 
   if (joins.value.length) {
     const populate = Object.fromEntries(joins.value.map((j) => [j.key, true]));
@@ -180,6 +263,68 @@ async function load() {
   }
 }
 load();
+
+// A document without a version in the active language has no parent there. The form starts with the parent the list
+// shows it under, so its first save stays in that level.
+async function withListedParent(d: Record<string, unknown>) {
+  const key = collection.value?.nested?.parent;
+  if (!key || listLocale.isTranslated(d) || d[key]) return d;
+  const listed = await client.findById(props.name, d.id as string, {
+    populate: false,
+    ...listLocale.localeOptions.value,
+  });
+  return { ...d, [key]: parentIdOf(listed[key]) ?? null };
+}
+
+// The parent of the open document as the list sees it: an untranslated document has its default language's.
+// `undefined` while unknown.
+const openParent = computed(() => {
+  const key = collection.value?.nested?.parent;
+  if (!key || isNew.value || !doc.value) return undefined;
+  const source = listLocale.isTranslated(doc.value) ? doc.value : tr.defaults.value;
+  return source ? parentIdOf(source[key]) : undefined;
+});
+// A document goes where its parent is first: the notice says what is missing, and saving or publishing waits for it.
+const parentId = computed(() =>
+  isNew.value ? (startParent()[collection.value?.nested?.parent ?? ""] ?? null) : openParent.value,
+);
+const gate = useParentGate(props.name, () => ({
+  parent: parentId.value,
+  first: isNew.value || (!!doc.value && !listLocale.isTranslated(doc.value)),
+  live: !!doc.value?.publishedAt,
+}));
+// The parent replaces this document and the panes next to it, and the list shows the level the parent sits in.
+function openParentDoc() {
+  if (!parentId.value) return;
+  const at = `collections/${props.name}/${parentId.value}`;
+  if (props.previewing) return router.push(`/presentation/${at}`);
+  // `ref` holds the panes next to this document.
+  const { ref: _, ...table } = router.currentRoute.value.query;
+  const query = back?.value ? table : levelQuery({ parent: gate.level.value, all: false });
+  return router.push({ path: `${CONTENT}/${at}`, query });
+}
+// The Nesting entries of the document's menu.
+const nesting = computed(() => {
+  if (!collection.value?.nested || !doc.value) return undefined;
+  return {
+    parent: parentId.value ? t("nested.parent.open") : undefined,
+    view: hasNestedItems.value ? nestedLabels.view() : undefined,
+    add: !isNew.value && can(collection.value, "create") ? nestedLabels.add() : undefined,
+  };
+});
+const waits = computed(() => (doc.value && !readOnly.value ? gate.blocked.value : undefined));
+// The list follows the level of the open document, also when the route changes, as when a new document gets its id
+// on its first save. A new parent while the document stays open is a move, and so is the level a new document lands
+// in.
+let fresh = props.id === "new";
+watch(
+  [openParent, () => route.params.id, () => route.query.parent, () => route.query.levels],
+  async ([parent], [before]) => {
+    if (parent === undefined) return;
+    const moved = fresh || (before !== undefined && before !== parent);
+    if ((await levelFollow(docId.value, parent, moved)) !== undefined) fresh = false;
+  },
+);
 
 // The form unmounts meanwhile, so no edit lands in the wrong language. The history is per language, so it closes.
 watch(tr.active, () => {
@@ -260,8 +405,25 @@ function publishNow() {
   form.value?.publish();
 }
 
+// Nested documents keep their parent: core refuses to unpublish it or to remove its version while they need it. The
+// question names how many, and a yes opens their level. The refusal counts as answered either way.
+async function withNested<T>(kind: "published" | "version", action: () => Promise<T>) {
+  try {
+    return await action();
+  } catch (e) {
+    if (!(e instanceof CmsError) || e.status !== 409 || e.body?.code !== "NESTED") throw e;
+
+    const count = e.body.references.length;
+    if (await askConfirm(nestedLabels.view(), t(`nested.needed.${kind}`, { count }, count)))
+      viewNested();
+    throw new DeletionCancelled();
+  }
+}
+
 async function unpublish() {
-  show(await client.unpublish(props.name, docId.value, saveOptions()));
+  show(
+    await withNested("published", () => client.unpublish(props.name, docId.value, saveOptions())),
+  );
   tr.refresh();
   reload();
   emit("saved", doc.value ?? undefined);
@@ -269,8 +431,10 @@ async function unpublish() {
 
 // A document that was never published is deleted.
 async function discard() {
-  const kept = await withLinkedDeletion((options) =>
-    client.discard(props.name, docId.value, { ...tr.write(), ...options }),
+  const kept = await withNested("version", () =>
+    withLinkedDeletion((options) =>
+      client.discard(props.name, docId.value, { ...tr.write(), ...options }),
+    ),
   );
 
   reload();
@@ -323,7 +487,7 @@ const copy = (from: string, to: string) =>
 
 const removeLocale = (l: string) =>
   translate(async () => {
-    await tr.remove(l);
+    await withNested("version", () => tr.remove(l));
     // The active language is gone: the switch loads the default one.
     locale.value = defaultLocale.value;
   });
@@ -336,7 +500,7 @@ const setStructure = (sync: SyncChoice) =>
 
 const discardAll = () =>
   translate(async () => {
-    if ((await tr.discardAll()) === null) emit("deleted");
+    if ((await withNested("version", tr.discardAll)) === null) emit("deleted");
     else await load();
   });
 
@@ -387,6 +551,7 @@ async function remove() {
           :languages="languages"
           :scheduled="schedules.jobs.value"
         />
+        <Skeleton v-else-if="drafts && !failure" class="h-4 w-20" />
       </div>
     </template>
     <template #actions="{ expanded, toggleExpand, stacked }">
@@ -399,11 +564,15 @@ async function remove() {
       <DocActions
         :history="!isNew && editable && !history"
         :duplicate="!isNew && !history && can(collection, 'create')"
+        :nesting="nesting"
         :languages="readOnly ? undefined : languages"
         :locale="tr.active.value"
         :default-locale="defaultLocale"
         @history="openHistory"
         @duplicate="duplicate"
+        @open-parent="openParentDoc"
+        @view-nested="viewNested"
+        @add-nested="addNested"
         @copy="copy"
         @remove="removeLocale"
         @discard-all="discardAll"
@@ -458,6 +627,19 @@ async function remove() {
         <p v-if="collection.description" class="text-muted-foreground mt-2 text-sm">
           {{ text(collection.description) }}
         </p>
+        <ParentNotice
+          v-if="waits"
+          :blocked="waits"
+          :title="gate.title.value"
+          :locale="tr.active.value"
+          @open="openParentDoc"
+        />
+        <NestedItemsNotice
+          v-if="hasNestedItems"
+          :count="nestedCount"
+          :view="nestedLabels.view()"
+          @view="viewNested"
+        />
         <template v-if="!isNew">
           <section v-for="j in joins" :key="j.key" class="mt-4">
             <h2 class="text-muted-foreground mb-1 text-xs">{{ text(j.field.label) ?? j.key }}</h2>
@@ -492,6 +674,10 @@ async function remove() {
         v-bind="drafts ? { saveDraft, publish, unpublish, discard } : { save }"
         :schedulable="schedulable"
         :scheduled-at="schedules.publishJob.value?.runAt"
+        :locked="waits === 'save'"
+        :publish-blocked="
+          waits && t(waits === 'save' ? 'nested.parent.saveFirst' : 'nested.parent.publishFirst')
+        "
         :is-new="props.id === 'new'"
         :localized="tr.localized.value"
         :defaults="tr.defaults.value"
@@ -500,11 +686,23 @@ async function remove() {
         @change="emit('change', $event)"
         @schedule="scheduling = true"
       >
+        <WithTooltip
+          v-if="!isNew && can(collection, 'delete', doc) && nestedCount"
+          :label="t('nested.hasNested')"
+        >
+          <!-- A disabled button gets no pointer events, so the wrapper shows the reason. -->
+          <span tabindex="0" data-testid="doc-delete-blocked">
+            <Button type="button" variant="ghost" size="sm" disabled>
+              {{ t("common.delete") }}
+            </Button>
+          </span>
+        </WithTooltip>
         <Button
-          v-if="!isNew && can(collection, 'delete', doc)"
+          v-else-if="!isNew && can(collection, 'delete', doc)"
           type="button"
           variant="ghost"
           size="sm"
+          data-testid="doc-delete"
           @click="remove"
         >
           {{ t("common.delete") }}
@@ -522,5 +720,17 @@ async function remove() {
         @publish="publishNow"
       />
     </div>
+    <div
+      v-else-if="failure"
+      role="alert"
+      class="flex flex-col items-start gap-3 px-6 pt-10 text-sm sm:px-8"
+      data-testid="doc-failure"
+    >
+      <p class="text-destructive">{{ failure }}</p>
+      <Button type="button" variant="outline" size="sm" data-testid="doc-retry" @click="load">
+        {{ t("common.retry") }}
+      </Button>
+    </div>
+    <DocSkeleton v-else />
   </Pane>
 </template>

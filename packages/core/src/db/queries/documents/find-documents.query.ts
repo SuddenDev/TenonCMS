@@ -60,6 +60,30 @@ export async function countDocs(db: Db, collection: string, options: Query = {})
   return Number(row.count);
 }
 
+/**
+ * The number of documents that {@link findDocs} would return, per value of `key`. `key` MUST be checked against the
+ * schema first.
+ * @returns A count for each value that at least one matching document has. Documents without a value are left out.
+ */
+export async function countDocsBy(
+  db: Db,
+  collection: string,
+  key: string,
+  options: Query = {},
+): Promise<Map<string, number>> {
+  const value = valueAt(db, key, options.fields, options.perspective, options.loc);
+  // `GROUP BY 1` names the selected value, so Postgres does not compare two copies of its parameters.
+  const rows = await matching(db, collection, options)
+    .clearSelect()
+    .select([value.as("value"), sql<number | string>`COUNT(*)`.as("count")])
+    .groupBy(sql`1`)
+    .execute();
+
+  const counts = new Map<string, number>();
+  for (const { value: v, count } of rows) if (typeof v === "string") counts.set(v, Number(count));
+  return counts;
+}
+
 // The rows a perspective sees that match every condition.
 function matching(
   db: Db,

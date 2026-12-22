@@ -1,5 +1,6 @@
 import { sql } from "kysely";
 import type { Db } from "../../types.ts";
+import { inIds } from "../document-sql.ts";
 
 /**
  * The place of a document in the custom order of its collection.
@@ -37,6 +38,36 @@ export async function nearestSortOrder(
     .where("id", "not in", exclude)
     .executeTakeFirst();
   return row?.place ?? undefined;
+}
+
+/**
+ * The highest place in the custom order of a collection.
+ * @returns The place, or `undefined` when no reorder has placed a document yet.
+ */
+export async function lastSortOrder(db: Db, collection: string) {
+  const row = await db
+    .selectFrom("cms_documents")
+    .select((eb) => eb.fn.max("sort_order").as("place"))
+    .where("collection", "=", collection)
+    .executeTakeFirst();
+  return row?.place == null ? undefined : Number(row.place);
+}
+
+/**
+ * Orders `ids` among themselves in the places they hold now: the lowest place goes to the first id, and so on. The other
+ * documents of the collection keep theirs, so a level of a nested collection takes a new order alone. Every id MUST have
+ * a place, e.g. after {@link placeUnordered}.
+ */
+export async function reslotSortOrder(db: Db, collection: string, ids: readonly string[]) {
+  if (!ids.length) return;
+  const rows = await db
+    .selectFrom("cms_documents")
+    .select("sort_order")
+    .where("collection", "=", collection)
+    .where(inIds(db, ids))
+    .execute();
+  const places = rows.map((r) => Number(r.sort_order)).sort((a, b) => a - b);
+  for (const [i, id] of ids.entries()) await setSortOrder(db, collection, id, places[i]!);
 }
 
 /** Sets the place of one document. */

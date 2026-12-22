@@ -10,6 +10,7 @@ import type {
   Doc,
   GlobalMeta,
   Locale,
+  NestedName,
   OrderableName,
   OrderKey,
   ReadOptions,
@@ -127,6 +128,17 @@ export type Client<C extends { schema: Schema } = RegisteredCms> = {
     collection: K,
     options?: CountOptions<CollectionFields<C, K>, Locale<C>, OrderKey<Collections<C>[K]>>,
   ): Promise<number>;
+
+  /**
+   * Returns the number of documents inside each of `ids` in a `nested` collection, under the same rules as `find`. An
+   * id with none counts `0`. No ids send no request. At most 100 ids.
+   * `GET /_tenon/collections/:collection/nested-counts`
+   */
+  countNested<K extends NestedName<Collections<C>> & keyof Collections<C>>(
+    collection: K,
+    ids: readonly string[],
+    options?: { locale?: Locale<C>; fallback?: boolean },
+  ): Promise<Record<string, number>>;
 
   /** Returns the first document that matches `where` (the newest, unless `sort` says otherwise), or `undefined`. */
   findOne<K extends keyof Collections<C> & string, const O extends FindOptions<C, K>>(

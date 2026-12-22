@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useHead } from "@unhead/vue";
-import { refDebounced, useElementVisibility, useStorage } from "@vueuse/core";
+import { useElementVisibility, useStorage, watchDebounced } from "@vueuse/core";
 import { computed, provide, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
@@ -39,6 +39,18 @@ import { useKeptPane } from "@/modules/documents/composables/useKeptPane";
 import { useListLocale } from "@/modules/documents/composables/useListLocale";
 import { useHasCustomOrder, useReorder } from "@/modules/documents/composables/useReorder";
 import { useScheduledByDoc } from "@/modules/documents/composables/useScheduledByDoc";
+import { useNestedCounts } from "@/modules/documents/composables/useNestedCounts";
+import { useNestedLabels } from "@/modules/documents/composables/useNestedLabels";
+import { useLevelChain } from "@/modules/documents/composables/useLevelChain";
+import {
+  type Level,
+  levelOf,
+  levelQuery,
+  levelRoute,
+  levelWhere,
+} from "@/modules/documents/nested";
+import LevelCrumbs from "@/modules/documents/components/LevelCrumbs.vue";
+import LevelScope from "@/modules/documents/components/LevelScope.vue";
 import { reloadKey, titleField } from "@/modules/documents/fields";
 import { populatedFiles, populateFor } from "@/modules/documents/table/cells";
 import type { TableColumn } from "@/modules/documents/table/columns";
@@ -69,7 +81,8 @@ const docs = ref<Doc[]>([]);
 const { scheduled, refresh: refreshScheduled } = useScheduledByDoc(name, () => collection.value);
 const loading = ref(true);
 const search = ref("");
-const searched = refDebounced(search, 300);
+const searched = ref("");
+watchDebounced(search, (value) => (searched.value = value), { debounce: 300 });
 const filters = ref<TableFilter[]>([]);
 // The custom order once the collection has one, else the last edited first. `picked` is the editor's choice.
 const hasOrder = useHasCustomOrder(name, () => !!collection.value?.orderable);
@@ -77,9 +90,53 @@ const defaultSort = computed(() =>
   collection.value?.orderable && hasOrder.value ? "custom" : "updatedAt",
 );
 const picked = ref<string>();
+
+// A nested collection lists one level at a time: the top level, or the nested documents of `?parent=`. A search or
+// filter covers the current level, or every level with `?levels=all`. Its rows show where they sit then.
+const nested = computed(() => collection.value?.nested);
+const level = computed(() => levelOf(route.query));
+const searching = computed(() => !!searched.value.trim() || filters.value.length > 0);
+const everyLevel = computed(() => !!nested.value && searching.value && level.value.all);
+const nestedLabels = useNestedLabels(() => collection.value);
+const { counts, refresh: refreshCounts } = useNestedCounts(
+  name,
+  () => collection.value,
+  () => localeOptions.value,
+);
+const chain = useLevelChain(
+  name,
+  () => collection.value,
+  () => level.value.parent,
+  () => localeOptions.value,
+);
+// A new level closes the open document. A search scope keeps it.
+const goLevel = (next: Level) =>
+  router.push(
+    levelRoute(name, { id: route.params.id as string | undefined, query: route.query }, next),
+  );
+const docRoute = (id: string) => ({
+  path: `${CONTENT}/collections/${name}/${id}`,
+  query: levelQuery(level.value),
+});
+const newRoute = (parent = level.value.parent) => ({
+  path: `${CONTENT}/collections/${name}/new`,
+  query: levelQuery({ parent, all: false }),
+});
+// A new level starts without the search and filters of the one before.
+// The search clears without its delay, so the level does not load with it first.
+watch(
+  () => level.value.parent,
+  () => {
+    search.value = searched.value = "";
+    filters.value = [];
+  },
+);
 const sort = computed({
   get: () => picked.value ?? defaultSort.value,
-  set: (value: string) => (picked.value = value),
+  set: (value: string) => {
+    if (value !== sort.value) startOver();
+    picked.value = value;
+  },
 });
 
 // The browser remembers the layout per collection.
@@ -131,9 +188,18 @@ const rows = computed(() =>
     hasDraft: d.hasDraft,
     sharedDraft: d.sharedDraft,
     scheduled: scheduled.value.get(d.id),
+    nested: counts.value[d.id] ?? 0,
+    inside: everyLevel.value ? insideOf(d) : undefined,
     thumbnail: thumbnailKey.value ? populatedFiles(d[thumbnailKey.value])[0] : undefined,
   })),
 );
+
+// The title of the parent a row of every level sits in, populated for that view.
+function insideOf(d: Doc) {
+  const parent = nested.value && d[nested.value.parent];
+  if (!parent || typeof parent !== "object" || !collection.value) return undefined;
+  return String(parent[titleField(collection.value)] || "") || t("common.untitled");
+}
 
 useHead({ title: () => text(collection.value?.label) ?? name });
 
@@ -144,19 +210,24 @@ function sortParam(value: string) {
   return `-${value}`;
 }
 
+const searchWhere = computed(() =>
+  buildWhere(
+    { filters: filters.value, q: searched.value },
+    available.value,
+    titleColumn.value?.kind === "text" ? titleKey.value : undefined,
+    timeZone.value,
+  ),
+);
+
 // The server filters, searches the title and sorts, because the list loads in chunks.
 const options = computed(() => {
   const populate = {
     ...(layout.value === "detailed" && populateFor(fields.value)),
     ...(thumbnailKey.value && { [thumbnailKey.value]: true }),
+    ...(everyLevel.value && nested.value && { [nested.value.parent]: true }),
   };
   return {
-    where: buildWhere(
-      { filters: filters.value, q: searched.value },
-      available.value,
-      titleColumn.value?.kind === "text" ? titleKey.value : undefined,
-      timeZone.value,
-    ),
+    where: { ...searchWhere.value, ...levelWhere(nested.value, level.value, searching.value) },
     sort: sortParam(sort.value),
     populate: Object.keys(populate).length ? populate : false,
     ...localeOptions.value,
@@ -178,6 +249,7 @@ async function loadDocs(offset: number, limit: number) {
     if (at !== loads) return;
     docs.value = offset ? [...docs.value, ...found] : found;
     done.value = found.length < limit;
+    void refreshCounts(docs.value.map((d) => d.id as string));
     failure.value = "";
   } catch (e) {
     if (at === loads) failure.value = (e as Error).message;
@@ -189,16 +261,64 @@ async function loadDocs(offset: number, limit: number) {
   }
 }
 
+// The skeleton replaces the rows, because the next ones are others. `loadDocs()` MUST follow.
+// A load on its way is dropped.
+function startOver() {
+  loads++;
+  loading.value = true;
+  docs.value = [];
+}
+
 // A reload after a save keeps as many rows as are on show, so the list does not shrink under the editor.
 function reload(limit = docs.value.length) {
   refreshScheduled();
   return loadDocs(0, Math.max(limit, CHUNK));
 }
 provide(reloadKey, () => void reload());
-// Nothing loads while the default order is unknown.
+// Another level, search, filter or language lists other documents, so the list starts over. A reload after a save or a
+// move, or with other columns, keeps the rows on show until the new ones are there. A picked sort starts over in `sort`.
+const listed = computed(() => JSON.stringify([options.value.where, localeOptions.value]));
+// `undefined` while the default order is unknown: nothing loads before it.
+const request = computed(() =>
+  hasOrder.value === undefined ? undefined : JSON.stringify(options.value),
+);
+// One watcher, because `startOver()` drops the load on its way and so MUST run before the new one.
 watch(
-  () => (hasOrder.value === undefined ? undefined : JSON.stringify(options.value)),
-  (json) => json !== undefined && reload(CHUNK),
+  [listed, request],
+  ([nowListed, nowRequest], [wasListed, wasRequest]) => {
+    if (wasListed !== undefined && nowListed !== wasListed) startOver();
+    if (nowRequest !== undefined && nowRequest !== wasRequest) void reload(CHUNK);
+  },
+  { immediate: true },
+);
+
+// While a search covers the current level, the hint counts its matches in the other levels.
+const others = ref(0);
+let hints = 0;
+watch(
+  () => JSON.stringify([searchWhere.value, level.value, localeOptions.value, searching.value]),
+  async () => {
+    const at = ++hints;
+    others.value = 0;
+    if (!nested.value || !searching.value || level.value.all) return;
+    const where = searchWhere.value;
+    const read = localeOptions.value;
+    try {
+      const [every, here] = await Promise.all([
+        client.count(name as never, { where, ...read } as never),
+        client.count(
+          name as never,
+          {
+            where: { ...where, ...levelWhere(nested.value, level.value, true) },
+            ...read,
+          } as never,
+        ),
+      ]);
+      if (at === hints) others.value = Math.max(every - here, 0);
+    } catch {
+      // The list works without the hint.
+    }
+  },
   { immediate: true },
 );
 
@@ -214,14 +334,27 @@ watch([atEnd, busy], () => {
 // In the custom order, each document the editor MAY update moves by drag and drop. In another order, a move first saves
 // that order as the custom order, which needs `update` on every document, and the list then shows the custom order.
 const customOrder = computed(() => sort.value === "custom");
-const movable = computed(() => !!collection.value?.orderable && hasOrder.value !== undefined);
+// A search of every level lists documents of several levels, and a move only orders the documents of one.
+const movable = computed(
+  () =>
+    !!collection.value?.orderable &&
+    hasOrder.value !== undefined &&
+    !(nested.value && level.value.all && searching.value),
+);
 const canMove = (doc: Doc) => {
   if (!movable.value) return false;
   if (customOrder.value) return can(collection.value, "update", doc);
   return canAll(collection.value, "update");
 };
 const list = ref<HTMLElement>();
-const reorder = useReorder(name, docs, () => reload(), hasOrder);
+// In a nested collection, a move orders the documents of its level, as the list shows them in its language.
+const reorder = useReorder(name, docs, () => reload(), hasOrder, {
+  read: () => (nested.value && collection.value?.localized ? localeOptions.value : undefined),
+  replace: () =>
+    nested.value
+      ? { title: t("nested.replaceOrder"), text: t("nested.replaceOrderText") }
+      : undefined,
+});
 async function move(from: number, to: number) {
   const shown = customOrder.value
     ? undefined
@@ -232,7 +365,7 @@ const { step } = useSortableRows(() => (movable.value ? list.value : undefined),
 
 const pane = useKeptPane();
 
-const openDocument = (id: string) => router.push(`${CONTENT}/collections/${name}/${id}`);
+const openDocument = (id: string) => router.push(docRoute(id));
 
 async function duplicate(id: string) {
   try {
@@ -256,7 +389,7 @@ async function duplicate(id: string) {
           size="icon-sm"
           :aria-label="t('documents.new')"
         >
-          <RouterLink :to="`${CONTENT}/collections/${name}/new`"><Icon name="plus" /></RouterLink>
+          <RouterLink :to="newRoute()"><Icon name="plus" /></RouterLink>
         </Button>
         <PaneMenuOptions
           v-model:sort="sort"
@@ -281,6 +414,13 @@ async function duplicate(id: string) {
         </PaneMenuOptions>
       </template>
       <div>
+        <LevelCrumbs
+          v-if="nested && level.parent"
+          :collection="text(collection.label) ?? name"
+          :steps="chain.steps.value"
+          :loading="chain.loading.value"
+          @go="(parent) => goLevel({ parent, all: false })"
+        />
         <PaneSearch v-model="search">
           <TableFilterMenu
             compact
@@ -303,8 +443,22 @@ async function duplicate(id: string) {
             @change="(from, to) => (filters = putFilter(filters, to, from))"
           />
         </div>
+        <LevelScope
+          v-if="nested && searching"
+          :all="level.all"
+          :others="others"
+          @update:all="(all) => goLevel({ parent: level.parent, all })"
+        />
         <PaneMenu :layout="layout">
-          <PaneMenuSkeleton v-if="loading" />
+          <div
+            v-if="loading"
+            role="status"
+            :aria-label="t('common.loading')"
+            class="flex flex-col gap-1.5"
+            data-testid="pane-loading"
+          >
+            <PaneMenuSkeleton />
+          </div>
           <template v-else>
             <!-- The row is no anchor: an anchor MUST NOT hold the menu button. -->
             <div ref="list" class="flex flex-col gap-1.5" data-testid="pane-list">
@@ -340,7 +494,23 @@ async function duplicate(id: string) {
                     class="text-xs opacity-70"
                   />
                 </template>
-                <template v-if="layout === 'detailed' && fields.length" #subtitle>
+                <template v-if="layout !== 'detailed' && (doc.nested || doc.inside)" #subtitle>
+                  <span class="flex min-w-0 items-center gap-1.5">
+                    <span class="truncate">{{
+                      doc.inside
+                        ? t("nested.inside", { title: doc.inside })
+                        : ago(doc.updatedAt, adminLocale)
+                    }}</span>
+                    <span
+                      v-if="doc.nested"
+                      class="bg-info/10 text-info inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-medium whitespace-nowrap"
+                      :data-testid="`nested-count-${doc.id}`"
+                    >
+                      {{ nestedLabels.count(doc.nested) }}
+                    </span>
+                  </span>
+                </template>
+                <template v-else-if="layout === 'detailed' && fields.length" #subtitle>
                   <span
                     class="mt-1 grid grid-cols-[auto_minmax(0,2fr)] gap-x-4 gap-y-0.5"
                     :data-testid="`pane-fields-${doc.id}`"
@@ -361,15 +531,34 @@ async function duplicate(id: string) {
                       </span>
                     </template>
                   </span>
+                  <span v-if="doc.inside" class="mt-1 block truncate">{{
+                    t("nested.inside", { title: doc.inside })
+                  }}</span>
+                  <span
+                    v-if="doc.nested"
+                    class="bg-info/10 text-info mt-2 inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-medium whitespace-nowrap"
+                    :data-testid="`nested-count-${doc.id}`"
+                  >
+                    <Icon name="list-tree" />
+                    {{ nestedLabels.count(doc.nested) }}
+                  </span>
                 </template>
                 <template #end>
                   <span class="flex items-center gap-2">
-                    <DropdownMenu v-if="can(collection, 'create')">
+                    <span
+                      v-if="layout === 'compact' && doc.nested"
+                      class="bg-info/10 text-info inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-medium whitespace-nowrap"
+                      :data-testid="`nested-count-${doc.id}`"
+                    >
+                      {{ nestedLabels.count(doc.nested) }}
+                    </span>
+                    <DropdownMenu v-if="can(collection, 'create') || doc.nested">
                       <DropdownMenuTrigger as-child>
                         <Button
                           variant="ghost"
                           size="icon-xs"
                           :aria-label="t('documents.actions')"
+                          :data-testid="`row-menu-${doc.id}`"
                           @click.stop
                           class="transition-opacity data-[state=open]:opacity-100 pointer-fine:opacity-0 pointer-fine:group-focus-within/pane-menu-item:opacity-100 pointer-fine:group-hover/pane-menu-item:opacity-100"
                         >
@@ -377,8 +566,25 @@ async function duplicate(id: string) {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem @select="duplicate(doc.id)">
+                        <DropdownMenuItem
+                          v-if="can(collection, 'create')"
+                          @select="duplicate(doc.id)"
+                        >
                           <Icon name="copy" />{{ t("documents.duplicate") }}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          v-if="nested && doc.nested"
+                          :data-testid="`nested-view-${doc.id}`"
+                          @select="goLevel({ parent: doc.id, all: false })"
+                        >
+                          <Icon name="list-tree" />{{ nestedLabels.view() }}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          v-if="nested && can(collection, 'create')"
+                          :data-testid="`nested-add-${doc.id}`"
+                          @select="router.push(newRoute(doc.id))"
+                        >
+                          <Icon name="plus" />{{ nestedLabels.add() }}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -398,6 +604,24 @@ async function duplicate(id: string) {
             <p v-if="failure" class="text-destructive px-2 py-2 text-sm" role="alert">
               {{ failure }}
             </p>
+            <div
+              v-else-if="done && !rows.length && level.parent && !searching"
+              class="text-muted-foreground flex flex-col items-start gap-2 px-2 py-2 text-sm"
+              data-testid="pane-empty"
+            >
+              <p>{{ chain.missing.value ? t("nested.missing") : nestedLabels.empty() }}</p>
+              <Button
+                v-if="can(collection, 'create') && !chain.missing.value"
+                as-child
+                variant="outline"
+                size="sm"
+                data-testid="level-empty-add"
+              >
+                <RouterLink :to="newRoute()"
+                  ><Icon name="plus" />{{ nestedLabels.add() }}</RouterLink
+                >
+              </Button>
+            </div>
             <p v-else-if="done && !rows.length" class="text-muted-foreground px-2 py-2 text-sm">
               {{ t(search || filters.length ? "common.noMatches" : "common.nothingYet") }}
             </p>

@@ -2,6 +2,7 @@
 import { computed, inject } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRelationTargets } from "@/modules/documents/composables/useRelationTargets";
+import { useParentMove } from "@/modules/documents/composables/useParentMove";
 import { openRefKey } from "@/modules/documents/fields";
 import type { FieldProps } from "./types";
 import FieldFrame from "./FieldFrame.vue";
@@ -17,6 +18,18 @@ const { docs, title } = useRelationTargets(props.field.collection);
 const options = computed(() => docs.value.map((doc) => ({ value: doc.id, label: title(doc) })));
 const openRef = inject(openRefKey, undefined);
 const optionLabel = (v: string) => options.value.find((o) => o.value === v)?.label ?? v;
+const move = useParentMove(() => ({ name: props.name, path: props.path }));
+async function setOne(value: unknown) {
+  const label = (v: unknown) => (typeof v === "string" && v ? optionLabel(v) : undefined);
+  if (
+    !(await move.confirmMove(model.value, value as string, {
+      from: label(model.value),
+      to: label(value),
+    }))
+  )
+    return;
+  model.value = value;
+}
 </script>
 
 <template>
@@ -46,11 +59,12 @@ const optionLabel = (v: string) => options.value.find((o) => o.value === v)?.lab
     <ChoiceInput
       v-else
       :id="id"
-      v-model="model"
+      :model-value="model"
       :options="options"
       :required="required"
       :disabled="field.readOnly"
       :invalid="invalid"
+      @update:model-value="setOne"
     >
       <Tooltip v-if="openRef && model">
         <TooltipTrigger as-child>

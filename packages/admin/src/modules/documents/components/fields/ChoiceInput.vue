@@ -157,6 +157,7 @@ const toggle = (v: string, on: boolean) =>
           type="button"
           variant="outline"
           role="combobox"
+          data-testid="choice-trigger"
           :disabled="disabled"
           :aria-invalid="invalid"
           class="border-input dark:bg-input/30 min-w-0 flex-1 justify-between font-normal"
@@ -179,7 +180,12 @@ const toggle = (v: string, on: boolean) =>
           <CommandList>
             <CommandEmpty>{{ t("common.noMatches") }}</CommandEmpty>
             <CommandGroup>
-              <CommandItem v-for="o in options" :key="o.value" :value="o.value">
+              <CommandItem
+                v-for="o in options"
+                :key="o.value"
+                :value="o.value"
+                :data-testid="`choice-${o.value}`"
+              >
                 {{ o.label }}
               </CommandItem>
             </CommandGroup>

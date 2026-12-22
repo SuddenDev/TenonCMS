@@ -70,6 +70,11 @@ export type OrderKey<C> = C extends { orderable: true }
       : never
     : never;
 
+/** The names of the collections with a `nested` option. Any name in an untyped schema. */
+export type NestedName<Cs> = string extends keyof Cs
+  ? string
+  : { [K in keyof Cs]: Cs[K] extends { nested: object } ? K : never }[keyof Cs] & string;
+
 /** The names of the collections with `orderable: true`. Any name in an untyped schema. */
 export type OrderableName<Cs> = string extends keyof Cs
   ? string
