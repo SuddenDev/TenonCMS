@@ -50,7 +50,7 @@ const comments = await cms.find("comments", { where: { post: post.id }, populate
     <Header alternates={post.alternates} />
     <h1 data-cms={edit("posts", post.id, "title")}>{post.title}</h1>
     {post.author && (
-      <p style="color:blue" data-cms={edit("authors", post.author.id, "name")}>
+      <p style="color: blue" data-cms={edit("authors", post.author.id, "name")}>
         {post.author.name}
       </p>
     )}
