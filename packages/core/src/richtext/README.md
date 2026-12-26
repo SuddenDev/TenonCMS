@@ -85,8 +85,9 @@ The frontend components put the HTML of a read, or Tiptap JSON, in an unstyled `
 
 ```astro
 ---
-import { Richtext } from 'tenoncms/astro/components';
+import { Richtext } from "tenoncms/astro/components";
 ---
+
 <Richtext content={post.body} class="prose" />
 ```
 

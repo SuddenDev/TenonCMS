@@ -1,5 +1,5 @@
 {
   "dependencies": {
-    "@better-auth/passkey": "^1.7.30"
+    "@better-auth/passkey": "^1.7.31"
   }
 }
