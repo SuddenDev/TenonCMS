@@ -41,7 +41,7 @@ import { useNestedLabels } from "@/modules/documents/composables/useNestedLabels
 import { useListLocale } from "@/modules/documents/composables/useListLocale";
 import { writeState } from "@/modules/documents/table/url-state";
 import { levelOf, levelQuery, levelRoute, parentIdOf } from "@/modules/documents/nested";
-import { Pane, Icon, useLocale, usePerspective } from "@/shared";
+import { Pane, Icon, useLocale, usePerspective, useStacked } from "@/shared";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import PaneActionsSeparator from "@/shared/components/pane/PaneActionsSeparator.vue";
@@ -114,7 +114,7 @@ const collection = computed(() => schema.value.collections?.[props.name]);
 // A new document opened in a level of a nested collection starts inside that level's document.
 const startParent = () => {
   const nested = collection.value?.nested;
-  const { parent } = levelOf(route.query);
+  const parent = levelOf(route.query);
   return nested && parent && !props.closable ? { [nested.parent]: parent } : {};
 };
 // A document with nested documents cannot be deleted. They count as in the list: an untranslated one counts with its
@@ -143,16 +143,17 @@ const lock = useLock({
   onRegain: load,
 });
 const readOnly = computed(() => published.value || !editable.value || !!lock.holder.value);
-// The notice shows for a saved document with nested documents.
-const hasNestedItems = computed(() => !isNew.value && nestedCount.value > 0);
-// The level of its nested documents closes the document, which is not in it. The table has no levels, so it filters by
+// The ways to the nested documents show for a saved document that has some, unless the pane next to it lists them.
+const stackedPanes = useStacked();
+const listedNext = computed(
+  () => !back?.value && !stackedPanes.value && levelOf(route.query) === docId.value,
+);
+const hasNestedItems = computed(() => !isNew.value && nestedCount.value > 0 && !listedNext.value);
+// The list of its nested documents takes the place of the document. The table has no levels, so it filters by
 // the parent and keeps only its order.
 function viewNested() {
   const id = docId.value;
-  if (!back?.value)
-    return router.push(
-      levelRoute(props.name, { id, query: route.query }, { parent: id, all: false }),
-    );
+  if (!back?.value) return router.push(levelRoute(props.name, id));
 
   const { ref: _, parent: __, ...table } = route.query;
   const sort = typeof table.sort === "string" ? table.sort : undefined;
@@ -165,7 +166,7 @@ function viewNested() {
 // The new document starts inside this one, and the list shows its level. The table keeps its query for the way back.
 function addNested() {
   const { ref: _, ...table } = route.query;
-  const level = levelQuery({ parent: docId.value, all: false });
+  const level = levelQuery(docId.value);
   return router.push({
     path: `${CONTENT}/collections/${props.name}/new`,
     query: back?.value ? { ...table, ...level } : level,
@@ -293,14 +294,14 @@ const gate = useParentGate(props.name, () => ({
   first: isNew.value || (!!doc.value && !listLocale.isTranslated(doc.value)),
   live: !!doc.value?.publishedAt,
 }));
-// The parent replaces this document and the panes next to it, and the list shows the level the parent sits in.
+// The parent replaces this document and the panes next to it. This document sits in it, so its level stays open.
 function openParentDoc() {
   if (!parentId.value) return;
   const at = `collections/${props.name}/${parentId.value}`;
   if (props.previewing) return router.push(`/presentation/${at}`);
   // `ref` holds the panes next to this document.
   const { ref: _, ...table } = router.currentRoute.value.query;
-  const query = back?.value ? table : levelQuery({ parent: gate.level.value, all: false });
+  const query = back?.value ? table : levelQuery(parentId.value);
   return router.push({ path: `${CONTENT}/${at}`, query });
 }
 // The Nesting entries of the document's menu.
@@ -313,16 +314,21 @@ const nesting = computed(() => {
   };
 });
 const waits = computed(() => (doc.value && !readOnly.value ? gate.blocked.value : undefined));
-// The list follows the level of the open document, also when the route changes, as when a new document gets its id
+// The panes follow the open document and whether it has nested ones, also when the route changes, as when a new document gets its id
 // on its first save. A new parent while the document stays open is a move, and so is the level a new document lands
 // in.
 let fresh = props.id === "new";
 watch(
-  [openParent, () => route.params.id, () => route.query.parent, () => route.query.levels],
-  async ([parent], [before]) => {
+  [
+    openParent,
+    () => nested.counts.value[docId.value],
+    () => route.params.id,
+    () => route.query.parent,
+  ],
+  async ([parent, count], [before]) => {
     if (parent === undefined) return;
     const moved = fresh || (before !== undefined && before !== parent);
-    if ((await levelFollow(docId.value, parent, moved)) !== undefined) fresh = false;
+    if ((await levelFollow(docId.value, parent, count, moved)) !== undefined) fresh = false;
   },
 );
 

@@ -4,7 +4,7 @@ import { text } from "@/shared/i18n";
 
 /**
  * The texts about the nested documents of a collection. They use its `nested.itemLabels` when it sets both forms, so
- * "Add nested Session" and "3 Sessions", else "Add nested" and "3 nested". Labels keep their case, because nouns in some
+ * "Add Session" and "3 Sessions", else "Add nested" and "3 nested". Labels keep their case, because nouns in some
  * languages start with a capital.
  */
 export function useNestedLabels(collection: () => Collection | undefined) {

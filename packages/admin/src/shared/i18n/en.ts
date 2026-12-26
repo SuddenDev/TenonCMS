@@ -476,13 +476,13 @@ export default {
   nested: {
     group: "Nesting",
     add: "Add nested",
-    addItem: "Add nested {item}",
+    addItem: "Add {item}",
     view: "View nested",
-    viewItems: "View nested {items}",
+    viewItems: "View {items}",
     count: "{count} nested",
     countItems: "{count} {singular} | {count} {plural}",
     empty: "No nested documents yet.",
-    emptyItems: "No nested {items} yet.",
+    emptyItems: "No {items} yet.",
     missing: "This level does not exist, or you do not have access to it.",
     levels: "Search in",
     currentLevel: "Current level",
@@ -524,11 +524,6 @@ export default {
         '"{title}" is not published yet. Publish it first, then move this document there.',
       moveUnpublishedLocale:
         '"{title}" is not published in {language} yet. Publish it first, then move this document there.',
-    },
-    notice: {
-      title: "Nested documents",
-      description:
-        "{count} nested document sits inside this one. | {count} nested documents sit inside this one.",
     },
   },
   documents: {

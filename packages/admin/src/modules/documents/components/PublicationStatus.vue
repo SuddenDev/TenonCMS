@@ -90,7 +90,7 @@ const dot =
   <Popover v-model:open="open">
     <PopoverAnchor v-if="compact" as-child>
       <span
-        class="inline-flex min-h-6 min-w-6 shrink-0 items-center justify-end gap-2 rounded-sm"
+        class="inline-flex min-h-6 min-w-4 shrink-0 items-center justify-center gap-1.5 rounded-sm"
         tabindex="0"
         role="img"
         :aria-label="
@@ -104,20 +104,22 @@ const dot =
         @blur="close()"
       >
         <Icon v-if="schedules.length" name="clock" class="text-scheduled text-[10px]" />
-        <span
-          v-if="draft"
-          :class="dot"
-          data-status="drafts"
-          :data-exists="!!draft"
-          aria-hidden="true"
-        />
-        <span
-          v-if="published"
-          :class="dot"
-          data-status="published"
-          :data-exists="!!published"
-          aria-hidden="true"
-        />
+        <span class="flex flex-col gap-1">
+          <span
+            v-if="draft"
+            :class="dot"
+            data-status="drafts"
+            :data-exists="!!draft"
+            aria-hidden="true"
+          />
+          <span
+            v-if="published"
+            :class="dot"
+            data-status="published"
+            :data-exists="!!published"
+            aria-hidden="true"
+          />
+        </span>
       </span>
     </PopoverAnchor>
     <span v-else class="inline-flex shrink-0 items-center gap-1" role="group">

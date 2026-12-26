@@ -28,7 +28,13 @@ export function page<const C extends string = "pages">(options: { collection?: C
     },
     hooks: nestedPaths(),
     permalink: "{path}",
-    nested: { parent: "parent" },
+    nested: {
+      parent: "parent",
+      itemLabels: {
+        singular: { en: "subpage", de: "Unterseite", "fr-CA": "sous-page" },
+        plural: { en: "subpages", de: "Unterseiten", "fr-CA": "sous-pages" },
+      },
+    },
   } as const satisfies { fields: Fields; hooks: object; permalink: string; nested: Nested };
 }
 

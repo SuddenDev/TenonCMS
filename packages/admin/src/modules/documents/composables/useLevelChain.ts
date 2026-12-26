@@ -10,11 +10,12 @@ export type LevelStep = { id: string; title: string };
 const MAX_DEPTH = 20;
 
 /**
- * The documents from the top level down to `parent()`, last the parent itself, for the breadcrumb of a level. It walks
- * the parent field up, one read per step, in the list's language. A newer walk wins.
- * @returns `steps`: empty on the top level, and while a walk to a level outside the known path runs. A level on the known
- * path, as when a crumb opens it, has its steps at once. `loading`: whether such a walk runs. `missing`: the parent
- * could not be read.
+ * The documents from the top level down to `parent()`, last the parent itself: one pane each. It walks the parent field
+ * up, one read per step, in the list's language. A newer walk wins.
+ * @returns `steps`: empty on the top level. A path seen before or given to `learn()` shows at once, and the walk then
+ * refreshes it. While a walk to an unknown level runs, `loading` is true and `steps` holds the parent alone, without a
+ * title. `missing`: the parent could not be read, and `steps` holds it the same way. `learn(path)`: the path to a level
+ * that opens next, so the panes on it stay mounted.
  */
 export function useLevelChain(
   name: string,
@@ -27,6 +28,12 @@ export function useLevelChain(
   const missing = ref(false);
   let walks = 0;
 
+  // The paths seen so far, by the id of their last document.
+  const paths = new Map<string, LevelStep[]>();
+  function learn(path: LevelStep[]) {
+    path.forEach((step, i) => paths.set(step.id, path.slice(0, i + 1)));
+  }
+
   async function walk() {
     const entry = collection();
     const start = parent();
@@ -37,9 +44,10 @@ export function useLevelChain(
       return;
     }
 
-    const known = steps.value.findIndex((step) => step.id === start);
-    steps.value = steps.value.slice(0, known + 1);
-    loading.value = known < 0;
+    const known = paths.get(start);
+    steps.value = known ?? [{ id: start, title: "" }];
+    loading.value = !known;
+    missing.value = false;
 
     const found: LevelStep[] = [];
     const seen = new Set<string>();
@@ -55,16 +63,17 @@ export function useLevelChain(
         id = doc[entry.nested.parent];
       }
       if (at !== walks) return;
-      steps.value = found;
-      loading.value = missing.value = false;
-    } catch {
-      if (at !== walks) return;
+      learn(found);
       steps.value = found;
       loading.value = false;
+    } catch {
+      if (at !== walks) return;
+      loading.value = false;
       missing.value = !found.length;
+      if (found.length) steps.value = found;
     }
   }
 
   watch(() => [parent(), JSON.stringify(read())], walk, { immediate: true });
-  return { steps, loading, missing, refresh: walk };
+  return { steps, loading, missing, learn, refresh: walk };
 }

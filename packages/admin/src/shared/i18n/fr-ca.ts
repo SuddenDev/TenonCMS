@@ -551,11 +551,6 @@ export default {
       moveUnpublishedLocale:
         "\"{title}\" n'est pas encore publié en {language}. Publiez-le d'abord, puis déplacez cet élément.",
     },
-    notice: {
-      title: "Éléments imbriqués",
-      description:
-        "{count} élément imbriqué se trouve dans celui-ci. | {count} éléments imbriqués se trouvent dans celui-ci.",
-    },
   },
   documents: {
     actions: "Actions du document",

@@ -3,7 +3,7 @@ import { useI18n } from "vue-i18n";
 import { Button } from "@/shared/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 
-// What a search or filter of a nested collection covers: the current level or every level. `others`: the matches in
+// What a search or filter of the first pane covers: the top level or every level. `others`: the matches in
 // other levels, shown as a hint while the search covers the current level. `0` or `undefined` shows none.
 defineProps<{ others?: number }>();
 const all = defineModel<boolean>("all", { required: true });

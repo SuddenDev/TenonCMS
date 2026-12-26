@@ -545,11 +545,6 @@ export default {
       moveUnpublishedLocale:
         '"{title}" ist auf {language} noch nicht veröffentlicht. Veröffentliche den Eintrag zuerst und verschiebe diesen dann dorthin.',
     },
-    notice: {
-      title: "Untergeordnete Einträge",
-      description:
-        "{count} untergeordneter Eintrag liegt in diesem. | {count} untergeordnete Einträge liegen in diesem.",
-    },
   },
   documents: {
     actions: "Dokumentaktionen",

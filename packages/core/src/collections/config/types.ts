@@ -14,8 +14,8 @@ export type Nested<K extends string = string> = {
    */
   parent: K;
   /**
-   * The names of a nested document in the admin, e.g. `{ singular: "Session", plural: "Sessions" }`: "Add nested
-   * Session", "View nested Sessions" and "3 Sessions". Default: "Add nested", "View nested" and "3 nested".
+   * The names of a nested document in the admin, e.g. `{ singular: "Session", plural: "Sessions" }`: "Add Session",
+   * "View Sessions" and "3 Sessions". Default: "Add nested", "View nested" and "3 nested".
    */
   itemLabels?: Pick<ItemLabels, "singular" | "plural">;
 };

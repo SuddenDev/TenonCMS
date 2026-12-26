@@ -85,13 +85,28 @@ async function mount(path: string, props: Record<string, unknown> = {}, back?: R
 }
 
 const settle = () => new Promise((r) => setTimeout(r, 50));
+
+// A row as narrow as a phone shows one pane at a time, so no list shows next to the document.
+const onPhone = () =>
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private callback: (entries: unknown[]) => void) {}
+      observe() {
+        this.callback([{ contentRect: { width: 390 } }]);
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
 const q = (testid: string) => document.querySelector<HTMLElement>(`[data-testid="${testid}"]`);
 
-it("tells that a document has nested items and opens their level, closing the document", async () => {
+it("tells on a phone that a document has nested items and opens their level", async () => {
+  onPhone();
   await mount("/content/collections/talks/t1");
 
   expect(q("nested-notice")!.textContent).toContain("3");
-  q("nested-notice-view")!.click();
+  q("nested-notice")!.click();
   await settle();
 
   expect(router.currentRoute.value.path).toBe("/content/collections/talks");
@@ -111,12 +126,13 @@ it("shows no notice for a new document", async () => {
 });
 
 it("shows the notice in a reference pane too", async () => {
-  await mount("/content/collections/talks/t1", { closable: true });
+  await mount("/content/collections/talks/t2", { id: "t1", closable: true });
 
   expect(q("nested-notice")).not.toBeNull();
 });
 
 it("counts nested items like the list, with the default language for untranslated ones", async () => {
+  onPhone();
   Object.assign(schema.value, { localization: { locales: ["en", "de"], defaultLocale: "en" } });
   schema.value.collections!.talks!.localized = true;
   useLocale().locale.value = "de";
@@ -181,11 +197,33 @@ it("moves the list to the parent of the default language for an untranslated doc
   expect(router.currentRoute.value.query).toEqual({ parent: "t1" });
 });
 
-it("keeps the list on every level while a search covers them", async () => {
-  withParents({ t3: "t1" });
-  await mount("/content/collections/talks/t3?levels=all");
+it("opens the level of the nested documents next to a document that has some", async () => {
+  withParents({ t1: "t0" });
+  await mount("/content/collections/talks/t1");
 
-  expect(router.currentRoute.value.query).toEqual({ levels: "all" });
+  expect(router.currentRoute.value.query).toEqual({ parent: "t1" });
+  expect(q("nested-notice")).toBeNull();
+  await openActions();
+  expect(q("doc-view-nested")).toBeNull();
+  expect(q("doc-add-nested")).not.toBeNull();
+});
+
+it("leaves the level of a document without nested documents for the one it sits in", async () => {
+  withParents({ t2: "t1" });
+  await mount("/content/collections/talks/t2?parent=t2");
+
+  expect(router.currentRoute.value.query).toEqual({ parent: "t1" });
+});
+
+it("tells where a save moved a document whose nested documents stay open", async () => {
+  withParents({ t1: "t0" });
+  vi.spyOn(client, "update").mockResolvedValue({ id: "t1", title: "t1", parent: "t2" } as never);
+  await mount("/content/collections/talks/t1?parent=t1");
+
+  pressSave();
+
+  await vi.waitFor(() => expect(toast).toHaveBeenCalledWith('Moved under "t2"'));
+  expect(router.currentRoute.value.query).toEqual({ parent: "t1" });
 });
 
 it("keeps the list where it is for a document the route does not open", async () => {
@@ -263,14 +301,23 @@ it("shows why a document did not load and loads it again on request", async () =
   expect(q("text-input")).not.toBeNull();
 });
 
+it("keeps the level a document with nested items sits in on a phone, so Back leads there", async () => {
+  onPhone();
+  withParents({ t1: "t0" });
+  await mount("/content/collections/talks/t1?parent=t1");
+
+  expect(router.currentRoute.value.query).toEqual({ parent: "t0" });
+});
+
 it("names the notice button with the labels of the collection", async () => {
+  onPhone();
   schema.value.collections!.talks!.nested = {
     parent: "parent",
     itemLabels: { singular: "Session", plural: "Sessions" },
   };
   await mount("/content/collections/talks/t1");
 
-  expect(q("nested-notice-view")!.textContent).toContain("View nested Sessions");
+  expect(q("nested-notice")!.textContent).toContain("View Sessions");
 });
 
 it("blocks the delete button only while the document has nested items", async () => {
@@ -342,19 +389,16 @@ it("asks to save the parent first, and locks a first translation until it is sav
   expect(q("parent-notice")).toBeNull();
 });
 
-it.each([
-  ["the level it sits in", { t2: "t1", t1: "t0" }, { parent: "t0" }],
-  ["the top level", { t2: "t1" }, {}],
-])("opens the parent in place of the document, and the list on %s", async (_, parents, query) => {
-  german({ t1: { en: "live" }, t2: { en: "live" } }, { parents });
+it("opens the parent in place of the document, and keeps the level the document sits in", async () => {
+  german({ t1: { en: "live" }, t2: { en: "live" } });
   const open = vi.fn();
-  await mount("/content/collections/talks/t2?parent=t1&levels=all&ref=talks:t3", { open });
+  await mount("/content/collections/talks/t2?parent=t1&ref=talks:t3", { open });
 
   q("parent-notice-open")!.click();
   await settle();
 
   expect(router.currentRoute.value.path).toBe("/content/collections/talks/t1");
-  expect(router.currentRoute.value.query).toEqual(query);
+  expect(router.currentRoute.value.query).toEqual({ parent: "t1" });
   expect(open).not.toHaveBeenCalled();
 });
 
@@ -499,7 +543,8 @@ const openActions = async () => {
 };
 const inTable = { path: "/content/collections/talks", query: { sort: "title" } };
 
-it("offers the parent, the nested items and a new one in the document's menu", async () => {
+it("offers the parent, the nested items and a new one in the document's menu on a phone", async () => {
+  onPhone();
   withParents({ t1: "t0" });
   await mount("/content/collections/talks/t1?parent=t0");
   await openActions();
@@ -543,10 +588,11 @@ it("shows no nesting in the menu of a collection that is not nested, or when not
 });
 
 it.each([
-  ["doc-open-parent", "/content/collections/talks/t0"],
+  ["doc-open-parent", "/content/collections/talks/t0?parent=t0"],
   ["doc-view-nested", "/content/collections/talks?parent=t1"],
   ["doc-add-nested", "/content/collections/talks/new?parent=t1"],
 ])("leads from %s to %s", async (entry, to) => {
+  onPhone();
   withParents({ t1: "t0" });
   await mount("/content/collections/talks/t1?parent=t0&ref=talks:t3");
   await openActions();
@@ -560,7 +606,7 @@ it.each([
 it("filters the table by the parent to show the nested items", async () => {
   await mount("/content/collections/talks/t1?sort=title&q=Vue&ref=talks:t3", {}, inTable);
 
-  q("nested-notice-view")!.click();
+  q("nested-notice")!.click();
   await settle();
 
   expect(router.currentRoute.value.path).toBe("/content/collections/talks");

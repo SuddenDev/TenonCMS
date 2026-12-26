@@ -4,26 +4,32 @@ import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 import { client, schema } from "@/shared/api";
 import { CONTENT } from "@/shared/options";
+import { useStacked } from "@/shared/composables/usePanes";
 import { tableBackKey, titleField } from "@/modules/documents/fields";
 import { levelOf, levelQuery } from "@/modules/documents/nested";
 
 /**
- * Keeps the pane list of a nested collection on the level of the document the route opens. `follow(id, parent, moved)`
- * moves the list to the level of `parent` and leaves the document open. `moved`: the document left its level while
- * open, as through a save, and a toast says where it went.
- * @returns Whether the list moved, or `undefined` when the route does not list the document, so nothing applies.
+ * Keeps the panes of a nested collection on the document the route opens. `follow(id, parent, count, moved)` opens the
+ * level of its nested documents when it has some, else the level of `parent`, and leaves the document open. `count`: the
+ * number of its nested documents, `undefined` while unknown, which leaves an open level of them open. `moved`: the
+ * document left its level while open, as through a save, and a toast says where it went.
+ * @returns Whether the route changed, or `undefined` when the route does not list the document, so nothing applies.
  *
- * It does nothing for a document the route does not open, such as a reference pane, for a list of every level, and
- * where no pane list shows: the table and the preview.
+ * On a phone, which shows one pane at a time, it always opens the level the document sits in, so Back leads there.
+ *
+ * It does nothing for a document the route does not open, such as a reference pane, and where no pane list shows: the
+ * table and the preview.
  */
 export function useLevelFollow(name: string) {
   const router = useRouter();
   const back = inject(tableBackKey, undefined);
+  const stacked = useStacked();
   const { t } = useI18n();
 
   return async function follow(
     id: string,
     parent: string | null,
+    count: number | undefined,
     moved: boolean,
   ): Promise<boolean | undefined> {
     const entry = schema.value.collections?.[name];
@@ -33,12 +39,14 @@ export function useLevelFollow(name: string) {
       return undefined;
     }
     const level = levelOf(route.query);
-    if (level.all || (level.parent ?? null) === parent) return false;
+    const holds = !stacked.value && (count === undefined ? level === id : count > 0);
+    const next = holds ? id : (parent ?? undefined);
+    // A document that keeps its own level open moves without a new route.
+    if (moved && (holds || level !== next)) void announce(parent);
+    if (level === next) return false;
 
-    const { parent: _, levels: __, ...rest } = route.query;
-    const query = { ...rest, ...levelQuery({ parent: parent ?? undefined, all: false }) };
-    await router.replace({ path: route.path, query });
-    if (moved) void announce(parent);
+    const { parent: _, ...rest } = route.query;
+    await router.replace({ path: route.path, query: { ...rest, ...levelQuery(next) } });
     return true;
   };
 

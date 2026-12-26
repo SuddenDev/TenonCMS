@@ -59,14 +59,30 @@ afterEach(() => {
   document.body.innerHTML = "";
   useLocale().locale.value = undefined;
   pendingConfirm.value = undefined;
+  vi.unstubAllGlobals();
 });
 
 let router: ReturnType<typeof createRouter>;
 
+// Stands in for the document editor and counts how often one opens.
+const documentOpened = vi.fn();
+const OpenDocument = defineComponent({
+  setup() {
+    documentOpened();
+    return () => h("div");
+  },
+});
+
 async function mount(path = "/content/collections/talks") {
   router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: "/content/collections/:name/:id?", component: CollectionPaneList }],
+    routes: [
+      {
+        path: "/content/collections/:name",
+        component: CollectionPaneList,
+        children: [{ path: ":id", component: OpenDocument }],
+      },
+    ],
   });
   await router.push(path);
   const View = defineComponent({
@@ -274,240 +290,337 @@ it("keeps the documents in place in a collection that is not orderable", async (
   expect(reorder).not.toHaveBeenCalled();
 });
 
-// A nested `talks`: `t1` holds three talks, `t2` none.
+// A nested `talks`. "Services" holds "Web", which holds "Frontend", which holds "Vue" and "React".
+const tree: Record<string, { title: string; parent: string | null }> = {
+  services: { title: "Services", parent: null },
+  about: { title: "About", parent: null },
+  web: { title: "Web", parent: "services" },
+  frontend: { title: "Frontend", parent: "web" },
+  vue: { title: "Vue", parent: "frontend" },
+  react: { title: "React", parent: "frontend" },
+};
+const treeDoc = (id: string) => ({ id, ...tree[id]!, updatedAt: "2026-12-01T10:00:00.000Z" });
+
+// Rows of a level hold their parent's id. Those of every level hold the populated parent.
+const treeRows = (where: Record<string, unknown>) =>
+  Object.keys(tree)
+    .filter((id) => !("parent" in where) || tree[id]!.parent === where.parent)
+    .map((id) => {
+      const doc = treeDoc(id);
+      return "parent" in where || !doc.parent ? doc : { ...doc, parent: treeDoc(doc.parent) };
+    });
+
 function nested(extra: object = {}) {
   Object.assign(schema.value.collections!.talks!, { nested: { parent: "parent", ...extra } });
   Object.assign(schema.value.collections!.talks!.fields, {
     parent: { type: "relation", collection: "talks", onDelete: "restrict" },
   });
+  find.mockImplementation((async (_: string, { where }: { where: Record<string, unknown> }) =>
+    treeRows(where)) as never);
+  vi.spyOn(client, "count").mockResolvedValue(0);
+  vi.spyOn(client, "findById").mockImplementation((async (_: string, id: string) => {
+    if (!tree[id]) throw new Error("Not found");
+    return treeDoc(id);
+  }) as never);
   return vi
     .spyOn(client, "countNested")
     .mockImplementation((async (_: string, ids: string[]) =>
-      Object.fromEntries(ids.map((id) => [id, id === "t1" ? 3 : 0]))) as never);
+      Object.fromEntries(
+        ids.map((id) => [id, Object.values(tree).filter((d) => d.parent === id).length]),
+      )) as never);
 }
+
+const LIST = "/content/collections/talks";
+const at = () => router.currentRoute.value.fullPath;
+const click = async (testid: string) => {
+  q(testid).click();
+  await settle();
+};
+// The panes on show, from left to right, and the row each one marks as open.
+const panes = () =>
+  [...document.querySelectorAll<HTMLElement>('[data-testid^="level-pane-"]')].map((e) =>
+    e.dataset.testid!.slice("level-pane-".length),
+  );
+const inPane = (level: string, testid: string) =>
+  q(`level-pane-${level}`).querySelector<HTMLElement>(`[data-testid="${testid}"]`);
+const openRows = () =>
+  [...document.querySelectorAll<HTMLElement>('[aria-current="true"]')].map((e) =>
+    e.dataset.testid!.slice("pane-item-".length),
+  );
+const wheresOf = (calls: unknown[][]) => calls.map((c) => (c[1] as { where: unknown }).where);
 
 const openMenu = async (id: string) => {
   q(`row-menu-${id}`).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-  q(`row-menu-${id}`).click();
-  await settle();
+  await click(`row-menu-${id}`);
 };
 
-const typeSearch = async (value: string) => {
-  const input = document.querySelector<HTMLInputElement>('input[type="text"]')!;
+// Types into the search of the first pane, or of the pane of `level`.
+const typeSearch = async (value: string, level?: string) => {
+  const root = level ? q(`level-pane-${level}`) : document;
+  const input = root.querySelector<HTMLInputElement>('input[type="text"]')!;
   input.value = value;
   input.dispatchEvent(new Event("input"));
   await new Promise((r) => setTimeout(r, 350));
 };
 
+// A row as narrow as a phone shows one pane at a time.
+const onPhone = () =>
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private callback: (entries: unknown[]) => void) {}
+      observe() {
+        this.callback([{ contentRect: { width: 390 } }]);
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+
 it("lists only the top level of a nested collection", async () => {
   nested();
   await mount();
 
+  expect(panes()).toEqual(["top"]);
   expect(lastFind()).toMatchObject({ where: { parent: null } });
 });
 
-it("lists every document of a collection that is not nested", async () => {
-  await mount();
+it("lists every document of a collection that is not nested in one pane", async () => {
+  await mount(`${LIST}/t1?parent=t2`);
 
+  expect(panes()).toEqual(["top"]);
   expect(lastFind().where).toEqual({});
+  expect(openRows()).toEqual(["t1"]);
 });
 
 it("shows how many nested items a document holds, and nothing for none", async () => {
   const countNested = nested();
   await mount();
 
-  expect(countNested).toHaveBeenCalledWith("talks", ["t1", "t2"], expect.anything());
-  expect(q("nested-count-t1").textContent).toContain("3 nested");
-  expect(q("nested-count-t2")).toBeNull();
+  expect(countNested).toHaveBeenCalledWith("talks", ["services", "about"], expect.anything());
+  expect(q("nested-count-services").textContent).toContain("1 nested");
+  expect(q("nested-chevron-services")).not.toBeNull();
+  expect(q("nested-count-about")).toBeNull();
+  expect(q("nested-chevron-about")).toBeNull();
+});
+
+it("reserves the space of the chevron only in a list where a document has nested items", async () => {
+  nested();
+  await mount(`${LIST}/frontend?parent=frontend`);
+
+  expect(q("nested-space-about")).not.toBeNull();
+  expect(q("pane-item-vue")).not.toBeNull();
+  expect(q("nested-space-vue")).toBeNull();
 });
 
 it("names nested items with the labels of the collection", async () => {
   nested({ itemLabels: { singular: "Session", plural: "Sessions" } });
   await mount();
 
-  expect(q("nested-count-t1").textContent).toContain("3 Sessions");
+  expect(q("nested-count-services").textContent).toContain("1 Session");
+  await openMenu("services");
+  expect(q("nested-add-services").textContent).toContain("Add Session");
 });
 
-it("opens the level of a document from its menu, with breadcrumbs back to the top", async () => {
-  nested();
-  vi.spyOn(client, "findById").mockResolvedValue({ id: "t1", title: "Vue" } as never);
-  await mount();
-
-  await openMenu("t1");
-  q("nested-view-t1").click();
-  await settle();
-
-  expect(router.currentRoute.value.query).toEqual({ parent: "t1" });
-  expect(lastFind()).toMatchObject({ where: { parent: "t1" } });
-  expect(q("level-crumb-current").textContent).toContain("Vue");
-  q("level-crumb-top").click();
-  await settle();
-  expect(router.currentRoute.value.query).toEqual({});
-});
-
-it("offers to view nested items only for a document that has some", async () => {
+it("opens a document and a pane with its nested documents in one click, level by level", async () => {
   nested();
   await mount();
 
-  await openMenu("t2");
+  await click("pane-item-services");
+  expect(at()).toBe(`${LIST}/services?parent=services`);
+  expect(panes()).toEqual(["top", "services"]);
 
-  expect(q("nested-view-t2")).toBeNull();
-  expect(q("nested-add-t2")).not.toBeNull();
+  await click("pane-item-web");
+  await click("pane-item-frontend");
+  expect(at()).toBe(`${LIST}/frontend?parent=frontend`);
+  expect(panes()).toEqual(["top", "services", "web", "frontend"]);
+  expect(openRows()).toEqual(["services", "web", "frontend"]);
 });
 
-it("adds a nested item from the row menu inside that document", async () => {
+it("opens only the document for one without nested documents", async () => {
   nested();
-  vi.spyOn(client, "findById").mockResolvedValue({ id: "t2", title: "Nuxt" } as never);
-  await mount();
+  await mount(`${LIST}/frontend?parent=frontend`);
 
-  await openMenu("t2");
-  q("nested-add-t2").click();
+  await click("pane-item-vue");
+
+  expect(at()).toBe(`${LIST}/vue?parent=frontend`);
+  expect(panes()).toEqual(["top", "services", "web", "frontend"]);
+  expect(openRows()).toEqual(["services", "web", "frontend", "vue"]);
+});
+
+it("closes the deeper panes when another row of an earlier pane opens", async () => {
+  nested();
+  await mount(`${LIST}/vue?parent=frontend`);
+
+  await click("pane-item-about");
+
+  expect(at()).toBe(`${LIST}/about`);
+  expect(panes()).toEqual(["top"]);
+  expect(openRows()).toEqual(["about"]);
+});
+
+it("restores the panes from the address, and with back and forward", async () => {
+  nested();
+  await mount(`${LIST}/vue?parent=frontend`);
+  expect(panes()).toEqual(["top", "services", "web", "frontend"]);
+  expect(q("level-pane-web").textContent).toContain("Web");
+
+  await click("pane-item-web");
+  expect(panes()).toEqual(["top", "services", "web"]);
+
+  router.back();
+  await settle();
+  expect(at()).toBe(`${LIST}/vue?parent=frontend`);
+  expect(panes()).toEqual(["top", "services", "web", "frontend"]);
+
+  router.forward();
+  await settle();
+  expect(panes()).toEqual(["top", "services", "web"]);
+});
+
+it("keeps the lists of the panes that stay open when a deeper one opens", async () => {
+  nested();
+  await mount(`${LIST}/web?parent=web`);
+  find.mockClear();
+
+  await click("pane-item-frontend");
+
+  expect(wheresOf(find.mock.calls)).toEqual([{ parent: "frontend" }]);
+});
+
+it("keeps the open document, and so its unsaved edits, while the panes next to it change", async () => {
+  nested();
+  await mount(`${LIST}/vue`);
+  documentOpened.mockClear();
+
+  await router.replace(`${LIST}/vue?parent=frontend`);
   await settle();
 
-  expect(router.currentRoute.value.path).toBe("/content/collections/talks/new");
-  expect(router.currentRoute.value.query).toEqual({ parent: "t2" });
+  expect(panes()).toEqual(["top", "services", "web", "frontend"]);
+  expect(documentOpened).not.toHaveBeenCalled();
+});
+
+it("shows the first and the last level while the path between them loads", async () => {
+  nested();
+  const path = hold("findById");
+  await mount(`${LIST}?parent=web`);
+  expect(panes()).toEqual(["top", "web"]);
+
+  await path.answer(treeDoc("web"));
+  await path.answer(treeDoc("services"));
+  expect(panes()).toEqual(["top", "services", "web"]);
+});
+
+it("offers to add a nested item in the row menu, also in a document without any", async () => {
+  nested();
+  await mount();
+
+  await openMenu("about");
+  await click("nested-add-about");
+
+  expect(at()).toBe(`${LIST}/new?parent=about`);
+  expect(panes()).toEqual(["top", "about"]);
+  expect(openRows()).toEqual(["about"]);
+});
+
+it("creates a document in the level of the pane whose button is used", async () => {
+  nested();
+  await mount(`${LIST}/vue?parent=frontend`);
+
+  inPane("services", "level-new")!.click();
+  await settle();
+
+  expect(at()).toBe(`${LIST}/new?parent=services`);
+  expect(panes()).toEqual(["top", "services"]);
 });
 
 it("offers to add the first item of an empty level", async () => {
-  nested();
-  vi.spyOn(client, "findById").mockResolvedValue({ id: "t2", title: "Nuxt" } as never);
-  find.mockImplementation((async () => []) as never);
-  await mount("/content/collections/talks?parent=t2");
+  nested({ itemLabels: { singular: "Session", plural: "Sessions" } });
+  await mount(`${LIST}?parent=about`);
 
-  q("level-empty-add").click();
-  await settle();
+  expect(inPane("about", "pane-empty")!.textContent).toContain("No Sessions yet");
+  await click("level-empty-add");
 
-  expect(router.currentRoute.value.path).toBe("/content/collections/talks/new");
-  expect(router.currentRoute.value.query).toEqual({ parent: "t2" });
+  expect(at()).toBe(`${LIST}/new?parent=about`);
 });
 
-it("keeps a search to the current level, and covers every level on request", async () => {
+it("tells that a level does not exist instead of offering to add to it", async () => {
   nested();
-  vi.spyOn(client, "findById").mockResolvedValue({ id: "t1", title: "Vue" } as never);
-  vi.spyOn(client, "count").mockResolvedValue(0);
-  await mount("/content/collections/talks?parent=t1");
+  await mount(`${LIST}?parent=gone`);
 
-  await typeSearch("vue");
-  expect(lastFind()).toMatchObject({ where: { parent: "t1", title: { contains: "vue" } } });
-
-  q("levels-all").click();
-  await settle();
-
-  expect(router.currentRoute.value.query).toEqual({ parent: "t1", levels: "all" });
-  expect(lastFind().where).toEqual({ title: { contains: "vue" } });
+  expect(inPane("gone", "pane-empty")!.textContent).toContain("This level does not exist");
+  expect(q("level-empty-add")).toBeNull();
+  expect(inPane("gone", "level-new")).toBeNull();
 });
 
-it("closes the open document when another level opens", async () => {
+it("ends the panes of a document stored inside itself", async () => {
   nested();
-  vi.spyOn(client, "findById").mockResolvedValue({ id: "t1", title: "Vue" } as never);
-  await mount("/content/collections/talks/t1");
+  vi.spyOn(client, "findById").mockImplementation((async (_: string, id: string) => ({
+    id,
+    title: id,
+    parent: id === "a" ? "b" : "a",
+  })) as never);
+  await mount(`${LIST}?parent=a`);
 
-  await openMenu("t1");
-  q("nested-view-t1").click();
-  await settle();
-
-  expect(router.currentRoute.value.path).toBe("/content/collections/talks");
-  expect(router.currentRoute.value.query).toEqual({ parent: "t1" });
+  expect(panes()).toEqual(["top", "b", "a"]);
 });
 
-it("keeps the open document when a search covers every level", async () => {
+it("searches a level in its own pane and leaves the other panes alone", async () => {
   nested();
-  vi.spyOn(client, "findById").mockResolvedValue({ id: "t3", title: "Vite" } as never);
-  vi.spyOn(client, "count").mockResolvedValue(0);
-  await mount("/content/collections/talks/t3?parent=t1");
+  await mount(`${LIST}?parent=services`);
+  find.mockClear();
 
-  await typeSearch("vue");
-  q("levels-all").click();
+  await typeSearch("w", "services");
+
+  expect(wheresOf(find.mock.calls)).toEqual([{ parent: "services", title: { contains: "w" } }]);
+  expect(q("levels-all")).toBeNull();
+});
+
+it("covers every level from the first pane, and opens a result where it sits", async () => {
+  nested();
+  await mount(`${LIST}/about`);
+  await typeSearch("v");
+  expect(lastFind()).toMatchObject({ where: { parent: null, title: { contains: "v" } } });
+
+  await click("levels-all");
+  expect(at()).toBe(`${LIST}/about`);
+  expect(lastFind().where).toEqual({ title: { contains: "v" } });
+  expect(inPane("top", "pane-item-vue")!.textContent).toContain("In Frontend");
+
+  inPane("top", "pane-item-vue")!.click();
   await settle();
-
-  expect(router.currentRoute.value.path).toBe("/content/collections/talks/t3");
-  expect(router.currentRoute.value.query).toEqual({ parent: "t1", levels: "all" });
+  expect(at()).toBe(`${LIST}/vue?parent=frontend`);
+  expect(panes()).toEqual(["top", "services", "web", "frontend"]);
+  expect(inPane("top", "pane-item-react")).not.toBeNull();
 });
 
 it("points to the matches of a search in other levels", async () => {
   nested();
-  const count = vi
-    .spyOn(client, "count")
-    .mockImplementation((async (_: string, { where }: { where: Record<string, unknown> }) =>
-      "parent" in where ? 2 : 5) as never);
+  vi.spyOn(client, "count").mockImplementation((async (
+    _: string,
+    { where }: { where: Record<string, unknown> },
+  ) => ("parent" in where ? 2 : 5)) as never);
   await mount();
 
   await typeSearch("vue");
 
-  expect(count).toHaveBeenCalled();
   expect(q("levels-hint").textContent).toContain("3 more matches in other levels");
-  q("levels-hint-show").click();
-  await settle();
-  expect(router.currentRoute.value.query).toEqual({ levels: "all" });
-});
-
-// A chain of talks, each inside the one before: `c1` on the top level, `c2` in `c1`, and so on.
-const chainOf = () =>
-  vi.spyOn(client, "findById").mockImplementation((async (_: string, id: string) => {
-    const n = Number(id.slice(1));
-    return { id, title: `Level ${n}`, parent: n > 1 ? `c${n - 1}` : null };
-  }) as never);
-
-it("shows the path to the level, each crumb opening its level and the last one not a link", async () => {
-  nested();
-  chainOf();
-  await mount("/content/collections/talks?parent=c3");
-
-  expect(q("level-crumb-top").textContent).toContain("talks");
-  expect(q("level-crumb-c1").textContent).toContain("Level 1");
-  expect(q("level-crumb-c2").textContent).toContain("Level 2");
-  expect(q("level-crumb-current").textContent).toContain("Level 3");
-  expect(q("level-crumb-current").tagName).not.toBe("BUTTON");
-  expect(q("level-crumb-c3")).toBeNull();
-  expect(q("level-crumbs").textContent).not.toContain("Edit");
-
-  q("level-crumb-c2").click();
-  await settle();
-  expect(router.currentRoute.value.query).toEqual({ parent: "c2" });
-  expect(q("level-crumb-current").textContent).toContain("Level 2");
-
-  q("level-crumb-top").click();
-  await settle();
-  expect(router.currentRoute.value.query).toEqual({});
-});
-
-it("shows no breadcrumbs on the top level", async () => {
-  nested();
-  await mount();
-
-  expect(q("level-crumbs")).toBeNull();
-});
-
-it("folds the middle of a long path into a menu that opens those levels", async () => {
-  nested();
-  chainOf();
-  await mount("/content/collections/talks?parent=c6");
-
-  expect(q("level-crumb-c1")).toBeNull();
-  expect(q("level-crumb-c5").textContent).toContain("Level 5");
-  expect(q("level-crumb-current").textContent).toContain("Level 6");
-
-  q("level-crumbs-more").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-  q("level-crumbs-more").click();
-  await settle();
-  q("level-crumb-c2").click();
-  await settle();
-
-  expect(router.currentRoute.value.query).toEqual({ parent: "c2" });
+  await click("levels-hint-show");
+  expect(lastFind().where).toEqual({ title: { contains: "vue" } });
 });
 
 it("moves nothing while a search covers every level of a nested collection", async () => {
   nested();
   const reorder = orderable(2);
-  vi.mocked(client.count).mockResolvedValue(2);
-  await mount("/content/collections/talks?levels=all");
-  await typeSearch("n");
+  await mount();
+  await typeSearch("e");
+  await click("levels-all");
 
-  pressAltDown("pane-item-t1");
+  pressAltDown("pane-item-services");
   await settle();
 
   expect(reorder).not.toHaveBeenCalled();
-  expect(q("pane-item-t1").getAttribute("aria-keyshortcuts")).toBeNull();
+  expect(q("pane-item-services").getAttribute("aria-keyshortcuts")).toBeNull();
 });
 
 it("moves a document of a nested level in the language of the list", async () => {
@@ -516,36 +629,103 @@ it("moves a document of a nested level in the language of the list", async () =>
   schema.value.collections!.talks!.localized = true;
   useLocale().locale.value = "de";
   const reorder = orderable(2);
-  vi.spyOn(client, "findById").mockResolvedValue({ id: "p", title: "Parent" } as never);
-  await mount("/content/collections/talks?parent=p");
+  await mount(`${LIST}?parent=frontend`);
 
-  pressAltDown("pane-item-t1");
+  pressAltDown("pane-item-vue");
   await settle();
 
   expect(reorder).toHaveBeenCalledWith(
     "talks",
-    "t1",
-    { after: "t2" },
+    "vue",
+    { after: "react" },
     { locale: "de", fallback: true },
+  );
+});
+
+it("shows every pane in the custom order once a move in one of them creates it", async () => {
+  nested();
+  orderable(0);
+  await mount(`${LIST}?parent=frontend`);
+  find.mockClear();
+
+  pressAltDown("pane-item-vue");
+  await settle();
+
+  expect(find.mock.calls.map((c) => c[1])).toContainEqual(
+    expect.objectContaining({ where: { parent: null }, sort: "custom" }),
   );
 });
 
 it("asks to replace the custom order of the level alone in a nested collection", async () => {
   nested();
   orderable(2);
-  vi.spyOn(client, "findById").mockResolvedValue({ id: "p", title: "Parent" } as never);
-  await mount("/content/collections/talks?parent=p");
-  q("pane-options").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-  q("pane-options").click();
+  await mount(`${LIST}?parent=frontend`);
+  const options = inPane("frontend", "pane-options")!;
+  options.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  options.click();
   await settle();
-  q("pane-sort-title").click();
-  await settle();
+  await click("pane-sort-title");
 
-  pressAltDown("pane-item-t1");
+  pressAltDown("pane-item-vue");
   await vi.waitFor(() => expect(pendingConfirm.value).toBeDefined());
 
   expect(pendingConfirm.value!.label).toBe("Replace the order of this level");
   pendingConfirm.value!.answer(false);
+});
+
+it("shows no breadcrumbs next to the panes of the levels above", async () => {
+  nested();
+  await mount(`${LIST}?parent=frontend`);
+
+  expect(q("level-crumbs")).toBeNull();
+});
+
+it("asks to select a document next to the list, but not on a phone, where it would hide the list", async () => {
+  await mount();
+  expect(q("select-document")).not.toBeNull();
+  app!.unmount();
+
+  onPhone();
+  await mount();
+  expect(q("select-document")).toBeNull();
+  expect(q("level-pane-top").style.display).not.toBe("none");
+});
+
+it("opens a document alone on a phone, and its nested documents with their own button", async () => {
+  onPhone();
+  nested();
+  await mount();
+
+  await click("pane-item-services");
+  expect(at()).toBe(`${LIST}/services`);
+
+  await router.push(LIST);
+  await settle();
+  documentOpened.mockClear();
+  await click("nested-open-services");
+  expect(at()).toBe(`${LIST}?parent=services`);
+  expect(documentOpened).not.toHaveBeenCalled();
+  expect(inPane("services", "pane-item-web")).not.toBeNull();
+});
+
+it("shows the path to the level on a phone, each crumb opening its level", async () => {
+  onPhone();
+  nested();
+  await mount(`${LIST}?parent=frontend`);
+
+  expect(inPane("top", "level-crumbs")).toBeNull();
+  expect(inPane("frontend", "level-crumb-current")!.textContent).toContain("Frontend");
+  // More than one level above sits in a menu, which opens outside the panes.
+  const more = inPane("frontend", "level-crumbs-more")!;
+  more.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  more.click();
+  await settle();
+  await click("level-crumb-services");
+  expect(at()).toBe(`${LIST}?parent=services`);
+
+  inPane("services", "level-crumb-top")!.click();
+  await settle();
+  expect(at()).toBe(LIST);
 });
 
 // Leaves every later read of `method` open, as on a slow network. `answer()` settles the last one.
@@ -566,36 +746,18 @@ function hold(method: "find" | "findById") {
   };
 }
 
-it("shows the skeleton instead of the level before while a level loads", async () => {
+it("shows a skeleton in the new pane while its level loads, and the error when that fails", async () => {
   nested();
-  vi.spyOn(client, "findById").mockResolvedValue({ id: "t1", title: "Vue" } as never);
   await mount();
   const list = hold("find");
 
-  await openMenu("t1");
-  q("nested-view-t1").click();
-  await settle();
+  await click("pane-item-services");
+  expect(inPane("services", "pane-loading")).not.toBeNull();
+  expect(inPane("top", "pane-item-services")).not.toBeNull();
 
-  expect(q("pane-loading")).not.toBeNull();
-  expect(q("pane-item-t1")).toBeNull();
-
-  await list.answer([{ id: "t3", title: "Vite", updatedAt: "2026-12-01T10:00:00.000Z" }]);
-  expect(q("pane-loading")).toBeNull();
-  expect(q("pane-item-t3")).not.toBeNull();
-});
-
-it("shows only the error when a level fails to load, not the level before", async () => {
-  nested();
-  await mount("/content/collections/talks?parent=t1");
-  const list = hold("find");
-
-  q("level-crumb-top").click();
-  await settle();
   await list.fail("Offline");
-
-  expect(q("pane-loading")).toBeNull();
-  expect(q("pane-item-t1")).toBeNull();
-  expect(document.body.textContent).toContain("Offline");
+  expect(inPane("services", "pane-loading")).toBeNull();
+  expect(q("level-pane-services").textContent).toContain("Offline");
 });
 
 it("shows the skeleton while a search loads", async () => {
@@ -632,95 +794,6 @@ it("keeps the rows on show while the list reloads after a move", async () => {
   expect(lastFind()).toMatchObject({ sort: "custom" });
   expect(q("pane-loading")).toBeNull();
   expect(q("pane-item-t1")).not.toBeNull();
-});
-
-it("never loads a level with the search of the one before", async () => {
-  nested();
-  vi.spyOn(client, "findById").mockResolvedValue({ id: "t1", title: "Vue" } as never);
-  vi.spyOn(client, "count").mockResolvedValue(0);
-  await mount("/content/collections/talks?parent=t1");
-  await typeSearch("vue");
-  find.mockClear();
-
-  q("level-crumb-top").click();
-  await new Promise((r) => setTimeout(r, 400));
-
-  expect(find.mock.calls.map((call) => (call[1] as { where: unknown }).where)).toEqual([
-    { parent: null },
-  ]);
-});
-
-it("shows no old path in the breadcrumbs while the path to a level loads", async () => {
-  nested();
-  chainOf();
-  await mount("/content/collections/talks?parent=c1");
-  const path = hold("findById");
-
-  await router.push("/content/collections/talks?parent=d1");
-  await settle();
-
-  expect(q("level-crumb-top")).not.toBeNull();
-  expect(q("level-crumb-loading")).not.toBeNull();
-  expect(q("level-crumb-current")).toBeNull();
-
-  await path.answer({ id: "d1", title: "Other", parent: null });
-  expect(q("level-crumb-loading")).toBeNull();
-  expect(q("level-crumb-current").textContent).toContain("Other");
-});
-
-it("shows the known path at once when a breadcrumb opens a level above", async () => {
-  nested();
-  chainOf();
-  await mount("/content/collections/talks?parent=c3");
-  hold("findById");
-
-  q("level-crumb-c2").click();
-  await settle();
-
-  expect(q("level-crumb-loading")).toBeNull();
-  expect(q("level-crumb-c1")).not.toBeNull();
-  expect(q("level-crumb-current").textContent).toContain("Level 2");
-});
-
-it("names the menu entries and an empty level with the labels of the collection", async () => {
-  nested({ itemLabels: { singular: "Session", plural: "Sessions" } });
-  await mount();
-
-  await openMenu("t1");
-  expect(q("nested-view-t1").textContent).toContain("View nested Sessions");
-  expect(q("nested-add-t1").textContent).toContain("Add nested Session");
-
-  find.mockImplementation((async () => []) as never);
-  q("nested-view-t1").click();
-  await settle();
-  expect(q("pane-empty").textContent).toContain("No nested Sessions yet");
-});
-
-it("tells that a level does not exist instead of offering to add to it", async () => {
-  nested();
-  vi.spyOn(client, "findById").mockRejectedValue(new Error("Not found"));
-  find.mockImplementation((async () => []) as never);
-  await mount("/content/collections/talks?parent=gone");
-
-  expect(q("pane-empty").textContent).toContain("This level does not exist");
-  expect(q("level-empty-add")).toBeNull();
-
-  q("level-crumb-top").click();
-  await settle();
-  expect(router.currentRoute.value.query).toEqual({});
-});
-
-it("ends the breadcrumbs of a document stored inside itself", async () => {
-  nested();
-  vi.spyOn(client, "findById").mockImplementation((async (_: string, id: string) => ({
-    id,
-    title: id,
-    parent: id === "a" ? "b" : "a",
-  })) as never);
-  await mount("/content/collections/talks?parent=a");
-
-  expect(q("level-crumb-b")).not.toBeNull();
-  expect(q("level-crumb-current").textContent).toContain("a");
 });
 
 it.each([

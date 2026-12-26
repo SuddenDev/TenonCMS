@@ -90,7 +90,9 @@ describe("nested option", () => {
 
   it("is set by the pages preset", () => {
     const { collections } = pagesPreset();
-    expect(collections.pages).toMatchObject({ nested: { parent: "parent" } });
+    expect(collections.pages).toMatchObject({
+      nested: { parent: "parent", itemLabels: { singular: { en: "subpage" } } },
+    });
   });
 });
 

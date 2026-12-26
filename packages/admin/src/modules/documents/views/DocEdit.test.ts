@@ -57,12 +57,6 @@ it("closes the document to the list level it was opened from", async () => {
   expect(router.currentRoute.value.fullPath).toBe("/content/collections/talks?parent=t1");
 });
 
-it("closes the document to the all levels list it was opened from", async () => {
-  await mount("/content/collections/talks/t2?parent=t1&levels=all");
-  await click("doc-close");
-  expect(router.currentRoute.value.query).toEqual({ parent: "t1", levels: "all" });
-});
-
 it("closes a deleted document to the list level it was opened from", async () => {
   await mount("/content/collections/talks/t2?parent=t1");
   await click("stub-delete");
