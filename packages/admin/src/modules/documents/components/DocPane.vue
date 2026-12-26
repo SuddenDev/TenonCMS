@@ -3,7 +3,7 @@ import { withLinkedDeletion, DeletionCancelled } from "@/shared/linked-deletion"
 import PaneExpandButton from "@/shared/components/pane/PaneExpandButton.vue";
 import { CONTENT } from "@/shared/options";
 import { useHead } from "@unhead/vue";
-import { computed, inject, provide, ref, useTemplateRef, watch } from "vue";
+import { computed, inject, nextTick, provide, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { text } from "@/shared/i18n";
 import { useRoute, useRouter } from "vue-router";
@@ -34,6 +34,7 @@ import ScheduledNotice from "@/modules/documents/components/ScheduledNotice.vue"
 import ScheduleDialog from "@/modules/documents/components/ScheduleDialog.vue";
 import PreviewButtons from "@/modules/preview/components/PreviewButtons.vue";
 import { useSchedules } from "@/modules/documents/composables/useSchedules";
+import { registerOpenDoc } from "@/modules/documents/composables/useOpenDocs";
 import { useLevelFollow } from "@/modules/documents/composables/useLevelFollow";
 import { useNestedCounts } from "@/modules/documents/composables/useNestedCounts";
 import { parentsChanged, useParentGate } from "@/modules/documents/composables/useParentGate";
@@ -327,10 +328,33 @@ watch(
   ],
   async ([parent, count], [before]) => {
     if (parent === undefined) return;
-    const moved = fresh || (before !== undefined && before !== parent);
+    // A move from a list has its own toast.
+    const moved = !held.value && (fresh || (before !== undefined && before !== parent));
     if ((await levelFollow(docId.value, parent, count, moved)) !== undefined) fresh = false;
   },
 );
+
+// While a list writes this document, the form saves its edits first and is inert, then it shows what is stored.
+const held = ref(0);
+registerOpenDoc({
+  name: props.name,
+  id: () => docId.value,
+  hold: async () => {
+    held.value++;
+    return (await form.value?.flush()) ?? true;
+  },
+  release: async (changed) => {
+    try {
+      if (changed) await load();
+      // The panes follow the new parent before the hold ends, so the list's toast stays the only one.
+      await nextTick();
+    } catch (e) {
+      error.value = (e as Error).message;
+    } finally {
+      held.value--;
+    }
+  },
+});
 
 // The form unmounts meanwhile, so no edit lands in the wrong language. The history is per language, so it closes.
 watch(tr.active, () => {
@@ -676,7 +700,7 @@ async function remove() {
         :layout="collection"
         :initial="initial"
         :doc="doc"
-        :inert="readOnly"
+        :inert="readOnly || held > 0"
         v-bind="drafts ? { saveDraft, publish, unpublish, discard } : { save }"
         :schedulable="schedulable"
         :scheduled-at="schedules.publishJob.value?.runAt"

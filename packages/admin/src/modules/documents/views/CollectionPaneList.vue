@@ -7,11 +7,13 @@ import { schema } from "@/shared/api";
 import { text } from "@/shared/i18n";
 import { CONTENT } from "@/shared/options";
 import { Pane } from "@/shared";
+import DragMarker from "@/shared/components/DragMarker.vue";
 import { useStacked } from "@/shared/composables/usePanes";
 import { reloadKey } from "@/modules/documents/fields";
 import LevelPane from "@/modules/documents/components/LevelPane.vue";
 import { useKeptPane } from "@/modules/documents/composables/useKeptPane";
 import { type LevelStep, useLevelChain } from "@/modules/documents/composables/useLevelChain";
+import { levelDragKey, useLevelDrag } from "@/modules/documents/composables/useLevelDrag";
 import { useListLocale } from "@/modules/documents/composables/useListLocale";
 import { useHasCustomOrder } from "@/modules/documents/composables/useReorder";
 import { useScheduledByDoc } from "@/modules/documents/composables/useScheduledByDoc";
@@ -24,7 +26,7 @@ const name = route.params.name as string;
 const collection = computed(() => schema.value.collections?.[name]);
 useHead({ title: () => text(collection.value?.label) ?? name });
 
-const { localeOptions } = useListLocale(() => collection.value);
+const { active, localeOptions } = useListLocale(() => collection.value);
 const hasOrder = useHasCustomOrder(name, () => !!collection.value?.orderable);
 const { scheduled, refresh: refreshScheduled } = useScheduledByDoc(name, () => collection.value);
 refreshScheduled();
@@ -60,10 +62,25 @@ const add = (path: LevelStep[]) => open("new", path.at(-1)!.id, path);
 
 // A write MAY rename or move a document on the path, change a count or move a document to another pane.
 const panes = ref<InstanceType<typeof LevelPane>[]>([]);
-provide(reloadKey, () => {
+async function reload() {
   refreshScheduled();
-  void refreshChain();
-  for (const pane of panes.value) void pane.reload();
+  await Promise.all([refreshChain(), ...panes.value.map((pane) => pane.reload())]);
+}
+provide(reloadKey, () => void reload());
+
+const levelDrag = useLevelDrag({
+  name,
+  collection: () => collection.value!,
+  locale: () => active.value,
+  reload,
+});
+provide(levelDragKey, levelDrag);
+const { drag, title: dragged } = levelDrag;
+const dropLabel = computed(() => {
+  const place = drag.value?.place;
+  if (!place || place.to !== undefined) return undefined;
+  if (!place.parent) return t("nested.top");
+  return t("nested.inside", { title: place.parent.title || t("common.untitled") });
 });
 
 const pane = useKeptPane();
@@ -88,6 +105,7 @@ const stacked = useStacked();
       @add="add"
       @level="openLevel"
     />
+    <DragMarker :drag="drag" :title="dragged" :place="dropLabel" />
     <RouterView v-slot="{ Component }">
       <component :is="Component" v-if="Component" :key="pane" />
       <!-- A pane, so the lists to the left collapse for it. It MUST NOT show on a phone, where the last pane hides the

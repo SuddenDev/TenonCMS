@@ -8,45 +8,32 @@ import { localeLabel } from "@/shared/locale";
 import { ownerKey } from "@/modules/documents/fields";
 import { readParentState } from "@/modules/documents/composables/useParentGate";
 
+type Titles = { from?: string; to?: string };
+
 /**
- * The confirmation before a document of a nested collection moves to another parent. A field input calls it with the
- * old and the new parent before it writes the change.
- * @returns `confirmMove()`: `true` when the field is not the collection's parent field, the parent stays, or a new
- * document without a parent gets its first one. `false`, with a toast that says why, for a parent the document cannot
- * move to: one without a version in the language, or a draft for a published document. Else it asks, and names the
- * nested documents that move along.
+ * The question before a document of collection `name` gets another parent, in the active language.
+ * @returns `true` for a yes. `false`, with a toast that says why, for a parent the document cannot move to: one without a
+ * version in the language, or a draft for a published document. The question names the nested documents that move along.
+ * `id` is missing for a new document, which gets its first parent without a question.
  */
-export function useParentMove(field: () => { name: string; path?: string }) {
-  const owner = inject(ownerKey, undefined);
+export function useMoveQuestion() {
   const { t, locale: uiLocale } = useI18n();
   const { locale } = useLocale();
-  // Globals do not nest.
-  const name = computed(() =>
-    owner?.value && "collection" in owner.value ? owner.value.collection : undefined,
-  );
-  const collection = computed(() =>
-    name.value ? schema.value.collections?.[name.value] : undefined,
-  );
-  const isParent = computed(() => {
-    const { name, path } = field();
-    return !!collection.value?.nested && (path ?? name) === collection.value.nested.parent;
-  });
 
-  async function confirmMove(
-    from: string | null | undefined,
-    to: string | null | undefined,
-    titles: { from?: string; to?: string },
+  async function askMove(
+    { name, id }: { name: string; id?: string },
+    from: string | null,
+    to: string | null,
+    titles: Titles,
   ) {
-    if (!isParent.value || (from ?? null) === (to ?? null)) return true;
-    const id = owner?.value && "id" in owner.value ? owner.value.id : undefined;
-    const refusal = to ? await refusalOf(id, to) : undefined;
+    const refusal = to ? await refusalOf(name, id, to) : undefined;
     if (refusal) {
       toast.error(refusal);
       return false;
     }
     if (!id && !from) return true;
 
-    const nested = id ? await countOf(id) : 0;
+    const nested = id ? await countOf(name, id) : 0;
     const question = [
       moveText(from ? (titles.from ?? "") : undefined, to ? (titles.to ?? "") : undefined),
       nested ? t("nested.moveNested", { count: nested }, nested) : "",
@@ -55,13 +42,13 @@ export function useParentMove(field: () => { name: string; path?: string }) {
   }
 
   // Why the document cannot move to `to`, as `requireParent()` in core checks it. After a failed read, the save tells.
-  async function refusalOf(id: string | undefined, to: string) {
-    const active = collection.value?.localized ? locale.value : undefined;
+  async function refusalOf(name: string, id: string | undefined, to: string) {
+    const active = schema.value.collections?.[name]?.localized ? locale.value : undefined;
     try {
       const [parent, own] = await Promise.all([
-        readParentState(name.value!, to, active),
+        readParentState(name, to, active),
         id
-          ? client.findById(name.value as never, id, {
+          ? client.findById(name as never, id, {
               populate: false,
               ...(active && { locale: active, fallback: false }),
             } as never)
@@ -88,13 +75,46 @@ export function useParentMove(field: () => { name: string; path?: string }) {
   }
 
   // A failed count asks without naming the nested documents.
-  async function countOf(id: string) {
-    const read = collection.value?.localized ? { locale: locale.value, fallback: true } : {};
+  async function countOf(name: string, id: string) {
+    const read = schema.value.collections?.[name]?.localized
+      ? { locale: locale.value, fallback: true }
+      : {};
     try {
-      return (await client.countNested(name.value as never, [id], read as never))[id] ?? 0;
+      return (await client.countNested(name as never, [id], read as never))[id] ?? 0;
     } catch {
       return 0;
     }
+  }
+
+  return askMove;
+}
+
+/**
+ * {@link useMoveQuestion} for the field input that holds the parent. It calls `confirmMove()` with the old and the new
+ * parent before it writes the change.
+ * @returns `confirmMove()`: also `true` when the field is not the collection's parent field, or the parent stays.
+ */
+export function useParentMove(field: () => { name: string; path?: string }) {
+  const owner = inject(ownerKey, undefined);
+  const askMove = useMoveQuestion();
+  // Globals do not nest.
+  const name = computed(() =>
+    owner?.value && "collection" in owner.value ? owner.value.collection : undefined,
+  );
+  const isParent = computed(() => {
+    const { name: fieldName, path } = field();
+    const nested = name.value ? schema.value.collections?.[name.value]?.nested : undefined;
+    return !!nested && (path ?? fieldName) === nested.parent;
+  });
+
+  async function confirmMove(
+    from: string | null | undefined,
+    to: string | null | undefined,
+    titles: Titles,
+  ) {
+    if (!isParent.value || (from ?? null) === (to ?? null)) return true;
+    const id = owner?.value && "id" in owner.value ? owner.value.id : undefined;
+    return askMove({ name: name.value!, id }, from ?? null, to ?? null, titles);
   }
 
   return { isParent, confirmMove };

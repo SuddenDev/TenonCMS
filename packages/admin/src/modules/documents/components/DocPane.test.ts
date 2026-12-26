@@ -10,6 +10,7 @@ import { i18n } from "@/shared/i18n";
 import { providePanes, useLocale } from "@/shared";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { tableBackKey } from "@/modules/documents/fields";
+import { holdDoc } from "@/modules/documents/composables/useOpenDocs";
 import { parentsChanged } from "@/modules/documents/composables/useParentGate";
 import DocPane from "./DocPane.vue";
 
@@ -671,4 +672,95 @@ it("shows another error of a removal as it is, without a question about nested d
   expect(pendingConfirm.value).toBeUndefined();
   expect(document.body.textContent).toContain("Database is locked");
   expect(router.currentRoute.value.path).toBe("/content/collections/talks/t1");
+});
+
+// `t2` on the server. A list next to the open document writes it.
+function openStored() {
+  schema.value.collections!.talks!.drafts = true;
+  const server: Record<string, unknown> = { id: "t2", title: "Two", parent: "t1", updatedAt: "1" };
+  vi.mocked(client.findById).mockImplementation((async (_: string, id: string) =>
+    id === "t2" ? { ...server } : { id, title: id }) as never);
+  const save = vi.spyOn(client, "updateDraft").mockImplementation((async (
+    _: string,
+    __: string,
+    data: object,
+  ) => {
+    Object.assign(server, data, { updatedAt: String(Number(server.updatedAt) + 1) });
+    return { ...server };
+  }) as never);
+  return { server, save };
+}
+const typeTitle = (value: string) => {
+  const input = [...document.querySelectorAll<HTMLInputElement>("form input")].find((i) =>
+    i.value.startsWith("Two"),
+  )!;
+  input.value = value;
+  input.dispatchEvent(new Event("input"));
+};
+const isInert = () => document.querySelector("form")!.hasAttribute("inert");
+
+it("saves pending edits before a list moves the open document, and keeps the new parent after it", async () => {
+  const { server, save } = openStored();
+  await mount("/content/collections/talks/t2?parent=t1");
+  typeTitle("Two edited");
+  await new Promise((r) => setTimeout(r));
+
+  const form = await holdDoc("talks", "t2");
+  expect(form.saved).toBe(true);
+  expect(server.title).toBe("Two edited");
+  await settle();
+  expect(isInert()).toBe(true);
+
+  Object.assign(server, { parent: "t3", updatedAt: "9" });
+  await form.release(true);
+  await settle();
+  expect(isInert()).toBe(false);
+  expect(router.currentRoute.value.query).toEqual({ parent: "t3" });
+  // The list says where the document went.
+  expect(toast).not.toHaveBeenCalled();
+
+  typeTitle("Two again");
+  await new Promise((r) => setTimeout(r));
+  await (await holdDoc("talks", "t2")).release(false);
+  expect(save).toHaveBeenLastCalledWith(
+    "talks",
+    "t2",
+    expect.objectContaining({ title: "Two again", parent: "t3" }),
+    expect.objectContaining({ updatedAt: "9" }),
+  );
+  expect(client.unlock).not.toHaveBeenCalled();
+});
+
+it("tells a list that the open document has an edit that does not save, and keeps the edit", async () => {
+  const { save } = openStored();
+  save.mockRejectedValue(new Error("Offline"));
+  await mount("/content/collections/talks/t2?parent=t1");
+  typeTitle("Two edited");
+  await new Promise((r) => setTimeout(r));
+
+  const form = await holdDoc("talks", "t2");
+  await form.release(false);
+  await settle();
+
+  expect(form.saved).toBe(false);
+  expect(isInert()).toBe(false);
+  expect([...document.querySelectorAll("input")].map((i) => i.value)).toContain("Two edited");
+});
+
+it("tells a list about unsaved edits in a collection without drafts, and saves nothing", async () => {
+  openStored();
+  schema.value.collections!.talks!.drafts = false;
+  const update = vi.spyOn(client, "update");
+  await mount("/content/collections/talks/t2?parent=t1");
+  const clean = await holdDoc("talks", "t2");
+  await clean.release(false);
+  expect(clean.saved).toBe(true);
+
+  typeTitle("Two edited");
+  await new Promise((r) => setTimeout(r));
+  const form = await holdDoc("talks", "t2");
+  await form.release(false);
+
+  expect(form.saved).toBe(false);
+  expect(update).not.toHaveBeenCalled();
 });

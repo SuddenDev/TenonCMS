@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useElementVisibility, useStorage, watchDebounced } from "@vueuse/core";
-import { computed, ref, watch } from "vue";
+import { computed, inject, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import { can, canAll } from "@/shared/access";
@@ -20,7 +20,6 @@ import {
   type PaneSort,
   useStacked,
 } from "@/shared";
-import { useSortableRows } from "@/shared/composables/useSortableRows";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -39,9 +38,11 @@ import { useReorder } from "@/modules/documents/composables/useReorder";
 import { useNestedCounts } from "@/modules/documents/composables/useNestedCounts";
 import { useNestedLabels } from "@/modules/documents/composables/useNestedLabels";
 import type { LevelStep } from "@/modules/documents/composables/useLevelChain";
+import { type DragLevel, levelDragKey } from "@/modules/documents/composables/useLevelDrag";
 import { levelQuery, levelWhere, parentIdOf } from "@/modules/documents/nested";
 import LevelCrumbs from "@/modules/documents/components/LevelCrumbs.vue";
 import LevelScope from "@/modules/documents/components/LevelScope.vue";
+import NestedCount from "@/modules/documents/components/NestedCount.vue";
 import { titleField } from "@/modules/documents/fields";
 import { populatedFiles, populateFor } from "@/modules/documents/table/cells";
 import type { Job } from "../../../../../core/src/jobs/types";
@@ -331,11 +332,8 @@ watch([atEnd, busy], () => {
 // that order as the custom order, which needs `update` on every document, and the list then shows the custom order.
 const customOrder = computed(() => sort.value === "custom");
 // A search of every level lists documents of several levels, and a move only orders the documents of one.
-const movable = computed(
-  () => !!collection.value.orderable && hasOrder.value !== undefined && !everyLevel.value,
-);
-const canMove = (doc: Doc) => {
-  if (!movable.value) return false;
+const canOrder = (doc: Doc) => {
+  if (!collection.value.orderable || hasOrder.value === undefined || everyLevel.value) return false;
   if (customOrder.value) return can(collection.value, "update", doc);
   return canAll(collection.value, "update");
 };
@@ -354,7 +352,35 @@ async function move(from: number, to: number) {
     : { sort: sortParam(sort.value) ?? "-updatedAt", ...localeOptions.value };
   if ((await reorder(from, to, shown)) && shown) picked.value = undefined;
 }
-const { step } = useSortableRows(() => (movable.value ? list.value : undefined), move);
+const pane = useTemplateRef("pane");
+const levelDrag = inject(levelDragKey)!;
+const level: DragLevel = {
+  path: () => props.path,
+  pane: () => pane.value?.$el,
+  list: () => list.value,
+  rows: () => rows.value,
+  closed: () =>
+    loading.value ||
+    !!props.loading ||
+    !!props.missing ||
+    everyLevel.value ||
+    hasOrder.value === undefined,
+  searching: () => searching.value,
+  ordered: () => customOrder.value,
+  complete: () => done.value,
+  canOrder,
+  reorder: move,
+};
+levelDrag.register(level);
+const canMove = (doc: Doc) => levelDrag.movable(level, doc);
+const keyShortcuts = computed(
+  () => `Alt+ArrowUp Alt+ArrowDown${nested.value ? " Alt+ArrowLeft Alt+ArrowRight" : ""}`,
+);
+const dragging = computed(() => levelDrag.drag.value);
+const dropPlace = computed(() => dragging.value?.place);
+const isDropParent = (id: string) => dropPlace.value?.parent?.id === id;
+// Rows that load or move during a drag change what is under the pointer.
+watch(rows, () => levelDrag.update(), { flush: "post" });
 
 type Row = (typeof rows.value)[number];
 const stepTo = (row: Row) => [...props.path, { id: row.id, title: row.title }];
@@ -382,7 +408,10 @@ async function duplicate(row: Row) {
 
 <template>
   <Pane
+    ref="pane"
     :title="title"
+    :data-drop-end="dropPlace?.end === level || undefined"
+    class="data-drop-end:bg-info/10"
     :storage-key="path.length ? `collection-list-${path.length}` : 'collection-list'"
     :data-testid="`level-pane-${parent ?? 'top'}`"
   >
@@ -463,7 +492,12 @@ async function duplicate(row: Row) {
         </div>
         <template v-else>
           <!-- The row is no anchor: an anchor MUST NOT hold the menu button. -->
-          <div ref="list" class="flex flex-col gap-1.5" data-testid="pane-list">
+          <div
+            ref="list"
+            :class="['flex flex-col gap-1.5', dragging && 'cursor-grabbing select-none']"
+            data-testid="pane-list"
+            @pointerdown="levelDrag.onPointerdown($event, level)"
+          >
             <PaneMenuItem
               v-for="(doc, index) in rows"
               :key="doc.id"
@@ -471,16 +505,22 @@ async function duplicate(row: Row) {
               as="div"
               role="link"
               tabindex="0"
+              :data-key="doc.id"
               :data-drag-handle="canMove(doc.doc) || undefined"
-              :aria-keyshortcuts="canMove(doc.doc) ? 'Alt+ArrowUp Alt+ArrowDown' : undefined"
-              class="focus-visible:ring-ring/50 cursor-pointer outline-none focus-visible:ring-2 [&_[data-slot=pane-menu-item-end]]:opacity-100"
+              :data-drop-parent="isDropParent(doc.id) || undefined"
+              :aria-keyshortcuts="canMove(doc.doc) ? keyShortcuts : undefined"
+              :class="[
+                'focus-visible:ring-ring/50 data-drop-parent:bg-info/10! outline-none focus-visible:ring-2 [&_[data-slot=pane-menu-item-end]]:opacity-100',
+                !dragging && 'cursor-pointer',
+                dragging?.key === doc.id && 'opacity-40',
+              ]"
               :icon="collection.nav?.icon ?? 'file-text'"
               :subtitle="ago(doc.updatedAt, adminLocale)"
               :active="isActive(doc.id)"
               :aria-current="isActive(doc.id) || undefined"
               @click="openRow(doc)"
               @keydown.enter.self="openRow(doc)"
-              @keydown="canMove(doc.doc) && step($event, index)"
+              @keydown="canMove(doc.doc) && levelDrag.step($event, level, index)"
             >
               {{ doc.title }}
               <template v-if="thumbnailKey" #icon>
@@ -558,16 +598,12 @@ async function duplicate(row: Row) {
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </span>
-                  <!-- The number alone. The words show on hover, and a screen reader says them. -->
-                  <span
+                  <NestedCount
                     v-if="doc.nested && !stacked"
-                    class="bg-foreground/5 text-muted-foreground rounded px-1.5 py-0.5 text-xs tabular-nums"
-                    :title="nestedLabels.count(doc.nested)"
+                    :count="doc.nested"
+                    :label="nestedLabels.count(doc.nested)"
                     :data-testid="`nested-count-${doc.id}`"
-                  >
-                    <span aria-hidden="true">{{ doc.nested }}</span>
-                    <span class="sr-only">{{ nestedLabels.count(doc.nested) }}</span>
-                  </span>
+                  />
                   <span v-if="!doc.translated" class="text-muted-foreground text-xs">
                     {{ t("common.notTranslated") }}
                   </span>

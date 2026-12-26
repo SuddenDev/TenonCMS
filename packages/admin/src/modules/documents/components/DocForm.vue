@@ -80,11 +80,7 @@ const autosave = useAutosave(async () => {
 });
 const { pending, saving } = autosave;
 // A language switch saves the pending edit first.
-if (drafts)
-  onLocaleFlush(async () => {
-    await autosave.flush();
-    return !autosave.pending.value;
-  });
+if (drafts) onLocaleFlush(flush);
 const shared = (f: Field) => !!props.localized && f.localized === false;
 // Lists of a synced document share their items with every language.
 provide(
@@ -202,8 +198,15 @@ const unpublish = () =>
     await props.unpublish!();
   });
 
+// Saves the pending edits. `false`: an edit is left, as after a failed save, or always without drafts.
+async function flush() {
+  if (!drafts) return !busy.value && JSON.stringify(payload()) === sent;
+  await autosave.flush();
+  return !autosave.pending.value;
+}
+
 // The schedule dialog's Publish now runs the same publish as the button.
-defineExpose({ publish });
+defineExpose({ publish, flush });
 
 // Cmd/Ctrl+S saves now. A draft saves on its own anyway, so the toast says so.
 defineShortcuts(() => ({

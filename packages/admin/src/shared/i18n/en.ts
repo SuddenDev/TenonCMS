@@ -490,8 +490,21 @@ export default {
     otherMatches: "{count} more match in other levels | {count} more matches in other levels",
     show: "Show",
     inside: "In {title}",
+    level: "Level {n}",
+    more: "Show more",
     moved: 'Moved under "{title}"',
     movedTop: "Moved to the top level",
+    top: "Top level",
+    moveUntranslated:
+      '"{title}" has no {language} version yet. Save it in {language} first, then move it.',
+    movedDraft: "The move is a draft. Publish the document to put it live.",
+    moveUnsavedEdits: '"{title}" has edits that are not saved. Save them first, then move it.',
+    publishUnsavedEdits:
+      '"{title}" has edits that are not saved. Save them first, then publish it.',
+    movedDraftMore: "The document also has other unpublished changes. They go live too.",
+    published: '"{title}" is published',
+    publishChanged:
+      '"{title}" changed after the move. Open it, check the changes and publish it there.',
     hasNested: "It has nested documents. Delete or move them first.",
     move: "Move",
     moveText: 'Move it from "{from}" to "{to}"?',

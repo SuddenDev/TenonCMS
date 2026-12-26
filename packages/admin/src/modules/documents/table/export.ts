@@ -61,7 +61,7 @@ export type ExportChoice = {
 /**
  * Downloads documents as a CSV file, with one column for each of `columns`, separated by `separator` (default:
  * comma). A `query` with a `limit` reads that one page, else every matching document is read. `ids` keeps only those
- * documents. A localized collection exports `locale`, with fallback. `raw` writes stored values and ids instead of
+ * documents, in that order. A localized collection exports `locale`, with fallback. `raw` writes stored values and ids instead of
  * labels and titles.
  */
 export async function exportCsv(options: {
@@ -87,7 +87,7 @@ export async function exportCsv(options: {
   const docs = query.limit
     ? ((await client.find(name, read as never)) as Doc[])
     : await readAll(name, read, options.onProgress);
-  const rows = ids ? docs.filter((doc) => ids.includes(doc.id)) : docs;
+  const rows = ids ? ids.flatMap((id) => docs.find((doc) => doc.id === id) ?? []) : docs;
 
   const date = new Date().toISOString().slice(0, 10);
   const csv = buildCsv(csvRows(columns, headers, rows, labels, raw), options.separator);

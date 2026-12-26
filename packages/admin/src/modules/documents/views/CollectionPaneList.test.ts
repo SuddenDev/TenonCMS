@@ -819,3 +819,317 @@ it.each([
     expect(q("pane-item-t9")).not.toBeNull();
   },
 );
+
+// The writes of a drag or a key press in the panes. `own`: fields of each document as the server has it. A write
+// changes `tree`, which `afterEach()` restores.
+const stored = structuredClone(tree);
+afterEach(() => {
+  for (const id of Object.keys(tree)) delete tree[id];
+  Object.assign(tree, structuredClone(stored));
+});
+function movable(own: object = {}, hasOrder = 6) {
+  nested();
+  const reorder = orderable(hasOrder);
+  vi.mocked(client.findById).mockImplementation((async (_: string, id: string) => ({
+    ...treeDoc(id),
+    ...own,
+  })) as never);
+  const lock = vi
+    .spyOn(client, "lock")
+    .mockReset()
+    .mockResolvedValue({ mine: true } as never);
+  const save = vi.spyOn(client, "updateDraft").mockReset();
+  save.mockImplementation((async (_: string, id: string, data: { parent: string | null }) => {
+    tree[id]!.parent = data.parent;
+    return treeDoc(id);
+  }) as never);
+  return { reorder, lock, save };
+}
+const answerMove = async (yes: boolean) => {
+  await vi.waitFor(() => expect(pendingConfirm.value).toBeDefined());
+  pendingConfirm.value!.answer(yes);
+  await settle();
+};
+
+// Panes stand side by side, 300 px each, and their rows are 40 px high from the top. A list ends with its last row.
+function layOut() {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const all = [...document.querySelectorAll<HTMLElement>('[data-testid^="level-pane-"]')];
+    const pane = this.closest<HTMLElement>('[data-testid^="level-pane-"]');
+    const left = all.indexOf(pane!) * 300;
+    if (!pane) return new DOMRect(0, 0, 0, 0);
+    if (!this.dataset.key) return new DOMRect(left, 0, 300, 4000);
+    const index = [...this.parentElement!.children].indexOf(this);
+    return new DOMRect(left, index * 40, 300, 40);
+  });
+}
+const point = (type: string, x: number, y: number, on: EventTarget = window, pointer = "mouse") =>
+  on.dispatchEvent(
+    new PointerEvent(type, {
+      clientX: x,
+      clientY: y,
+      button: 0,
+      isPrimary: true,
+      pointerType: pointer,
+      bubbles: true,
+    }),
+  );
+/** Drags row `id` to the row at `row` (0.5 is the middle of the first one) in the pane at `pane`. */
+async function dragTo(id: string, pane: number, row: number) {
+  layOut();
+  const { left, top } = q(`pane-item-${id}`).getBoundingClientRect();
+  point("pointerdown", left + 20, top + 20, q(`pane-item-${id}`));
+  point("pointermove", left + 30, top + 25);
+  point("pointermove", pane * 300 + 40, row * 40);
+  await settle();
+}
+const drop = async () => {
+  point("pointerup", 0, 0);
+  await settle();
+};
+const FRONTEND = `${LIST}?parent=frontend`;
+const updatedAt = "2026-12-01T10:00:00.000Z";
+
+it("drags a row to a place in its own pane without a question", async () => {
+  const { reorder, save } = movable();
+  await mount(FRONTEND);
+
+  await dragTo("vue", 3, 1.9);
+  expect(q("drop-line")).not.toBeNull();
+  await drop();
+
+  expect(reorder).toHaveBeenCalledWith("talks", "vue", { after: "react" }, undefined);
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("drags a row to an exact place in another pane after a yes", async () => {
+  const { reorder, save } = movable();
+  await mount(FRONTEND);
+
+  await dragTo("vue", 0, 1.1);
+  expect(q("drop-line")).not.toBeNull();
+  expect(q("drag-label").textContent).toContain("Top level");
+  await drop();
+  await answerMove(true);
+
+  expect(save).toHaveBeenCalledWith("talks", "vue", { parent: null }, { updatedAt });
+  expect(reorder).toHaveBeenCalledWith("talks", "vue", { after: "services" }, undefined);
+  expect(inPane("top", "pane-item-vue")).not.toBeNull();
+  expect(inPane("frontend", "pane-item-vue")).toBeNull();
+});
+
+it("drags a row into another one, which goes to the end of its level", async () => {
+  const { reorder, save } = movable();
+  await mount(FRONTEND);
+
+  await dragTo("vue", 0, 1.5);
+  expect(q("pane-item-about").hasAttribute("data-drop-parent")).toBe(true);
+  expect(q("drop-line")).toBeNull();
+  expect(q("drag-label").textContent).toContain("In About");
+  await drop();
+  await answerMove(true);
+
+  expect(save).toHaveBeenCalledWith("talks", "vue", { parent: "about" }, { updatedAt });
+  expect(reorder).not.toHaveBeenCalled();
+});
+
+it("drags a row into an empty pane", async () => {
+  const { save } = movable();
+  await mount(`${LIST}?parent=vue`);
+
+  await dragTo("react", 4, 5);
+  expect(q("level-pane-vue").hasAttribute("data-drop-end")).toBe(true);
+  await drop();
+  await answerMove(true);
+
+  expect(save).toHaveBeenCalledWith("talks", "react", { parent: "vue" }, { updatedAt });
+});
+
+it("drags a row below the last one of another pane", async () => {
+  const { save, reorder } = movable();
+  await mount(FRONTEND);
+
+  await dragTo("vue", 0, 10);
+  await drop();
+  await answerMove(true);
+
+  expect(save).toHaveBeenCalledWith("talks", "vue", { parent: null }, { updatedAt });
+  expect(reorder).toHaveBeenCalledWith("talks", "vue", { after: "about" }, undefined);
+});
+
+it("drops at the end of a pane that has more rows to load", async () => {
+  const { save, reorder } = movable();
+  const base = find.getMockImplementation()!;
+  const many = Array.from({ length: 50 }, (_, i) => ({ ...treeDoc("about"), id: `m${i}` }));
+  find.mockImplementation((async (name: string, read: { where: { parent: unknown } }) =>
+    read.where.parent === null ? many : base(name as never, read as never)) as never);
+  await mount(FRONTEND);
+
+  await dragTo("vue", 0, 60);
+  expect(q("drop-line")).toBeNull();
+  expect(q("level-pane-top").hasAttribute("data-drop-end")).toBe(true);
+  await drop();
+  await answerMove(true);
+
+  expect(save).toHaveBeenCalled();
+  expect(reorder).not.toHaveBeenCalled();
+});
+
+it("takes no row into itself or a pane inside it", async () => {
+  const { save } = movable();
+  await mount(FRONTEND);
+
+  for (const [pane, row] of [
+    [1, 0.5],
+    [2, 0.5],
+    [3, 0.5],
+    [3, 10],
+  ] as const) {
+    await dragTo("web", pane, row);
+    expect(q("drop-line")).toBeNull();
+    await drop();
+  }
+
+  expect(pendingConfirm.value).toBeUndefined();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("changes only the parent in a pane that shows another order", async () => {
+  const { save, reorder } = movable({}, 0);
+  await mount(FRONTEND);
+
+  await dragTo("vue", 0, 1.1);
+  expect(q("drop-line")).toBeNull();
+  expect(q("level-pane-top").hasAttribute("data-drop-end")).toBe(true);
+  await drop();
+  await answerMove(true);
+
+  expect(save).toHaveBeenCalled();
+  expect(reorder).not.toHaveBeenCalled();
+});
+
+it("moves no search result to another level, and takes a row only at the end of a searched pane", async () => {
+  movable();
+  await mount(FRONTEND);
+  await typeSearch("e", "frontend");
+
+  await dragTo("vue", 0, 1.1);
+  expect(q("drop-line")).toBeNull();
+  expect(q("level-pane-top").hasAttribute("data-drop-end")).toBe(false);
+  await drop();
+
+  await dragTo("web", 0, 1.1);
+  expect(q("drop-line")).not.toBeNull();
+  await drop();
+  pendingConfirm.value!.answer(false);
+  await settle();
+
+  await typeSearch("e", "services");
+  await dragTo("about", 1, 0.9);
+  expect(q("drop-line")).toBeNull();
+  expect(q("level-pane-services").hasAttribute("data-drop-end")).toBe(true);
+  point("pointercancel", 0, 0);
+});
+
+it("writes nothing after a no or Escape", async () => {
+  const { save, lock } = movable();
+  await mount(FRONTEND);
+
+  await dragTo("vue", 0, 1.1);
+  await drop();
+  await answerMove(false);
+  await dragTo("vue", 0, 1.1);
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  await drop();
+
+  expect(pendingConfirm.value).toBeUndefined();
+  expect(lock).not.toHaveBeenCalled();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("does not open the row a drag ends on", async () => {
+  movable();
+  await mount(FRONTEND);
+
+  await dragTo("vue", 3, 0.6);
+  point("pointerup", 940, 24);
+  q("pane-item-vue").click();
+  await settle();
+
+  expect(at()).toBe(FRONTEND);
+});
+
+it("keeps the panes on the path when a document on it moves", async () => {
+  movable();
+  await mount(FRONTEND);
+
+  await dragTo("web", 0, 1.9);
+  await drop();
+  await answerMove(true);
+
+  expect(panes()).toEqual(["top", "web", "frontend"]);
+});
+
+it("moves a row out of its level and into the one above with the keys, and keeps the focus on it", async () => {
+  const { save, reorder } = movable();
+  await mount(FRONTEND);
+  const press = async (id: string, key: string) => {
+    q(`pane-item-${id}`).focus();
+    q(`pane-item-${id}`).dispatchEvent(
+      new KeyboardEvent("keydown", { key, altKey: true, bubbles: true }),
+    );
+    await answerMove(true);
+  };
+
+  await press("vue", "ArrowLeft");
+  expect(save).toHaveBeenLastCalledWith("talks", "vue", { parent: "web" }, { updatedAt });
+  expect(reorder).toHaveBeenLastCalledWith("talks", "vue", { after: "frontend" }, undefined);
+  expect(document.activeElement).toBe(q("pane-item-vue"));
+
+  await press("vue", "ArrowRight");
+  expect(save).toHaveBeenLastCalledWith("talks", "vue", { parent: "frontend" }, { updatedAt });
+});
+
+it("drags into a row on a phone after a long press, and lets a swipe scroll", async () => {
+  const { save } = movable();
+  onPhone();
+  await mount();
+  layOut();
+  const row = q("pane-item-services");
+
+  point("pointerdown", 20, 20, row, "touch");
+  point("pointermove", 20, 60, window, "touch");
+  await new Promise((r) => setTimeout(r, 350));
+  expect(q("drag-label")).toBeNull();
+
+  point("pointerdown", 20, 20, row, "touch");
+  await new Promise((r) => setTimeout(r, 350));
+  point("pointermove", 20, 60, window, "touch");
+  await drop();
+  await answerMove(true);
+
+  expect(save).toHaveBeenCalledWith("talks", "services", { parent: "about" }, { updatedAt });
+});
+
+it("drags nothing in a nested collection that is not orderable", async () => {
+  nested();
+  await mount(FRONTEND);
+
+  await dragTo("vue", 0, 1.1);
+
+  expect(q("drag-label")).toBeNull();
+});
+
+it("only reorders in a collection without levels", async () => {
+  const reorder = orderable(2);
+  await mount();
+
+  await dragTo("t1", 0, 1.5);
+  expect(q("pane-item-t2").hasAttribute("data-drop-parent")).toBe(false);
+  point("pointermove", 40, 76);
+  await drop();
+
+  expect(reorder).toHaveBeenCalledWith("talks", "t1", { after: "t2" }, undefined);
+});

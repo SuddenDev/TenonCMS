@@ -510,8 +510,24 @@ export default {
       "{count} weiterer Treffer in anderen Ebenen | {count} weitere Treffer in anderen Ebenen",
     show: "Anzeigen",
     inside: "In {title}",
+    level: "Ebene {n}",
+    more: "Mehr anzeigen",
     moved: 'Verschoben unter "{title}"',
     movedTop: "Auf die oberste Ebene verschoben",
+    top: "Oberste Ebene",
+    moveUntranslated:
+      '"{title}" hat noch keine Version auf {language}. Speichere es zuerst auf {language} und verschiebe es dann.',
+    movedDraft:
+      "Die Verschiebung ist ein Entwurf. Veröffentliche das Dokument, damit sie live geht.",
+    moveUnsavedEdits:
+      '"{title}" hat ungespeicherte Änderungen. Speichere sie zuerst und verschiebe es dann.',
+    publishUnsavedEdits:
+      '"{title}" hat ungespeicherte Änderungen. Speichere sie zuerst und veröffentliche es dann.',
+    movedDraftMore:
+      "Das Dokument hat noch weitere unveröffentlichte Änderungen. Sie gehen mit live.",
+    published: '"{title}" ist veröffentlicht',
+    publishChanged:
+      '"{title}" wurde nach dem Verschieben geändert. Öffne es, prüfe die Änderungen und veröffentliche es dort.',
     hasNested: "Es hat untergeordnete Einträge. Lösche oder verschiebe sie zuerst.",
     move: "Verschieben",
     moveText: 'Von "{from}" nach "{to}" verschieben?',

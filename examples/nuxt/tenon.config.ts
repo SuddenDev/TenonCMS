@@ -16,6 +16,7 @@ export default defineCms({
     pagesPreset({
       seo: true,
       localized: true,
+      view: "table",
       orderable: true,
       blocks: { text: { label: "Text", fields: { body: { type: "textarea" } } } },
     }),

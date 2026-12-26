@@ -516,8 +516,23 @@ export default {
       "{count} autre résultat dans d'autres niveaux | {count} autres résultats dans d'autres niveaux",
     show: "Afficher",
     inside: "Dans {title}",
+    level: "Niveau {n}",
+    more: "Afficher plus",
     moved: 'Déplacé sous "{title}"',
     movedTop: "Déplacé au premier niveau",
+    top: "Premier niveau",
+    moveUntranslated:
+      "\"{title}\" n'a pas encore de version en {language}. Enregistrez-le d'abord en {language}, puis déplacez-le.",
+    movedDraft: "Le déplacement est un brouillon. Publiez le document pour le mettre en ligne.",
+    moveUnsavedEdits:
+      '"{title}" contient des modifications non enregistrées. Enregistrez-les d\'abord, puis déplacez-le.',
+    publishUnsavedEdits:
+      '"{title}" contient des modifications non enregistrées. Enregistrez-les d\'abord, puis publiez-le.',
+    movedDraftMore:
+      "Le document contient aussi d'autres modifications non publiées. Elles seront publiées aussi.",
+    published: '"{title}" est publié',
+    publishChanged:
+      '"{title}" a changé après le déplacement. Ouvrez-le, vérifiez les modifications et publiez-le à cet endroit.',
     hasNested: "Il contient des éléments imbriqués. Supprimez-les ou déplacez-les d'abord.",
     move: "Déplacer",
     moveText: 'Le déplacer de "{from}" vers "{to}"?',

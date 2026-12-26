@@ -14,10 +14,12 @@ import { Button } from "@/shared/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent } from "@/shared/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 
-// `scheduled`: the queued publishes and unpublishes of the document. A clock joins the row, and hovering it lists them.
+// `compact`: dots without labels, one above the other. `inline`: side by side, each in a place of its own, so the dots of
+// a table line up. `scheduled`: the queued publishes and unpublishes of the document. A clock joins the row, and hovering it lists them.
 const props = defineProps<{
   doc: Record<string, unknown>;
   compact?: boolean;
+  inline?: boolean;
   missing?: boolean;
   scheduled?: Job[];
 }>();
@@ -103,8 +105,12 @@ const dot =
         @focus="show"
         @blur="close()"
       >
-        <Icon v-if="schedules.length" name="clock" class="text-scheduled text-[10px]" />
-        <span class="flex flex-col gap-1">
+        <Icon
+          v-if="schedules.length"
+          name="clock"
+          :class="['text-scheduled text-[10px]', inline && 'order-last']"
+        />
+        <span :class="['flex', inline ? 'gap-2' : 'flex-col gap-1']">
           <span
             v-if="draft"
             :class="dot"
@@ -112,6 +118,7 @@ const dot =
             :data-exists="!!draft"
             aria-hidden="true"
           />
+          <span v-else-if="inline" class="size-1.5" />
           <span
             v-if="published"
             :class="dot"
@@ -119,6 +126,7 @@ const dot =
             :data-exists="!!published"
             aria-hidden="true"
           />
+          <span v-else-if="inline" class="size-1.5" />
         </span>
       </span>
     </PopoverAnchor>
