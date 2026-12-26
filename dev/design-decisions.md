@@ -28,6 +28,8 @@ The choices that shape the rest of the code, and why.
 - **Core deletes an agent's token rows on a revoke.** better-auth's `delete-consent` deletes the consent and leaves the refresh token valid. An access token ends within the hour: checking each call against the token table would cost a query per request.
 - **The fetch on workerd is not pinned.** workerd cannot connect to a looked-up address, so a host name MAY resolve to another address for the fetch itself. `publicFetch()` still refuses `http`, credentials, address literals, `localhost` and hosts whose lookup returns a private address. Its answer is only read as a client document or stored as a file the size limit caps, and never shown to the caller on a failure.
 - **Presets are data, not features.** Page paths are stored and filtered like any field, with no special "find by path". SEO titles and descriptions are templates filled at render time and never stored. The admin's Auto-generate copies a filled default into the field only when the editor asks.
+- **A write that breaks the parent rules is refused, not repaired.** In a nested collection, a live document under an unpublished parent has a broken URL and no place in a menu. Publishing the parent too, or moving the document to the top level, would change the site without the editor asking. Only a write that causes the problem is checked, so older content stays editable.
+- **The custom order is one number per document, also in a nested collection.** Levels, locales and drafts share it, so it needs no migration. The price: a drafted move to another parent changes the order on the live site too.
 
 ## Jobs
 

@@ -8,6 +8,7 @@ import { hookArgs } from "../lifecycle/hook-args.ts";
 import { slot } from "../lifecycle/collect-hooks.ts";
 import { runChangeHooks } from "../lifecycle/run-change-hooks.ts";
 import { runHooks } from "../../schema/runtime/run-hooks.ts";
+import { requireNoNested } from "../integrity/require-no-nested.ts";
 import { onDelete } from "../integrity/apply-on-delete.ts";
 import { update } from "../../collections/operations/update.operation.ts";
 import { setGlobal } from "../../globals/operations/set.operation.ts";
@@ -21,6 +22,7 @@ import { enforce, permit } from "../../access/rule.ts";
 /**
  * `delete`: the `delete` rule, the hooks around the row delete, then `onDelete` for every reference.
  * @throws {ForbiddenError} When the rule denies.
+ * @throws {ConflictError} When the document has nested documents or a `restrict` reference.
  */
 export async function remove(
   core: Core,
@@ -41,6 +43,7 @@ export async function remove(
 
   const base = hookArgs(s, collectionTarget(collection), { id, doc });
   await runHooks(slot(core, collectionTarget(collection), "beforeDelete"), "doc", doc, base);
+  await requireNoNested(core, s, collection, id);
   await breakLinks(db, core, collection, id, options.allowBrokenLinks);
 
   await deleteDoc(db, collection, id);

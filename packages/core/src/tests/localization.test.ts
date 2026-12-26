@@ -45,7 +45,11 @@ describe("localization", () => {
     const s = setup(make(l));
     await s.client.signUp(admin);
     const body = await (await s.fetch(`${origin}/_tenon/schema`)).json();
-    expect(body.localization).toEqual({ locales: ["en", "de"], defaultLocale: "en" });
+    expect(body.localization).toEqual({
+      locales: ["en", "de"],
+      defaultLocale: "en",
+      fallback: true,
+    });
     expect(body.collections.posts.localized).toBe(true);
     expect(body.globals.general.localized).toBe(true);
   });

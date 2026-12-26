@@ -20,6 +20,7 @@ import type {
   GlobalLocaleMeta,
   LocaleMeta,
   PopulateOf,
+  NestedName,
   OrderableName,
   OrderKey,
   QueryOptions,
@@ -132,6 +133,18 @@ export type Api<
     collection: K,
     options?: CountOptions<Collections<T>[K]["fields"], L, OrderKey<Collections<T>[K]>>,
   ): Promise<number>;
+
+  /**
+   * Returns the number of documents inside each of `ids` in a `nested` collection: those whose parent field holds the
+   * id. Only direct nested documents count, under the same read rule, perspective and locale as `find`. An id with
+   * none, or an unknown id, counts `0`.
+   * @throws {ValidationError} For a collection without `nested`.
+   */
+  countNested<K extends NestedName<Collections<T>> & keyof Collections<T>>(
+    collection: K,
+    ids: readonly string[],
+    options?: CountOptions<Collections<T>[K]["fields"], L, OrderKey<Collections<T>[K]>>,
+  ): Promise<Record<string, number>>;
 
   /**
    * Returns the first document that matches `where` (the newest, or the first in the custom order of an `orderable`

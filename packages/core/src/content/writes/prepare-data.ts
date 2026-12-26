@@ -9,6 +9,8 @@ import { applyDefaults } from "../../schema/runtime/apply-defaults.ts";
 import { runFieldHooks } from "../../schema/runtime/run-field-hooks.ts";
 import { fillSlugs } from "../../schema/runtime/fill-slugs.ts";
 import { collectFieldErrors } from "../../schema/runtime/validate-fields.ts";
+import { nestedParentKey } from "../integrity/nested-stages.ts";
+import { requireParent } from "../integrity/require-parent.ts";
 import { ValidationError } from "../../errors.ts";
 
 /** Runs defaults, slugs, validation and before-change hooks in write order. Mutates only a cloned input. */
@@ -41,6 +43,9 @@ export async function prepareData(state: WriteState, input: unknown) {
     if (Object.keys(errors).length) throw new ValidationError(errors);
   }
 
+  // Before the hooks that build on the parent, such as `buildPath`, so they do not fail first with another reason.
+  await requireParent(state, valid);
+
   await runFieldHooks("beforeChange", fields, valid, fieldArgs(valid));
 
   const prepared = parseData(
@@ -49,6 +54,8 @@ export async function prepareData(state: WriteState, input: unknown) {
     loose,
   );
 
+  const parentKey = nestedParentKey(state);
+  if (parentKey && prepared[parentKey] !== valid[parentKey]) await requireParent(state, prepared);
   prepareRichtext(core, fields, prepared, sourceData, loose, args.originalDoc);
   prepareLinks(core, fields, prepared, sourceData);
 

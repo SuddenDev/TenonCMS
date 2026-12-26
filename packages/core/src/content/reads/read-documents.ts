@@ -1,4 +1,8 @@
-import { countDocs, findDocs } from "../../db/queries/documents/find-documents.query.ts";
+import {
+  countDocs,
+  countDocsBy,
+  findDocs,
+} from "../../db/queries/documents/find-documents.query.ts";
 import { type LocalApi } from "../../schema/index.ts";
 import { type Core, type Inner } from "../../cms/runtime/types.ts";
 import { collectionTarget } from "../targets.ts";
@@ -48,23 +52,89 @@ export async function countDocuments(core: Core, s: Inner, collection: string, o
 }
 
 /**
- * The ids of the documents in the order `sort` gives a find of the caller, in the same perspective and locale. The read
- * rule's `where` does not narrow it, so the documents the caller cannot see keep their place among the others.
- * @throws {ValidationError} For an invalid `sort`, or a key the caller MAY NOT read.
+ * The number of documents `read()` would find inside each of `ids`: those whose parent field (`nested.parent`) holds
+ * the id, under the same read rule, perspective and locale. A filter of `where` narrows them, so a `beforeOperation`
+ * hook MAY too. The collection MUST be nested.
+ * @returns A count for every id, `0` for an id with no nested documents or an unknown one.
+ * @throws {ValidationError} For a `where` the collection does not take, or a key the caller MAY NOT read.
  * @throws {ForbiddenError} When the read rule denies.
  */
-export async function sortedIds(core: Core, s: Inner, collection: string, sort: unknown) {
-  const { sort: order } = validateQuery(core.schema.collections[collection], { sort });
+export async function countNestedDocuments(
+  core: Core,
+  s: Inner,
+  collection: string,
+  ids: readonly string[],
+  options: CountOpts,
+): Promise<Record<string, number>> {
+  const entry = core.schema.collections[collection];
+  const parent = entry.nested!.parent;
+  if (!ids.length) return {};
+  const { filters } = validateQuery(entry, { where: options.where });
+  const inside = { key: parent, op: "in", value: [...ids] } as const;
 
-  const { perspective, loc, fields } = await requireQueryBounds(core, s, collection, order);
+  const bounds = await requireQueryBounds(core, s, collection, [...filters, inside]);
+
+  const db = await databaseForScope(core, s);
+  const counts = await countDocsBy(db, collection, parent, {
+    filters: [...filters, inside],
+    ...bounds,
+  });
+  return Object.fromEntries(ids.map((id) => [id, counts.get(id) ?? 0]));
+}
+
+/**
+ * The ids of the documents in the order `sort` gives a find of the caller, in the same perspective and locale. `where`
+ * narrows them, e.g. to one level of a nested collection. The read rule's `where` does not, so the documents the caller
+ * cannot see keep their place among the others.
+ * @throws {ValidationError} For an invalid `sort` or `where`, or a key the caller MAY NOT read.
+ * @throws {ForbiddenError} When the read rule denies.
+ */
+export async function sortedIds(
+  core: Core,
+  s: Inner,
+  collection: string,
+  sort: unknown,
+  where?: Record<string, unknown>,
+) {
+  const query = validateQuery(core.schema.collections[collection], { sort, where });
+
+  const keys = [...query.filters, ...query.sort];
+  const { perspective, loc, fields } = await requireQueryBounds(core, s, collection, keys);
 
   const docs = await findDocs(await databaseForScope(core, s), collection, {
-    sort: order,
+    sort: query.sort,
+    filters: query.filters,
     perspective,
     loc,
     fields,
   });
   return docs.map((d) => d.id);
+}
+
+/**
+ * The level of each document of a nested collection: the id in its parent field, or `null` on the top level. It reads
+ * in the caller's perspective and locale, so an untranslated document has its fallback's parent when the locale falls
+ * back, as in a list. The read rule does not apply: callers check access themselves.
+ * @returns A level for each id the perspective sees. A missing document has none.
+ */
+export async function levelsOf(
+  core: Core,
+  s: Inner,
+  collection: string,
+  ids: readonly string[],
+): Promise<Map<string, string | null>> {
+  const parent = core.schema.collections[collection].nested!.parent;
+  const db = await databaseForScope(core, s);
+  const loc = await locOf(core, s, collectionTarget(collection));
+
+  const levels = new Map<string, string | null>();
+  for (const id of ids) {
+    const [doc] = await findDocs(db, collection, { id, perspective: s.perspective, loc });
+    if (!doc) continue;
+    const value = doc[parent];
+    levels.set(id, typeof value === "string" && value ? value : null);
+  }
+  return levels;
 }
 
 /**

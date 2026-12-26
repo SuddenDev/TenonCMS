@@ -2,6 +2,8 @@ import type { DeleteOptions } from "../../errors.ts";
 import { type Core, type Inner } from "../../cms/runtime/types.ts";
 import { type ContentTarget } from "../targets.ts";
 import { databaseForScope } from "../../cms/runtime/transaction.ts";
+import { stagesOf } from "../integrity/nested-stages.ts";
+import { requireNoNestedAt } from "../integrity/require-no-nested.ts";
 import { afterRead } from "../lifecycle/run-read-hooks.ts";
 import { remove } from "./remove-document.ts";
 import { type Loc, DOCUMENT_LOCALES, GLOBAL_LOCALES } from "../../db/queries/document-sql.ts";
@@ -20,6 +22,7 @@ import { discardGlobalDraft } from "../../db/queries/drafts/discard-global-draft
  * never-published document.
  *
  * @returns The published document in the scope locale, or `undefined` when the document or that locale's row is gone.
+ * @throws {ConflictError} When a nested document has a version in a locale whose row would go.
  */
 export async function discardLocalized(
   core: Core,
@@ -45,6 +48,13 @@ export async function discardLocalized(
 
   const shared = await loadDoc(db, name.name, id, "drafts");
   if (!shared) return undefined;
+
+  // The locales whose row goes with its draft.
+  const stages = (await stagesOf(db, name, id, loc))!;
+  const removed = [...stages.version].filter(
+    (l) => (all || l === loc.locale) && !stages.live.has(l),
+  );
+  await requireNoNestedAt(core, s, name, id, "version", removed);
 
   await discardLocaleDrafts(db, DOCUMENT_LOCALES, id, all ? undefined : loc.locale);
 

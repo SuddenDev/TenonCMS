@@ -77,6 +77,15 @@ export type LocalApi = {
     collection: string,
     options?: Pick<Options, "where" | "locale" | "fallback">,
   ): Promise<number>;
+  /**
+   * The number of documents inside each of `ids` in a `nested` collection, under the same rules as `find`: `0` for an
+   * id with none. Only direct nested documents count.
+   */
+  countNested(
+    collection: string,
+    ids: readonly string[],
+    options?: Pick<Options, "where" | "locale" | "fallback">,
+  ): Promise<Record<string, number>>;
   findById(collection: string, id: string, options?: Options): Promise<Row | undefined>;
   create(collection: string, data: Record<string, unknown>, options?: WriteOptions): Promise<Row>;
   update(

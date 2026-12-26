@@ -2,9 +2,9 @@
 import { onBeforeUnmount } from "vue";
 import { useI18n } from "vue-i18n";
 import { pendingConfirm } from "@/shared/composables/useAction";
+import { Button } from "./ui/button";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -35,9 +35,9 @@ onBeforeUnmount(() => pendingConfirm.value?.answer(false));
         <AlertDialogCancel @click="pendingConfirm?.answer(false)">{{
           t("common.cancel")
         }}</AlertDialogCancel>
-        <AlertDialogAction @click="pendingConfirm?.answer(true)">{{
-          pendingConfirm?.label
-        }}</AlertDialogAction>
+        <!-- Not an `AlertDialogAction`: it closes the dialog before its click, and the close answers no. The answer
+             closes the dialog instead. -->
+        <Button @click="pendingConfirm?.answer(true)">{{ pendingConfirm?.label }}</Button>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>

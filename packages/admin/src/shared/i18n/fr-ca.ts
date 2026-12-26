@@ -498,6 +498,75 @@ export default {
     empty: "Aucun paramètre pour l'instant.",
     select: "Sélectionnez un paramètre",
   },
+  nested: {
+    group: "Imbrication",
+    add: "Ajouter un élément imbriqué",
+    addItem: "Ajouter : {item}",
+    view: "Voir les éléments imbriqués",
+    viewItems: "Voir : {items}",
+    count: "{count} imbriqué | {count} imbriqués",
+    countItems: "{count} {singular} | {count} {plural}",
+    empty: "Aucun élément imbriqué pour l'instant.",
+    emptyItems: "Aucun élément ({items}) pour l'instant.",
+    missing: "Ce niveau n'existe pas, ou vous n'y avez pas accès.",
+    levels: "Rechercher dans",
+    currentLevel: "Niveau actuel",
+    allLevels: "Tous les niveaux",
+    otherMatches:
+      "{count} autre résultat dans d'autres niveaux | {count} autres résultats dans d'autres niveaux",
+    show: "Afficher",
+    inside: "Dans {title}",
+    level: "Niveau {n}",
+    more: "Afficher plus",
+    moved: 'Déplacé sous "{title}"',
+    movedTop: "Déplacé au premier niveau",
+    top: "Premier niveau",
+    moveUntranslated:
+      "\"{title}\" n'a pas encore de version en {language}. Enregistrez-le d'abord en {language}, puis déplacez-le.",
+    movedDraft: "Le déplacement est un brouillon. Publiez le document pour le mettre en ligne.",
+    moveUnsavedEdits:
+      '"{title}" contient des modifications non enregistrées. Enregistrez-les d\'abord, puis déplacez-le.',
+    publishUnsavedEdits:
+      '"{title}" contient des modifications non enregistrées. Enregistrez-les d\'abord, puis publiez-le.',
+    movedDraftMore:
+      "Le document contient aussi d'autres modifications non publiées. Elles seront publiées aussi.",
+    published: '"{title}" est publié',
+    publishChanged:
+      '"{title}" a changé après le déplacement. Ouvrez-le, vérifiez les modifications et publiez-le à cet endroit.',
+    hasNested: "Il contient des éléments imbriqués. Supprimez-les ou déplacez-les d'abord.",
+    move: "Déplacer",
+    moveText: 'Le déplacer de "{from}" vers "{to}"?',
+    moveNested:
+      "Son {count} élément imbriqué est déplacé avec lui. | Ses {count} éléments imbriqués sont déplacés avec lui.",
+    moveToTop: 'Le déplacer de "{from}" au premier niveau?',
+    moveFromTop: 'Le déplacer du premier niveau vers "{to}"?',
+    replaceOrder: "Remplacer l'ordre de ce niveau",
+    replaceOrderText:
+      "Déplacer un élément ici enregistre l'ordre de cette liste comme ordre personnalisé de ce niveau. Les autres niveaux gardent le leur.",
+    needed: {
+      published:
+        "{count} élément imbriqué est encore publié. Dépubliez-le ou déplacez-le d'abord. | {count} éléments imbriqués sont encore publiés. Dépubliez-les ou déplacez-les d'abord.",
+      version:
+        "{count} élément imbriqué a encore une version dans cette langue. Supprimez-la ou déplacez-le d'abord. | {count} éléments imbriqués ont encore une version dans cette langue. Supprimez-les ou déplacez-les d'abord.",
+    },
+    parent: {
+      saveFirst: "Enregistrez d'abord l'élément parent",
+      publishFirst: "Publiez d'abord l'élément parent",
+      unsaved:
+        "\"{title}\" n'a pas encore de version en {language}. Enregistrez-le d'abord dans cette langue, puis continuez ici.",
+      unpublished:
+        '"{title}" n\'est pas encore publié. Vous pouvez enregistrer des brouillons ici et les publier ensuite.',
+      unpublishedLocale:
+        '"{title}" n\'est pas encore publié en {language}. Vous pouvez enregistrer des brouillons ici et les publier ensuite.',
+      open: "Ouvrir l'élément parent",
+      moveUnsaved:
+        "\"{title}\" n'a pas encore de version en {language}. Enregistrez-le d'abord dans cette langue, puis déplacez cet élément.",
+      moveUnpublished:
+        "\"{title}\" n'est pas encore publié. Publiez-le d'abord, puis déplacez cet élément.",
+      moveUnpublishedLocale:
+        "\"{title}\" n'est pas encore publié en {language}. Publiez-le d'abord, puis déplacez cet élément.",
+    },
+  },
   documents: {
     actions: "Actions du document",
     document: "Document",

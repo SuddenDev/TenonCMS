@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { CONTENT } from "@/shared/options";
 import { computed, inject } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { tableBackKey } from "@/modules/documents/fields";
+import { levelOf, levelRoute } from "@/modules/documents/nested";
 import { useI18n } from "vue-i18n";
 import DocPane from "@/modules/documents/components/DocPane.vue";
 import { useRefs } from "@/modules/documents/composables/useRefs";
@@ -16,9 +16,9 @@ const router = useRouter();
 const name = route.params.name as string;
 const id = route.params.id as string;
 const { refs, openAt, closeAt } = useRefs();
-// The way back to the list: the table with its query, else the list next to the document.
+// The way back to the list: the table with its query, else the list next to the document at the level it shows.
 const back = inject(tableBackKey, undefined);
-const list = computed(() => back?.value ?? `${CONTENT}/collections/${name}`);
+const list = computed(() => back?.value ?? levelRoute(name, levelOf(route.query)));
 </script>
 
 <template>
@@ -29,6 +29,7 @@ const list = computed(() => back?.value ?? `${CONTENT}/collections/${name}`);
         variant="ghost"
         size="icon-sm"
         :aria-label="t('common.close')"
+        data-testid="doc-close"
         @click="router.push(list)"
       >
         <Icon name="x" />

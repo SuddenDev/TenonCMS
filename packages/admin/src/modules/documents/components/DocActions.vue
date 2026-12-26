@@ -38,10 +38,12 @@ import type {
 // The "…" menu of a document or global. Every language action asks first and then emits.
 // `history`: offers the version history. `duplicate`: offers a copy of the document. `languages`: the states from `localeStatus()`; without them the language
 // group is hidden. `locale`: the active language.
+// `nesting`: the entries of a document of a nested collection. Each one has its label, and shows only with it.
 // `structure`: offers the Structure submenu. `dryRun` gives the counts of a switch to one structure before it asks.
 const props = defineProps<{
   history?: boolean;
   duplicate?: boolean;
+  nesting?: { parent?: string; view?: string; add?: string };
   languages?: ReturnType<typeof localeStatus>;
   locale?: string;
   defaultLocale?: string;
@@ -52,6 +54,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   history: [];
   duplicate: [];
+  openParent: [];
+  viewNested: [];
+  addNested: [];
   copy: [from: string, to: string];
   remove: [locale: string];
   discardAll: [];
@@ -70,6 +75,10 @@ type Pending =
 const states = computed(() => props.languages?.states ?? []);
 const others = computed(() => states.value.filter((s) => s.locale !== props.locale));
 const exists = (l: string) => states.value.find((s) => s.locale === l)?.state !== "missing";
+
+const hasNesting = computed(
+  () => !!(props.nesting?.parent || props.nesting?.view || props.nesting?.add),
+);
 
 const open = ref(false);
 // Kept after closing, so the text stays while the dialog fades out.
@@ -110,9 +119,15 @@ async function chooseStructure(sync: SyncChoice) {
 </script>
 
 <template>
-  <DropdownMenu v-if="history || duplicate || languages">
+  <DropdownMenu v-if="history || duplicate || hasNesting || languages">
     <DropdownMenuTrigger as-child>
-      <Button variant="ghost" size="icon-sm" :aria-label="t('documents.actions')" :disabled="busy">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        :aria-label="t('documents.actions')"
+        :disabled="busy"
+        data-testid="doc-actions"
+      >
         <Icon name="ellipsis" />
       </Button>
     </DropdownMenuTrigger>
@@ -126,7 +141,32 @@ async function chooseStructure(sync: SyncChoice) {
           <Icon name="copy" />{{ t("documents.duplicate") }}
         </DropdownMenuItem>
       </DropdownMenuGroup>
-      <DropdownMenuSeparator v-if="(history || duplicate) && languages" />
+      <DropdownMenuSeparator v-if="(history || duplicate) && hasNesting" />
+      <DropdownMenuGroup v-if="nesting && hasNesting" data-testid="doc-nesting">
+        <DropdownMenuLabel>{{ t("nested.group") }}</DropdownMenuLabel>
+        <DropdownMenuItem
+          v-if="nesting.parent"
+          data-testid="doc-open-parent"
+          @select="emit('openParent')"
+        >
+          <Icon name="corner-left-up" />{{ nesting.parent }}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          v-if="nesting.view"
+          data-testid="doc-view-nested"
+          @select="emit('viewNested')"
+        >
+          <Icon name="list-tree" />{{ nesting.view }}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          v-if="nesting.add"
+          data-testid="doc-add-nested"
+          @select="emit('addNested')"
+        >
+          <Icon name="plus" />{{ nesting.add }}
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
+      <DropdownMenuSeparator v-if="(history || duplicate || hasNesting) && languages" />
       <DropdownMenuGroup v-if="languages">
         <DropdownMenuLabel>{{ t("locales.group") }}</DropdownMenuLabel>
         <DropdownMenuSub>
@@ -180,6 +220,7 @@ async function chooseStructure(sync: SyncChoice) {
           <DropdownMenuSeparator />
           <DropdownMenuItem
             variant="destructive"
+            data-testid="doc-remove-translation"
             @select="ask({ kind: 'remove', locale: locale! })"
           >
             {{ t("locales.removeTranslation") }}
@@ -187,7 +228,11 @@ async function chooseStructure(sync: SyncChoice) {
         </template>
         <template v-if="languages.discardAll.show">
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" @select="ask({ kind: 'discard' })">
+          <DropdownMenuItem
+            variant="destructive"
+            data-testid="doc-discard-all"
+            @select="ask({ kind: 'discard' })"
+          >
             {{ t("locales.discardAll") }}
           </DropdownMenuItem>
         </template>
@@ -202,7 +247,11 @@ async function chooseStructure(sync: SyncChoice) {
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel>{{ t("common.cancel") }}</AlertDialogCancel>
-        <AlertDialogAction :variant="text.destructive ? 'destructive' : 'default'" @click="confirm">
+        <AlertDialogAction
+          :variant="text.destructive ? 'destructive' : 'default'"
+          data-testid="doc-action-confirm"
+          @click="confirm"
+        >
           {{ text.action }}
         </AlertDialogAction>
       </AlertDialogFooter>

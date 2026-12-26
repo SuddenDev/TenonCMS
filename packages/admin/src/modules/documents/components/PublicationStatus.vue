@@ -14,10 +14,12 @@ import { Button } from "@/shared/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent } from "@/shared/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 
-// `scheduled`: the queued publishes and unpublishes of the document. A clock joins the row, and hovering it lists them.
+// `compact`: dots without labels, one above the other. `inline`: side by side, each in a place of its own, so the dots of
+// a table line up. `scheduled`: the queued publishes and unpublishes of the document. A clock joins the row, and hovering it lists them.
 const props = defineProps<{
   doc: Record<string, unknown>;
   compact?: boolean;
+  inline?: boolean;
   missing?: boolean;
   scheduled?: Job[];
 }>();
@@ -90,7 +92,7 @@ const dot =
   <Popover v-model:open="open">
     <PopoverAnchor v-if="compact" as-child>
       <span
-        class="inline-flex min-h-6 min-w-6 shrink-0 items-center justify-end gap-2 rounded-sm"
+        class="inline-flex min-h-6 min-w-4 shrink-0 items-center justify-center gap-1.5 rounded-sm"
         tabindex="0"
         role="img"
         :aria-label="
@@ -103,21 +105,29 @@ const dot =
         @focus="show"
         @blur="close()"
       >
-        <Icon v-if="schedules.length" name="clock" class="text-scheduled text-[10px]" />
-        <span
-          v-if="draft"
-          :class="dot"
-          data-status="drafts"
-          :data-exists="!!draft"
-          aria-hidden="true"
+        <Icon
+          v-if="schedules.length"
+          name="clock"
+          :class="['text-scheduled text-[10px]', inline && 'order-last']"
         />
-        <span
-          v-if="published"
-          :class="dot"
-          data-status="published"
-          :data-exists="!!published"
-          aria-hidden="true"
-        />
+        <span :class="['flex', inline ? 'gap-2' : 'flex-col gap-1']">
+          <span
+            v-if="draft"
+            :class="dot"
+            data-status="drafts"
+            :data-exists="!!draft"
+            aria-hidden="true"
+          />
+          <span v-else-if="inline" class="size-1.5" />
+          <span
+            v-if="published"
+            :class="dot"
+            data-status="published"
+            :data-exists="!!published"
+            aria-hidden="true"
+          />
+          <span v-else-if="inline" class="size-1.5" />
+        </span>
       </span>
     </PopoverAnchor>
     <span v-else class="inline-flex shrink-0 items-center gap-1" role="group">

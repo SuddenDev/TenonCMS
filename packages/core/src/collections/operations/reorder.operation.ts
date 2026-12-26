@@ -6,7 +6,7 @@ import { type ContentTarget, collectionTarget } from "../../content/targets.ts";
 import { runOperation } from "../../content/lifecycle/run-operation.ts";
 import { hookArgs } from "../../content/lifecycle/hook-args.ts";
 import { locOf } from "../../content/reads/loc-of.ts";
-import { sortedIds } from "../../content/reads/read-documents.ts";
+import { levelsOf, sortedIds } from "../../content/reads/read-documents.ts";
 import { runHooks } from "../../schema/runtime/run-hooks.ts";
 import { webhookHooks } from "../../webhooks/emit-webhooks.ts";
 import type { Db } from "../../db/types.ts";
@@ -17,6 +17,7 @@ import {
   nearestSortOrder,
   placeUnordered,
   renumberSortOrder,
+  reslotSortOrder,
   setSortOrder,
 } from "../../db/queries/documents/sort-order.query.ts";
 
@@ -28,8 +29,13 @@ export type Placement = { before: string } | { after: string };
  * transaction. Documents without a place get theirs first, in the order reads show them. With `sort`, the custom order
  * of every document first becomes the order of that sort, as a find in the scope's perspective and locale sorts it. When
  * no number fits between the neighbours, the collection is numbered again.
+ *
+ * In a nested collection, the neighbour MUST be in the same level: it has the same parent in the scope's locale, read
+ * with drafts as the admin lists them. `sort` then orders that level alone, in the places its documents hold, so the
+ * other levels keep their order.
  * @returns `false` for a missing document.
- * @throws {ValidationError} For a placement next to itself, an unknown neighbour or an invalid `sort`.
+ * @throws {ValidationError} For a placement next to itself, an unknown neighbour, a neighbour in another level or an
+ * invalid `sort`.
  * @throws {ForbiddenError} When the `update` rule denies, or returns a `where` with `sort`.
  */
 export async function reorder(
@@ -70,8 +76,15 @@ async function reorderDocument(
   if ((await loadSortOrder(db, name.name, neighbour)) === undefined)
     throw new ValidationError({ [side]: "Unknown document" });
 
+  const nested = core.schema.collections[name.name].nested;
+  const level = nested && (await requireSameLevel(core, s, name.name, id, neighbour, side));
+
   if (sort === undefined) await placeUnordered(db, name.name);
-  else await renumberSortOrder(db, name.name, await sortedIds(core, s, name.name, sort));
+  else if (nested) {
+    await placeUnordered(db, name.name);
+    const where = { [nested.parent]: level ?? null };
+    await reslotSortOrder(db, name.name, await sortedIds(core, s, name.name, sort, where));
+  } else await renumberSortOrder(db, name.name, await sortedIds(core, s, name.name, sort));
   let place = await placeNextTo(db, name.name, id, neighbour, side);
   if (place === undefined) {
     await renumberSortOrder(db, name.name);
@@ -82,6 +95,22 @@ async function reorderDocument(
   await bumpContentVersion(db);
   await queueWebhooks(core, s, name, id);
   return true;
+}
+
+// The level of `id`, after a check that `neighbour` shares it. Drafts count, as the admin lists them.
+async function requireSameLevel(
+  core: Core,
+  s: Inner,
+  collection: string,
+  id: string,
+  neighbour: string,
+  side: "before" | "after",
+) {
+  const levels = await levelsOf(core, { ...s, perspective: "drafts" }, collection, [id, neighbour]);
+  const level = levels.get(id) ?? null;
+  if (level !== (levels.get(neighbour) ?? null))
+    throw new ValidationError({ [side]: "Not in the same level" });
+  return level;
 }
 
 // The middle between the neighbour and the nearest document beyond it, or one step past an end. `undefined` when no

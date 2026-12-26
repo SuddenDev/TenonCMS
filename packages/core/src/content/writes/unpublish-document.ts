@@ -12,6 +12,7 @@ import { unpublishDoc, unpublishGlobal } from "../../db/queries/drafts/unpublish
 import { unpublishLocale } from "../../db/queries/locales/unpublish-locale.query.ts";
 import { recordVersion } from "../../db/queries/versions/record-version.query.ts";
 import { ConflictError } from "../../errors.ts";
+import { requireNoNestedAt } from "../integrity/require-no-nested.ts";
 import { locOf } from "../reads/loc-of.ts";
 import { loadSource } from "./write-document.ts";
 import { guard } from "../../access/rule.ts";
@@ -25,7 +26,7 @@ import { guard } from "../../access/rule.ts";
  * @param updatedAt The `updatedAt` the caller loaded, compared with the drafts perspective like a write does.
  * @returns The document in the drafts perspective, or `undefined` when it does not exist. A global that was never saved reads as unpublished.
  * @throws {ForbiddenError} When the `update` rule denies.
- * @throws {ConflictError} When `updatedAt` is stale.
+ * @throws {ConflictError} When `updatedAt` is stale, or a nested document is still published.
  */
 export const unpublish = (
   core: Core,
@@ -55,6 +56,8 @@ export const unpublish = (
       const doc = pending ?? { publishedAt: null, hasDraft: false };
       return (await afterRead(core, s, name, [doc], operation, { draft: true }))[0];
     }
+
+    if (!global) await requireNoNestedAt(core, s, name, args.id, "live", loc && [loc.locale]);
 
     const by = actorId(s);
     if (loc) {

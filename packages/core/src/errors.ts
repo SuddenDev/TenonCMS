@@ -5,13 +5,14 @@ export type Reference = { collection: string; id: string } | { global: string };
 
 /**
  * Thrown when a delete hits `restrict` references, or with `code: "CHANGED"` when a write sends an `updatedAt` that
- * is no longer current. HTTP returns 409 with `references` and `code`.
+ * is no longer current, or with `code: "NESTED"` when nested documents need their parent. HTTP returns 409 with
+ * `references` and `code`.
  */
 export class ConflictError extends Error {
   constructor(
     public references: Reference[] = [],
     message = "Referenced by other documents",
-    public code?: "CHANGED",
+    public code?: "CHANGED" | "NESTED",
   ) {
     super(message);
   }

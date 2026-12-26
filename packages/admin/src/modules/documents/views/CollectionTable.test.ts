@@ -1,13 +1,15 @@
 // @vitest-environment happy-dom
 import { createHead } from "@unhead/vue/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
+import { createApp, defineComponent, effectScope, h, nextTick, ref, type App } from "vue";
 import { createMemoryHistory, createRouter, type Router } from "vue-router";
-import { client, schema } from "@/shared/api";
+import * as sonner from "vue-sonner";
+import { client, CmsError, schema } from "@/shared/api";
 import { pendingConfirm } from "@/shared/composables/useAction";
 import { linkedDeletion } from "@/shared/linked-deletion";
 import { i18n } from "@/shared/i18n";
-import { providePanes } from "@/shared";
+import { providePanes, useLocale } from "@/shared";
+import { registerOpenDoc } from "@/modules/documents/composables/useOpenDocs";
 import CollectionTable from "./CollectionTable.vue";
 
 let app: App | undefined;
@@ -27,6 +29,12 @@ vi.mock("@/shared/csv", async (original) => ({
   ...(await original<typeof import("@/shared/csv")>()),
   downloadCsv: download,
 }));
+
+vi.mock("vue-sonner", async (original) => {
+  const { toast, ...rest } = await original<typeof import("vue-sonner")>();
+  return { ...rest, toast: Object.assign(vi.fn(), toast) };
+});
+const { toast } = sonner;
 
 const find = vi.spyOn(client, "find");
 const count = vi.spyOn(client, "count");
@@ -454,4 +462,526 @@ it("saves the sort on screen as the custom order after a yes, and then shows the
   expect(reorder).toHaveBeenCalledWith("orders", "d0", { after: "d1" }, { sort: "name" });
   expect(router.currentRoute.value.query.sort).toBeUndefined();
   expect(lastFind()).toMatchObject({ sort: "custom" });
+});
+
+// Nested `orders`: "a" holds "a1" and "a2", "a1" holds "a11". "b" holds nothing.
+const parents: Record<string, string | null> = { a: null, a1: "a", a2: "a", a11: "a1", b: null };
+const treeDoc = (id: string) => ({
+  id,
+  name: `Order ${id}`,
+  size: 1,
+  parent: parents[id],
+  updatedAt: "2026-12-01T10:00:00.000Z",
+  publishedAt: null,
+});
+type Read = { where: Record<string, unknown>; limit: number; offset?: number };
+
+function nestedOrders(extra: object = {}) {
+  sessionStorage.clear();
+  const orders = schema.value.collections!.orders!;
+  Object.assign(orders, { nested: { parent: "parent" }, ...extra });
+  Object.assign(orders.fields, { parent: { type: "relation", collection: "orders" } });
+  const matching = (where: Read["where"]) =>
+    Object.keys(parents)
+      .filter((id) => !("parent" in where) || parents[id] === where.parent)
+      .map(treeDoc);
+  find.mockImplementation((async (_: string, { where, limit, offset = 0 }: Read) =>
+    matching(where ?? {}).slice(offset, offset + limit)) as never);
+  count.mockImplementation(
+    (async (_: string, { where }: Read) => matching(where ?? {}).length) as never,
+  );
+  return vi
+    .spyOn(client, "countNested")
+    .mockImplementation((async (_: string, ids: string[]) =>
+      Object.fromEntries(
+        ids.map((id) => [id, Object.values(parents).filter((p) => p === id).length]),
+      )) as never);
+}
+const shownRows = () =>
+  [...document.querySelectorAll<HTMLElement>('tr[data-testid^="row-"]')].map((r) =>
+    r.dataset.testid!.slice(4),
+  );
+const click = async (testid: string) => {
+  q(testid).click();
+  await settle();
+};
+const press = async (testid: string, key: string) => {
+  q(testid).dispatchEvent(new KeyboardEvent("keydown", { key, altKey: true, bubbles: true }));
+  await settle();
+};
+
+it("lists the top level of a nested collection and counts only that for the pages", async () => {
+  nestedOrders();
+  await mount();
+
+  expect(shownRows()).toEqual(["a", "b"]);
+  expect(q("range").textContent).toBe("1–2 of 2");
+  expect(q("nested-count-a").textContent).toContain("2 nested");
+  expect(q("nested-toggle-b")).toBeNull();
+});
+
+it("expands a row level by level, and collapses it", async () => {
+  nestedOrders();
+  await mount();
+  expect(q("nested-toggle-a").getAttribute("aria-expanded")).toBe("false");
+
+  await click("nested-toggle-a");
+  await click("nested-toggle-a1");
+  expect(shownRows()).toEqual(["a", "a1", "a11", "a2", "b"]);
+  expect(q("nested-toggle-a").getAttribute("aria-expanded")).toBe("true");
+
+  await click("nested-toggle-a");
+  expect(shownRows()).toEqual(["a", "b"]);
+});
+
+it("keeps the expanded rows when the table opens again", async () => {
+  nestedOrders();
+  await mount();
+  await click("nested-toggle-a");
+  app!.unmount();
+  document.body.innerHTML = "";
+
+  await mount();
+
+  expect(shownRows()).toEqual(["a", "a1", "a2", "b"]);
+});
+
+it("reserves the space of the button only when a row has nested documents", async () => {
+  nestedOrders();
+  await mount();
+  expect(q("nested-space-b")).not.toBeNull();
+  app!.unmount();
+  document.body.innerHTML = "";
+
+  vi.spyOn(client, "countNested").mockResolvedValue({ a: 0, b: 0 } as never);
+  await mount();
+  expect(q("nested-space-b")).toBeNull();
+});
+
+it("loads a long level in parts, with a button for the rest", async () => {
+  nestedOrders();
+  const many = Array.from({ length: 60 }, (_, i) => ({ ...treeDoc("a2"), id: `m${i}` }));
+  const base = find.getMockImplementation()!;
+  find.mockImplementation((async (name: string, read: Read) =>
+    read.where.parent === "a" ? many.slice(0, read.limit) : base(name, read as never)) as never);
+  await mount();
+
+  await click("nested-toggle-a");
+  expect(shownRows()).toHaveLength(52);
+  await click("nested-more-a");
+
+  expect(shownRows()).toHaveLength(62);
+  expect(q("nested-more-a")).toBeNull();
+});
+
+it("says so when a level does not load, and loads it again", async () => {
+  nestedOrders();
+  await mount();
+  find.mockRejectedValueOnce(new Error("Offline"));
+
+  await click("nested-toggle-a");
+  expect(q("nested-failed-a").textContent).toContain("Offline");
+  await click("nested-retry-a");
+
+  expect(shownRows()).toEqual(["a", "a1", "a2", "b"]);
+});
+
+it("sorts each level the same way", async () => {
+  nestedOrders();
+  await mount();
+  await click("nested-toggle-a");
+
+  await click("sort-name");
+
+  const levels = find.mock.calls.slice(-2).map((c) => c[1] as unknown);
+  expect(levels).toEqual([
+    expect.objectContaining({ sort: "name", where: { parent: null } }),
+    expect.objectContaining({ sort: "name", where: { parent: "a" } }),
+  ]);
+});
+
+it("lists the matches of every level flat, each with its parent", async () => {
+  nestedOrders({ orderable: true });
+  const populated = { ...treeDoc("a11"), parent: treeDoc("a1") };
+  await mount();
+  find.mockResolvedValue([populated] as never);
+
+  await router.replace("/c/orders?f=size:gt:0");
+  await settle();
+
+  expect(lastFind()).toMatchObject({ where: { size: { gt: 0 } }, populate: { parent: true } });
+  expect(lastFind().where).not.toHaveProperty("parent");
+  expect(q("row-a11").textContent).toContain("In Order a1");
+  expect(q("nested-toggle-a11")).toBeNull();
+  expect(q("row-a11").hasAttribute("data-drag-handle")).toBe(false);
+});
+
+it("moves a row within its level at once", async () => {
+  nestedOrders({ orderable: true });
+  const reorder = vi.spyOn(client, "reorder").mockReset().mockResolvedValue();
+  await mount("/c/orders?sort=custom");
+  await click("nested-toggle-a");
+
+  await press("row-a1", "ArrowUp");
+  await press("row-a2", "ArrowDown");
+  expect(reorder).not.toHaveBeenCalled();
+  await press("row-a1", "ArrowDown");
+
+  expect(reorder.mock.calls).toEqual([["orders", "a1", { after: "a2" }, undefined]]);
+  expect(shownRows()).toEqual(["a", "a2", "a1", "b"]);
+});
+
+// The writes of a move to another parent. `own`: the moved document as the server has it.
+async function movableOrders(own: object = {}, extra: object = {}) {
+  nestedOrders({ orderable: true, ...extra });
+  vi.spyOn(client, "findById").mockImplementation((async (_: string, id: string) => ({
+    ...treeDoc(id),
+    ...own,
+  })) as never);
+  const writes = {
+    lock: vi
+      .spyOn(client, "lock")
+      .mockReset()
+      .mockResolvedValue({ mine: true } as never),
+    unlock: vi.spyOn(client, "unlock").mockReset().mockResolvedValue(),
+    save: vi
+      .spyOn(client, "updateDraft")
+      .mockReset()
+      .mockResolvedValue({} as never),
+    live: vi
+      .spyOn(client, "update")
+      .mockReset()
+      .mockResolvedValue({} as never),
+    reorder: vi.spyOn(client, "reorder").mockReset().mockResolvedValue(),
+  };
+  const error = vi.spyOn(toast, "error").mockReset();
+  return { ...writes, error };
+}
+const answer = async (yes: boolean) => {
+  pendingConfirm.value!.answer(yes);
+  await settle();
+};
+const at = "2026-12-01T10:00:00.000Z";
+
+it("moves a row out of its parent after a yes, next to the parent", async () => {
+  const { save, reorder } = await movableOrders();
+  await mount("/c/orders?sort=custom");
+  await click("nested-toggle-a");
+
+  await press("row-a1", "ArrowLeft");
+  expect(pendingConfirm.value!.question).toBe(
+    'Move it from "Order a" to the top level? Its 1 nested document moves with it.',
+  );
+  expect(save).not.toHaveBeenCalled();
+  await answer(true);
+
+  expect(save).toHaveBeenCalledWith("orders", "a1", { parent: null }, { updatedAt: at });
+  expect(reorder).toHaveBeenCalledWith("orders", "a1", { after: "a" }, undefined);
+});
+
+it("keeps the edit lock after a move, which the document's form MAY hold in another tab", async () => {
+  const { lock, unlock } = await movableOrders();
+  await mount("/c/orders?sort=custom");
+
+  await press("row-b", "ArrowRight");
+  await answer(true);
+
+  expect(lock).toHaveBeenCalledWith("orders", "b");
+  expect(unlock).not.toHaveBeenCalled();
+});
+
+it("moves a row into the one above, which is expanded then", async () => {
+  const { save, reorder } = await movableOrders();
+  await mount("/c/orders?sort=custom");
+
+  await press("row-b", "ArrowRight");
+  await answer(true);
+
+  expect(save).toHaveBeenCalledWith("orders", "b", { parent: "a" }, { updatedAt: at });
+  expect(reorder).not.toHaveBeenCalled();
+  expect(q("nested-toggle-a").getAttribute("aria-expanded")).toBe("true");
+});
+
+it("writes nothing after a no", async () => {
+  const { save, reorder, lock } = await movableOrders();
+  await mount("/c/orders?sort=custom");
+
+  await press("row-b", "ArrowRight");
+  await answer(false);
+
+  expect(save).not.toHaveBeenCalled();
+  expect(reorder).not.toHaveBeenCalled();
+  expect(lock).not.toHaveBeenCalled();
+  expect(shownRows()).toEqual(["a", "b"]);
+});
+
+type MoveToast = { description: string; action: { label: string; onClick: () => void } };
+const moveToasts = () => {
+  const warning = vi.spyOn(toast, "warning").mockReset();
+  const success = vi.spyOn(toast, "success").mockReset();
+  const publish = vi
+    .spyOn(client, "publish")
+    .mockReset()
+    .mockResolvedValue({} as never);
+  const shown = () => warning.mock.calls.at(-1)![1] as unknown as MoveToast;
+  const publishNow = async () => {
+    shown().action.onClick();
+    await settle();
+  };
+  return { warning, success, publish, shown, publishNow };
+};
+const later = "2026-12-02T10:00:00.000Z";
+
+it("warns that the move of a published document is a draft, and publishes it from there", async () => {
+  const { save, live } = await movableOrders({ publishedAt: at });
+  save.mockResolvedValue({ updatedAt: later } as never);
+  const { warning, success, publish, shown, publishNow } = moveToasts();
+  await mount("/c/orders?sort=custom");
+
+  await press("row-b", "ArrowRight");
+  await answer(true);
+  expect(warning).toHaveBeenCalledWith(expect.stringContaining("Order a"), expect.anything());
+  expect(shown().description).toBe("The move is a draft. Publish the document to put it live.");
+  expect(shown().action.label).toBe("Publish now");
+  expect(live).not.toHaveBeenCalled();
+  expect(publish).not.toHaveBeenCalled();
+
+  find.mockClear();
+  await publishNow();
+  expect(publish).toHaveBeenCalledWith("orders", "b", { updatedAt: later });
+  expect(success).toHaveBeenCalledWith('"Order b" is published');
+  expect(find).toHaveBeenCalled();
+});
+
+it("publishes a move in the language it was saved in", async () => {
+  await movableOrders({ publishedAt: at, locales: ["en", "de"] }, { localized: true });
+  schema.value.localization = { locales: ["en", "de"], defaultLocale: "en" };
+  useLocale().locale.value = "de";
+  const { publish, publishNow } = moveToasts();
+  await mount("/c/orders?sort=custom");
+  await press("row-b", "ArrowRight");
+  await answer(true);
+
+  useLocale().locale.value = "en";
+  await publishNow();
+
+  expect(publish.mock.calls[0]![2]).toMatchObject({ locale: "de" });
+  useLocale().locale.value = undefined;
+});
+
+it.each([{ hasDraft: true }, { sharedDraft: true }])(
+  "says that other unpublished changes go live with the move: %o",
+  async (pending) => {
+    await movableOrders({ publishedAt: at, ...pending });
+    const { shown } = moveToasts();
+    await mount("/c/orders?sort=custom");
+
+    await press("row-b", "ArrowRight");
+    await answer(true);
+
+    expect(shown().description).toContain("other unpublished changes");
+  },
+);
+
+it("does not publish changes saved after the move, and says why", async () => {
+  const { error } = await movableOrders({ publishedAt: at });
+  const { publish, success, publishNow } = moveToasts();
+  await mount("/c/orders?sort=custom");
+  await press("row-b", "ArrowRight");
+  await answer(true);
+
+  publish.mockRejectedValue(new CmsError(409, { code: "CHANGED" }));
+  await publishNow();
+
+  expect(error).toHaveBeenCalledWith(expect.stringContaining("changed after the move"));
+  expect(success).not.toHaveBeenCalled();
+});
+
+it("shows why a publish after a move is refused", async () => {
+  const { error } = await movableOrders({ publishedAt: at });
+  const { publish, publishNow } = moveToasts();
+  await mount("/c/orders?sort=custom");
+  await press("row-b", "ArrowRight");
+  await answer(true);
+
+  publish.mockRejectedValue(new CmsError(400, { errors: { parent: "Publish the parent first" } }));
+  await publishNow();
+
+  expect(error).toHaveBeenCalledWith("Publish the parent first");
+});
+
+it("gives a move that needs no publish no warning", async () => {
+  await movableOrders();
+  const { warning } = moveToasts();
+  const shown = vi.mocked(toast).mockReset();
+  await mount("/c/orders?sort=custom");
+
+  await press("row-b", "ArrowRight");
+  await answer(true);
+
+  expect(shown).toHaveBeenCalledWith(expect.stringContaining("Order a"));
+  expect(warning).not.toHaveBeenCalled();
+});
+
+it("refuses a published document below a draft", async () => {
+  const { save, error } = await movableOrders();
+  vi.spyOn(client, "findById").mockImplementation((async (_: string, id: string) => ({
+    ...treeDoc(id),
+    publishedAt: id === "b" ? at : null,
+  })) as never);
+  await mount("/c/orders?sort=custom");
+
+  await press("row-b", "ArrowRight");
+
+  expect(error).toHaveBeenCalledWith(expect.stringContaining("is not published yet"));
+  expect(pendingConfirm.value).toBeUndefined();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("refuses a document that someone else edits", async () => {
+  const { lock, save, error } = await movableOrders();
+  lock.mockResolvedValue({ mine: false, user: { name: "Ana" } } as never);
+  await mount("/c/orders?sort=custom");
+
+  await press("row-b", "ArrowRight");
+  await answer(true);
+
+  expect(error).toHaveBeenCalledWith("Ana is editing this document.");
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("refuses a document without a version in the language", async () => {
+  const { save, error } = await movableOrders({ locales: ["de"] }, { localized: true });
+  schema.value.localization = { locales: ["en", "de"], defaultLocale: "en" };
+  await mount("/c/orders?sort=custom");
+
+  await press("row-b", "ArrowRight");
+
+  expect(error).toHaveBeenCalledWith(expect.stringContaining("has no English version yet"));
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("shows the stored place when the order fails after the parent was saved", async () => {
+  const { reorder, error } = await movableOrders();
+  await mount("/c/orders?sort=custom");
+  await click("nested-toggle-a");
+  reorder.mockRejectedValue(new Error("Offline"));
+  find.mockClear();
+
+  await press("row-a1", "ArrowLeft");
+  await answer(true);
+
+  expect(error).toHaveBeenCalledWith("Offline");
+  expect(find).toHaveBeenCalled();
+});
+
+it("changes only the parent in another order than the custom one", async () => {
+  const { save, reorder } = await movableOrders();
+  await mount("/c/orders?sort=name");
+  await click("nested-toggle-a");
+
+  await press("row-a1", "ArrowLeft");
+  await answer(true);
+
+  expect(save).toHaveBeenCalled();
+  expect(reorder).not.toHaveBeenCalled();
+  expect(router.currentRoute.value.query.sort).toBe("name");
+});
+
+it("moves no row to another parent for a user who may not change the parent field", async () => {
+  const { lock } = await movableOrders();
+  Object.assign(schema.value.collections!.orders!.fields.parent!, { access: { update: false } });
+  await mount("/c/orders?sort=custom");
+
+  await press("row-b", "ArrowRight");
+
+  expect(lock).not.toHaveBeenCalled();
+});
+
+it("asks about the order of the level before a move replaces it", async () => {
+  nestedOrders({ orderable: true });
+  const reorder = vi.spyOn(client, "reorder").mockReset().mockResolvedValue();
+  await mount("/c/orders?sort=name");
+  await click("nested-toggle-a");
+
+  await press("row-a1", "ArrowDown");
+  expect(pendingConfirm.value!.label).toBe("Replace the order of this level");
+  pendingConfirm.value!.answer(true);
+  await settle();
+
+  expect(reorder).toHaveBeenCalledWith("orders", "a1", { after: "a2" }, { sort: "name" });
+});
+
+it("drops nested rows from the selection when their parent collapses", async () => {
+  nestedOrders();
+  await mount();
+  await click("nested-toggle-a");
+  await select("a1", "b");
+  expect(q("bulk-count").textContent).toBe("2 selected");
+
+  await click("nested-toggle-a");
+
+  expect(q("bulk-count").textContent).toBe("1 selected");
+});
+
+it("starts a nested document from the row menu and shows its level on the way back", async () => {
+  nestedOrders();
+  await mount("/c/orders?sort=name");
+
+  q("row-menu-b").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  await click("row-menu-b");
+  await click("nested-add-b");
+
+  expect(router.currentRoute.value.path).toBe("/content/collections/orders/new");
+  expect(router.currentRoute.value.query).toEqual({ sort: "name", parent: "b" });
+  expect(sessionStorage.getItem("tenon-table-open:orders")).toContain("b");
+});
+
+it("offers no nested document to a user who may not create", async () => {
+  nestedOrders({ access: { create: false } });
+  await mount();
+
+  q("row-menu-b").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  await click("row-menu-b");
+
+  expect(q("row-open")).not.toBeNull();
+  expect(q("nested-add-b")).toBeNull();
+});
+
+it("exports all levels, or the rows on show in their order", async () => {
+  nestedOrders();
+  await mount();
+  await click("nested-toggle-a");
+
+  await openExport();
+  expect(q("export-sheet").textContent).toContain("5 rows");
+  q("export-submit").click();
+  await settle();
+  expect((download.mock.calls.at(-1)![1] as string).split("\r\n").filter(Boolean)).toHaveLength(6);
+
+  const lines = await exportAs("page");
+  expect(lines.slice(1).map((l) => l.split(",")[0])).toEqual([
+    "Order a",
+    "Order a1",
+    "Order a2",
+    "Order b",
+  ]);
+});
+
+it("moves nothing while the open form of the document has edits that do not save", async () => {
+  const { save, error } = await movableOrders();
+  await mount("/c/orders?sort=custom");
+  const release = vi.fn(async () => {});
+  const scope = effectScope();
+  scope.run(() =>
+    registerOpenDoc({ name: "orders", id: () => "b", hold: async () => false, release }),
+  );
+
+  await press("row-b", "ArrowRight");
+  scope.stop();
+
+  expect(error).toHaveBeenCalledWith(expect.stringContaining("edits that are not saved"));
+  expect(pendingConfirm.value).toBeUndefined();
+  expect(save).not.toHaveBeenCalled();
+  expect(release).toHaveBeenCalledWith(false);
 });

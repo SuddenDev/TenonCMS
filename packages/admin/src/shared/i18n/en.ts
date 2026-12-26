@@ -473,6 +473,72 @@ export default {
     empty: "No settings yet.",
     select: "Select a setting",
   },
+  nested: {
+    group: "Nesting",
+    add: "Add nested",
+    addItem: "Add {item}",
+    view: "View nested",
+    viewItems: "View {items}",
+    count: "{count} nested",
+    countItems: "{count} {singular} | {count} {plural}",
+    empty: "No nested documents yet.",
+    emptyItems: "No {items} yet.",
+    missing: "This level does not exist, or you do not have access to it.",
+    levels: "Search in",
+    currentLevel: "Current level",
+    allLevels: "All levels",
+    otherMatches: "{count} more match in other levels | {count} more matches in other levels",
+    show: "Show",
+    inside: "In {title}",
+    level: "Level {n}",
+    more: "Show more",
+    moved: 'Moved under "{title}"',
+    movedTop: "Moved to the top level",
+    top: "Top level",
+    moveUntranslated:
+      '"{title}" has no {language} version yet. Save it in {language} first, then move it.',
+    movedDraft: "The move is a draft. Publish the document to put it live.",
+    moveUnsavedEdits: '"{title}" has edits that are not saved. Save them first, then move it.',
+    publishUnsavedEdits:
+      '"{title}" has edits that are not saved. Save them first, then publish it.',
+    movedDraftMore: "The document also has other unpublished changes. They go live too.",
+    published: '"{title}" is published',
+    publishChanged:
+      '"{title}" changed after the move. Open it, check the changes and publish it there.',
+    hasNested: "It has nested documents. Delete or move them first.",
+    move: "Move",
+    moveText: 'Move it from "{from}" to "{to}"?',
+    moveNested:
+      "Its {count} nested document moves with it. | Its {count} nested documents move with it.",
+    moveToTop: 'Move it from "{from}" to the top level?',
+    moveFromTop: 'Move it from the top level to "{to}"?',
+    replaceOrder: "Replace the order of this level",
+    replaceOrderText:
+      "Moving a document here saves the order of this list as the custom order of this level. Other levels keep theirs.",
+    needed: {
+      published:
+        "{count} nested document is still published. Unpublish it or move it to another parent first. | {count} nested documents are still published. Unpublish them or move them to another parent first.",
+      version:
+        "{count} nested document still has a version in this language. Remove it or move it to another parent first. | {count} nested documents still have a version in this language. Remove them or move them to another parent first.",
+    },
+    parent: {
+      saveFirst: "Save the parent first",
+      publishFirst: "Publish the parent first",
+      unsaved:
+        '"{title}" has no {language} version yet. Save it in {language} first, then continue here.',
+      unpublished:
+        '"{title}" is not published yet. You can save drafts here and publish them after it.',
+      unpublishedLocale:
+        '"{title}" is not published in {language} yet. You can save drafts here and publish them after it.',
+      open: "Open parent",
+      moveUnsaved:
+        '"{title}" has no {language} version yet. Save it in {language} first, then move this document there.',
+      moveUnpublished:
+        '"{title}" is not published yet. Publish it first, then move this document there.',
+      moveUnpublishedLocale:
+        '"{title}" is not published in {language} yet. Publish it first, then move this document there.',
+    },
+  },
   documents: {
     actions: "Document actions",
     document: "Document",

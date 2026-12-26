@@ -10,6 +10,7 @@ import { DOCUMENT_LOCALES, GLOBAL_LOCALES } from "../../db/queries/document-sql.
 import { loadLocaleDoc } from "../../db/queries/locales/load-locale-doc.query.ts";
 import { deleteLocale } from "../../db/queries/locales/delete-locale.query.ts";
 import { locOf } from "../reads/loc-of.ts";
+import { requireNoNestedAt } from "../integrity/require-no-nested.ts";
 import { guard } from "../../access/rule.ts";
 import { requireUnscheduled } from "../../schedule/operations/require-unscheduled.ts";
 
@@ -20,6 +21,7 @@ import { requireUnscheduled } from "../../schedule/operations/require-unschedule
  * does not exist.
  * @throws {ValidationError} For an unlocalized entry, the default locale, a locale without a version, the last locale row,
  * or a locale whose publish is scheduled. A global that was never saved has no version.
+ * @throws {ConflictError} When a nested document has a version in the locale.
  * @throws {ForbiddenError} When the `update` rule denies.
  */
 export async function removeLocalized(
@@ -44,6 +46,7 @@ export async function removeLocalized(
   if (before.locales.length === 1)
     throw new ValidationError({ locale: "The last locale cannot be removed" });
   await requireUnscheduled(db, name, id, loc.locale);
+  if (!global) await requireNoNestedAt(core, s, name, id!, "version", [loc.locale]);
 
   await deleteLocale(
     db,
