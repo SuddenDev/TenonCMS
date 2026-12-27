@@ -48,7 +48,6 @@ const props = withDefaults(
   defineProps<{
     columns: DataTableColumn[];
     rows: Row[];
-    rowKey?: string;
     selectable?: boolean;
     /** The name of a row for screen readers, e.g. its title. */
     rowLabel?: (row: Row) => string;
@@ -62,7 +61,7 @@ const props = withDefaults(
     dropRule?: (row: Row, parent: Row | undefined) => "place" | "parent" | undefined;
     dropLabel?: (parent: Row | undefined) => string;
   }>(),
-  { rowKey: "id", defaultSort: "" },
+  { defaultSort: "" },
 );
 const sort = defineModel<string | undefined>("sort");
 const selected = defineModel<string[]>("selected", { default: () => [] });
@@ -80,7 +79,7 @@ const slots = defineSlots<{
 }>();
 const { t } = useI18n();
 
-const idOf = (row: Row) => String(row[props.rowKey]);
+const idOf = (row: Row) => String(row.id);
 const effective = computed(() => sort.value ?? props.defaultSort);
 function direction(key: string) {
   if (effective.value === key) return "ascending";

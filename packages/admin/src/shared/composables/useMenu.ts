@@ -24,7 +24,6 @@ export type MenuItem = {
   description?: string;
   /** Extra paths that mark the item active, besides `to`. */
   also?: string[];
-  children?: MenuItem[];
 };
 
 const { t } = i18n.global;

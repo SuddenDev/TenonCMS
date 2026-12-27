@@ -47,7 +47,6 @@ const props = defineProps<{
   languages?: ReturnType<typeof localeStatus>;
   locale?: string;
   defaultLocale?: string;
-  busy?: boolean;
   structure?: StructureMenu;
   dryRun?: (sync: SyncChoice) => Promise<StructureCounts>;
 }>();
@@ -125,7 +124,6 @@ async function chooseStructure(sync: SyncChoice) {
         variant="ghost"
         size="icon-sm"
         :aria-label="t('documents.actions')"
-        :disabled="busy"
         data-testid="doc-actions"
       >
         <Icon name="ellipsis" />

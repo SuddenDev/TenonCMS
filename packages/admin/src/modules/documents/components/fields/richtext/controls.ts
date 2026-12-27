@@ -6,7 +6,6 @@ export type Control = {
   icon: IconName;
   run(editor: Editor): boolean;
   active?: (editor: Editor) => boolean;
-  can?: (editor: Editor) => boolean;
 };
 
 const marks: Record<string, IconName> = {
