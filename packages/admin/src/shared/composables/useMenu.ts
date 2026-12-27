@@ -6,7 +6,7 @@ import type { Nav } from "../../../../core/src/admin/index.d.ts";
 import { schema } from "@/shared/api";
 import { can } from "@/shared/access";
 import { i18n, text } from "@/shared/i18n";
-import { CONTENT, pagePath, sessionKey } from "@/shared/options";
+import { CONTENT, globalPath, pagePath, sessionKey } from "@/shared/options";
 
 export type MenuItem = {
   label: string;
@@ -82,11 +82,7 @@ function useEntries() {
             description: text(g.description),
             icon: "settings",
             order: 20,
-            // Settings globals open next to the Settings list.
-            to:
-              g.nav?.display === "settings"
-                ? `${CONTENT}/settings/globals/${name}`
-                : `${CONTENT}/globals/${name}`,
+            to: globalPath(name, g),
           },
           g.nav,
         ),

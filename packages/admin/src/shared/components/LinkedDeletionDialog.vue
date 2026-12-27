@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onBeforeUnmount } from "vue";
 import { useI18n } from "vue-i18n";
+import { schema } from "@/shared/api";
 import { linkedDeletion } from "@/shared/linked-deletion";
-import { CONTENT } from "@/shared/options";
+import { CONTENT, globalPath } from "@/shared/options";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -36,7 +37,7 @@ onBeforeUnmount(() => linkedDeletion.value?.finish(false));
             class="underline"
             :to="
               reference.global
-                ? `${CONTENT}/globals/${reference.global}`
+                ? globalPath(reference.global, schema.globals?.[reference.global])
                 : `${CONTENT}/collections/${reference.collection}/${reference.id}`
             "
             @click="linkedDeletion?.finish(false)"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { can } from "@/shared/access";
 import { withLinkedDeletion, DeletionCancelled } from "@/shared/linked-deletion";
-import { CONTENT } from "@/shared/options";
+import { CONTENT, globalPath } from "@/shared/options";
 import { useHead } from "@unhead/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -98,7 +98,7 @@ async function copy() {
 
 const referenceLink = (r: Reference) =>
   "global" in r
-    ? `${CONTENT}/globals/${r.global}`
+    ? globalPath(r.global, schema.value.globals?.[r.global])
     : `${CONTENT}/collections/${r.collection}/${r.id}`;
 </script>
 
@@ -205,7 +205,12 @@ const referenceLink = (r: Reference) =>
           ><Icon name="download" />{{ t("media.download") }}</Button
         >
 
-        <div v-if="references.length" class="text-sm text-red-600" role="alert">
+        <div
+          v-if="references.length"
+          data-testid="media-file-references"
+          class="text-sm text-red-600"
+          role="alert"
+        >
           <p>{{ t("media.usedBy") }}</p>
           <ul class="list-disc pl-5">
             <li v-for="r in references" :key="referenceLink(r)">
@@ -228,7 +233,13 @@ const referenceLink = (r: Reference) =>
       :disabled="busy"
       @confirm="remove"
     >
-      <Button type="button" variant="ghost" class="text-destructive" :disabled="busy">
+      <Button
+        data-testid="media-file-delete"
+        type="button"
+        variant="ghost"
+        class="text-destructive"
+        :disabled="busy"
+      >
         {{ t("common.delete") }}
       </Button>
     </MediaDeleteDialog>

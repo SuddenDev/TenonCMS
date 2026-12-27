@@ -42,3 +42,12 @@ export function pagePath(
     display === "content" ? CONTENT : display === "settings" ? `${CONTENT}/settings` : "";
   return `${prefix}${route}`.replace(/(.)\/$/, "$1");
 }
+
+/**
+ * Path of a global. A global shown on the Settings page opens next to the Settings list.
+ * @param global The global's schema entry. Without one, the path is under `CONTENT`.
+ */
+export function globalPath(name: string, global?: { nav?: { display?: string } }) {
+  const prefix = global?.nav?.display === "settings" ? `${CONTENT}/settings` : CONTENT;
+  return `${prefix}/globals/${encodeURIComponent(name)}`;
+}
