@@ -574,6 +574,35 @@ it("offers only the parent for a new document", async () => {
   expect(q("doc-add-nested")).toBeNull();
 });
 
+it.each([
+  [2, false],
+  [3, true],
+])("offers a new nested item on level 2 of %i: %s", async (maxDepth, offered) => {
+  schema.value.collections!.talks!.nested!.maxDepth = maxDepth;
+  withParents({ t2: "t1" });
+  await mount("/content/collections/talks/t2");
+  await openActions();
+
+  expect(q("doc-open-parent")).not.toBeNull();
+  expect(q("doc-add-nested") !== null).toBe(offered);
+});
+
+it("shows the parents in the breadcrumb of the table, each opening its document", async () => {
+  withParents({ t3: "t2", t2: "t1" });
+  await mount("/content/collections/talks/t3?sort=title&ref=talks:t4", {}, inTable);
+
+  expect(q("doc-breadcrumb")!.textContent).toMatch(/talks.*t1.*t2.*t3/);
+  q("doc-breadcrumb-t1")!.click();
+  await settle();
+  expect(router.currentRoute.value.fullPath).toBe("/content/collections/talks/t1?sort=title");
+});
+
+it("shows the parent of a new document in the breadcrumb of the table", async () => {
+  await mount("/content/collections/talks/new?parent=t1", {}, inTable);
+
+  expect(q("doc-breadcrumb-t1")).not.toBeNull();
+});
+
 it("shows no nesting in the menu of a collection that is not nested, or when nothing applies", async () => {
   schema.value.collections!.talks!.access = { create: false } as never;
   await mount("/content/collections/talks/t2");

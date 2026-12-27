@@ -559,6 +559,7 @@ export default {
       unpublishedLocale:
         '"{title}" n\'est pas encore publié en {language}. Vous pouvez enregistrer des brouillons ici et les publier ensuite.',
       open: "Ouvrir l'élément parent",
+      tooDeep: '"{title}" ne peut pas le contenir, car seuls {max} niveaux sont permis.',
       moveUnsaved:
         "\"{title}\" n'a pas encore de version en {language}. Enregistrez-le d'abord dans cette langue, puis déplacez cet élément.",
       moveUnpublished:

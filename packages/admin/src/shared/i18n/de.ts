@@ -554,6 +554,7 @@ export default {
       unpublishedLocale:
         '"{title}" ist auf {language} noch nicht veröffentlicht. Du kannst hier Entwürfe speichern und sie danach veröffentlichen.',
       open: "Übergeordneten Eintrag öffnen",
+      tooDeep: '"{title}" kann den Eintrag nicht aufnehmen, weil nur {max} Ebenen erlaubt sind.',
       moveUnsaved:
         '"{title}" gibt es noch nicht auf {language}. Speichere den Eintrag zuerst in dieser Sprache und verschiebe diesen dann dorthin.',
       moveUnpublished:

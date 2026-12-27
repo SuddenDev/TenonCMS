@@ -531,6 +531,7 @@ export default {
       unpublishedLocale:
         '"{title}" is not published in {language} yet. You can save drafts here and publish them after it.',
       open: "Open parent",
+      tooDeep: '"{title}" cannot hold it, because only {max} levels are allowed.',
       moveUnsaved:
         '"{title}" has no {language} version yet. Save it in {language} first, then move this document there.',
       moveUnpublished:

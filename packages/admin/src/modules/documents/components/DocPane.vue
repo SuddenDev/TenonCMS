@@ -35,13 +35,14 @@ import ScheduleDialog from "@/modules/documents/components/ScheduleDialog.vue";
 import PreviewButtons from "@/modules/preview/components/PreviewButtons.vue";
 import { useSchedules } from "@/modules/documents/composables/useSchedules";
 import { registerOpenDoc } from "@/modules/documents/composables/useOpenDocs";
+import { useLevelChain } from "@/modules/documents/composables/useLevelChain";
 import { useLevelFollow } from "@/modules/documents/composables/useLevelFollow";
 import { useNestedCounts } from "@/modules/documents/composables/useNestedCounts";
 import { parentsChanged, useParentGate } from "@/modules/documents/composables/useParentGate";
 import { useNestedLabels } from "@/modules/documents/composables/useNestedLabels";
 import { useListLocale } from "@/modules/documents/composables/useListLocale";
 import { writeState } from "@/modules/documents/table/url-state";
-import { levelOf, levelQuery, levelRoute, parentIdOf } from "@/modules/documents/nested";
+import { canNest, levelOf, levelQuery, levelRoute, parentIdOf } from "@/modules/documents/nested";
 import { Pane, Icon, useLocale, usePerspective, useStacked } from "@/shared";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
@@ -290,28 +291,49 @@ const openParent = computed(() => {
 const parentId = computed(() =>
   isNew.value ? (startParent()[collection.value?.nested?.parent ?? ""] ?? null) : openParent.value,
 );
+// The documents above this one, for the breadcrumb and for a collection with a limit of levels.
+const chain = useLevelChain(
+  props.name,
+  () => collection.value,
+  () =>
+    crumbs.value || collection.value?.nested?.maxDepth ? (parentId.value ?? undefined) : undefined,
+  () => listLocale.localeOptions.value,
+);
+const above = computed(() => (chain.loading.value || chain.missing.value ? [] : chain.steps.value));
+const parentCrumbs = computed(() =>
+  above.value.map(({ id, title }) => ({
+    id,
+    title: title || t("documents.untitled"),
+    to: parentRoute(id),
+  })),
+);
+const holdsNested = computed(
+  () => !chain.loading.value && canNest(collection.value?.nested, above.value.length + 1),
+);
 const gate = useParentGate(props.name, () => ({
   parent: parentId.value,
   first: isNew.value || (!!doc.value && !listLocale.isTranslated(doc.value)),
   live: !!doc.value?.publishedAt,
 }));
-// The parent replaces this document and the panes next to it. This document sits in it, so its level stays open.
-function openParentDoc() {
-  if (!parentId.value) return;
-  const at = `collections/${props.name}/${parentId.value}`;
-  if (props.previewing) return router.push(`/presentation/${at}`);
+// A document above this one replaces it and the panes next to it. In the pane view, the level inside it stays open.
+function parentRoute(id: string) {
+  const at = `collections/${props.name}/${id}`;
+  if (props.previewing) return { path: `/presentation/${at}` };
   // `ref` holds the panes next to this document.
-  const { ref: _, ...table } = router.currentRoute.value.query;
-  const query = back?.value ? table : levelQuery(parentId.value);
-  return router.push({ path: `${CONTENT}/${at}`, query });
+  const { ref: _, parent: __, ...table } = router.currentRoute.value.query;
+  return { path: `${CONTENT}/${at}`, query: back?.value ? table : levelQuery(id) };
 }
+const openParentDoc = () => parentId.value && router.push(parentRoute(parentId.value));
 // The Nesting entries of the document's menu.
 const nesting = computed(() => {
   if (!collection.value?.nested || !doc.value) return undefined;
   return {
     parent: parentId.value ? t("nested.parent.open") : undefined,
     view: hasNestedItems.value ? nestedLabels.view() : undefined,
-    add: !isNew.value && can(collection.value, "create") ? nestedLabels.add() : undefined,
+    add:
+      !isNew.value && holdsNested.value && can(collection.value, "create")
+        ? nestedLabels.add()
+        : undefined,
   };
 });
 const waits = computed(() => (doc.value && !readOnly.value ? gate.blocked.value : undefined));
@@ -569,9 +591,10 @@ async function remove() {
         v-if="crumbs"
         :to="crumbs"
         :collection="text(collection.label) ?? name"
+        :parents="parentCrumbs"
         :title="isNew ? t('documents.new') : title()"
       />
-      <div class="min-w-0 flex-1">
+      <div :class="['min-w-0', crumbs ? 'ml-2 flex-auto' : 'flex-1']">
         <h2 :class="drafts || crumbs ? 'sr-only' : 'truncate text-sm font-medium'">
           {{ title() }}
         </h2>
