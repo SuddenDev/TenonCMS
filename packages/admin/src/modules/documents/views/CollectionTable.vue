@@ -34,7 +34,7 @@ import { useListLocale } from "@/modules/documents/composables/useListLocale";
 import { useNestedLabels } from "@/modules/documents/composables/useNestedLabels";
 import { useHasCustomOrder, useReorder } from "@/modules/documents/composables/useReorder";
 import { changeViewKey, titleField } from "@/modules/documents/fields";
-import { levelQuery, levelWhere } from "@/modules/documents/nested";
+import { canNest, levelQuery, levelWhere } from "@/modules/documents/nested";
 import { populateFor, relatedTitle } from "@/modules/documents/table/cells";
 import { allColumns } from "@/modules/documents/table/columns";
 import type { ExportChoice } from "@/modules/documents/table/export";
@@ -151,6 +151,8 @@ const insideOf = (doc: Doc) => {
   const parent = nested.value && !isTree.value && doc[nested.value.parent];
   return parent && (relatedTitle(props.name, parent) || t("common.untitled"));
 };
+// The level of a row, `1` for the top level. A match of a search only knows whether it has a parent.
+const depthOf = (doc: Doc) => (isTree.value ? tree.levelOf(doc) + 1 : insideOf(doc) ? 2 : 1);
 // A bulk action MUST NOT reach a row nobody sees, such as one inside a collapsed row.
 watch(shown, (docs) => {
   if (nested.value) selected.value = selected.value.filter((id) => docs.some((d) => d.id === id));
@@ -498,7 +500,7 @@ async function download(choice: ExportChoice) {
               :row="row"
               :collection="collection"
               @open="open(row)"
-              :add-nested="nested && nestedLabels.add()"
+              :add-nested="canNest(nested, depthOf(row)) ? nestedLabels.add() : undefined"
               @duplicate="duplicate(row)"
               @add-nested="addNested(row)"
               @remove="askDelete([row.id])"

@@ -546,6 +546,15 @@ it("offers to add a nested item in the row menu, also in a document without any"
   expect(openRows()).toEqual(["about"]);
 });
 
+it("offers no nested item on the last level", async () => {
+  nested({ maxDepth: 2 });
+  await mount(`${LIST}?parent=services`);
+
+  await openMenu("web");
+  expect(document.querySelector('[role="menuitem"]')).not.toBeNull();
+  expect(q("nested-add-web")).toBeNull();
+});
+
 it("creates a document in the level of the pane whose button is used", async () => {
   nested();
   await mount(`${LIST}/vue?parent=frontend`);

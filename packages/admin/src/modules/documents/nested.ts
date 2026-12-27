@@ -32,6 +32,10 @@ export function parentIdOf(value: unknown): string | null | undefined {
   return typeof held === "string" && held ? held : null;
 }
 
+/** Whether a document at `level`, `1` for the top level, MAY hold others under `nested.maxDepth`. */
+export const canNest = (nested: Nested | undefined, level: number) =>
+  !!nested && level < (nested.maxDepth ?? Infinity);
+
 /**
  * The `where` that keeps a list to its level: documents whose parent field holds `parent`, or that have none on the top
  * level.

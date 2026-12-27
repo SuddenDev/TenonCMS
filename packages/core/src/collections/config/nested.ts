@@ -3,11 +3,15 @@ import type { Collection } from "./types.ts";
 /**
  * Checks the `nested` option of a collection.
  * @throws {Error} When `nested.parent` is not a top-level relation to the collection itself that holds one id, is not
- * required and sets `onDelete: "restrict"`.
+ * required and sets `onDelete: "restrict"`, or when `nested.maxDepth` is not a whole number of 2 or more.
  */
 export function checkNested(name: string, { nested, fields }: Collection) {
   if (nested === undefined) return;
-  const key = nested.parent;
+  const { parent: key, maxDepth } = nested;
+  if (maxDepth !== undefined && (!Number.isInteger(maxDepth) || maxDepth < 2))
+    throw new Error(
+      `tenoncms: "${name}" MUST set nested.maxDepth to a whole number of 2 or more, because the top level counts as 1`,
+    );
   if (!Object.hasOwn(fields, key))
     throw new Error(`tenoncms: "${name}" names unknown parent field "${key}"`);
 

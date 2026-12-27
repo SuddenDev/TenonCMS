@@ -483,9 +483,13 @@ function nestedOrders(extra: object = {}) {
   const orders = schema.value.collections!.orders!;
   Object.assign(orders, { nested: { parent: "parent" }, ...extra });
   Object.assign(orders.fields, { parent: { type: "relation", collection: "orders" } });
+  const holds = (parent: unknown, id: string) =>
+    parent && typeof parent === "object" && "in" in parent
+      ? (parent.in as unknown[]).includes(parents[id])
+      : parents[id] === parent;
   const matching = (where: Read["where"]) =>
     Object.keys(parents)
-      .filter((id) => !("parent" in where) || parents[id] === where.parent)
+      .filter((id) => !("parent" in where) || holds(where.parent, id))
       .map(treeDoc);
   find.mockImplementation((async (_: string, { where, limit, offset = 0 }: Read) =>
     matching(where ?? {}).slice(offset, offset + limit)) as never);
@@ -763,6 +767,35 @@ it("moves a row into the one above, which is expanded then", async () => {
   expect(q("nested-toggle-a").getAttribute("aria-expanded")).toBe("true");
 });
 
+it("says why a row and its nested documents do not fit under a parent, and moves nothing", async () => {
+  const { save, error } = await movableOrders({}, { nested: { parent: "parent", maxDepth: 3 } });
+  Object.assign(parents, { b1: "b", b11: "b1" });
+  try {
+    await mount("/c/orders?sort=custom");
+
+    await press("row-b", "ArrowRight");
+  } finally {
+    delete parents.b1;
+    delete parents.b11;
+  }
+
+  expect(error).toHaveBeenCalledWith(
+    '"Order a" cannot hold it, because only 3 levels are allowed.',
+  );
+  expect(pendingConfirm.value).toBeUndefined();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("moves a row whose nested documents just fit under a parent", async () => {
+  const { save } = await movableOrders({}, { nested: { parent: "parent", maxDepth: 2 } });
+  await mount("/c/orders?sort=custom");
+
+  await press("row-b", "ArrowRight");
+  await answer(true);
+
+  expect(save).toHaveBeenCalledWith("orders", "b", { parent: "a" }, { updatedAt: at });
+});
+
 it("writes nothing after a no", async () => {
   const { save, reorder, lock } = await movableOrders();
   await mount("/c/orders?sort=custom");
@@ -996,6 +1029,20 @@ it("starts a nested document from the row menu and shows its level on the way ba
   expect(router.currentRoute.value.path).toBe("/content/collections/orders/new");
   expect(router.currentRoute.value.query).toEqual({ sort: "name", parent: "b" });
   expect(sessionStorage.getItem("tenon-table-open:orders")).toContain("b");
+});
+
+it("offers no nested document on the last level", async () => {
+  nestedOrders({ nested: { parent: "parent", maxDepth: 2 } });
+  await mount();
+  await click("nested-toggle-a");
+  const open = async (id: string) => {
+    q(`row-menu-${id}`).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    await click(`row-menu-${id}`);
+  };
+
+  await open("a2");
+  expect(q("row-open")).not.toBeNull();
+  expect(q("nested-add-a2")).toBeNull();
 });
 
 it("offers no nested document to a user who may not create", async () => {

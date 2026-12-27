@@ -39,7 +39,7 @@ import { useNestedCounts } from "@/modules/documents/composables/useNestedCounts
 import { useNestedLabels } from "@/modules/documents/composables/useNestedLabels";
 import type { LevelStep } from "@/modules/documents/composables/useLevelChain";
 import { type DragLevel, levelDragKey } from "@/modules/documents/composables/useLevelDrag";
-import { levelQuery, levelWhere, parentIdOf } from "@/modules/documents/nested";
+import { canNest, levelQuery, levelWhere, parentIdOf } from "@/modules/documents/nested";
 import LevelCrumbs from "@/modules/documents/components/LevelCrumbs.vue";
 import LevelScope from "@/modules/documents/components/LevelScope.vue";
 import NestedCount from "@/modules/documents/components/NestedCount.vue";
@@ -387,6 +387,8 @@ type Row = (typeof rows.value)[number];
 const stepTo = (row: Row) => [...props.path, { id: row.id, title: row.title }];
 const levelOfRow = (row: Row) =>
   everyLevel.value ? (parentIdOf(row.doc[nested.value!.parent]) ?? undefined) : parent.value;
+// The level of a row, `1` for the top level. A result of every level only knows whether it has a parent.
+const depthOf = (row: Row) => (everyLevel.value ? (row.inside ? 2 : 1) : props.path.length + 1);
 // A document with nested documents opens their level too, any other one keeps its own. A result of every level leads to
 // where it sits, which this pane does not know the path to. On a phone, the document opens alone, so Back leads to the
 // list it was picked from.
@@ -596,7 +598,7 @@ async function duplicate(row: Row) {
                           <Icon name="copy" />{{ t("documents.duplicate") }}
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          v-if="nested"
+                          v-if="canNest(nested, depthOf(doc))"
                           :data-testid="`nested-add-${doc.id}`"
                           @select="emit('add', stepTo(doc))"
                         >
@@ -662,7 +664,7 @@ async function duplicate(row: Row) {
           >
             <p>{{ missing ? t("nested.missing") : nestedLabels.empty() }}</p>
             <Button
-              v-if="can(collection, 'create') && !missing"
+              v-if="can(collection, 'create') && !missing && canNest(nested, path.length)"
               as-child
               variant="outline"
               size="sm"

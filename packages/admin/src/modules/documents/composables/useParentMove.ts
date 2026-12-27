@@ -6,14 +6,17 @@ import { useLocale } from "@/shared";
 import { askConfirm } from "@/shared/composables/useAction";
 import { localeLabel } from "@/shared/locale";
 import { ownerKey } from "@/modules/documents/fields";
+import { parentIdOf } from "@/modules/documents/nested";
 import { readParentState } from "@/modules/documents/composables/useParentGate";
 
+type Doc = Record<string, any>;
 type Titles = { from?: string; to?: string };
 
 /**
  * The question before a document of collection `name` gets another parent, in the active language.
  * @returns `true` for a yes. `false`, with a toast that says why, for a parent the document cannot move to: one without a
- * version in the language, or a draft for a published document. The question names the nested documents that move along.
+ * version in the language, a draft for a published document, or one so deep that the document and those inside it do not
+ * fit into `nested.maxDepth`. The question names the nested documents that move along.
  * `id` is missing for a new document, which gets its first parent without a question.
  */
 export function useMoveQuestion() {
@@ -57,6 +60,9 @@ export function useMoveQuestion() {
       const title = parent.title || t("common.untitled");
       const language = active && localeLabel(active, uiLocale.value);
       if (!parent.saved) return t("nested.parent.moveUnsaved", { title, language });
+      const maxDepth = schema.value.collections?.[name]?.nested?.maxDepth;
+      if (maxDepth && !(await fits(name, id, to, maxDepth)))
+        return t("nested.parent.tooDeep", { title, max: maxDepth });
       if (parent.live || !(own as { publishedAt?: string } | undefined)?.publishedAt) return;
       return language
         ? t("nested.parent.moveUnpublishedLocale", { title, language })
@@ -64,6 +70,32 @@ export function useMoveQuestion() {
     } catch {
       return undefined;
     }
+  }
+
+  // Whether `id` and the documents inside it fit below `to`, in the levels the lists show. `id` is missing for a new one.
+  async function fits(name: string, id: string | undefined, to: string, maxDepth: number) {
+    const { nested, localized } = schema.value.collections![name]!;
+    const key = nested!.parent;
+    const read = {
+      populate: false,
+      ...(localized && { locale: locale.value, fallback: true }),
+    };
+
+    let left = maxDepth;
+    for (let next: string | null | undefined = to; next && left > 0; left--) {
+      const doc = (await client.findById(name as never, next, read as never)) as Doc;
+      next = parentIdOf(doc[key]);
+    }
+    if (!id) return left > 0;
+
+    // ponytail: one level reads 100 documents at most. Core refuses what this misses.
+    for (let ids = [id]; ids.length; left--) {
+      if (left < 1) return false;
+      const where = { [key]: { in: ids } };
+      const inside = await client.find(name as never, { ...read, where, limit: 100 } as never);
+      ids = (inside as Doc[]).map((doc) => doc.id);
+    }
+    return true;
   }
 
   // `undefined` is the top level. A parent without a title shows as untitled.

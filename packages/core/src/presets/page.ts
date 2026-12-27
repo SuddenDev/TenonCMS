@@ -38,7 +38,9 @@ export function page<const C extends string = "pages">(options: { collection?: C
   } as const satisfies { fields: Fields; hooks: object; permalink: string; nested: Nested };
 }
 
-type PagesPresetOptions<N, F, S, B> = Omit<Collection, "fields" | "hooks"> & {
+type PagesPresetOptions<N, F, S, B> = Omit<Collection, "fields" | "hooks" | "nested"> & {
+  /** Merges over the preset's `nested`, e.g. `{ maxDepth: 3 }`. */
+  nested?: Partial<Nested>;
   /** The collection name. Default `'pages'`. */
   name?: N;
   /**
@@ -78,7 +80,8 @@ export function pagesPreset<
       ? [...hookList(merged[stage]), ...slot]
       : { ...merged[stage], ...slot };
 
-  type Pages = Omit<T, "name" | "seo" | "blocks" | "fields" | "hooks"> & {
+  type Pages = Omit<T, "name" | "seo" | "blocks" | "fields" | "hooks" | "nested"> & {
+    nested: Nested;
     fields: ReturnType<typeof page<N>>["fields"] &
       ([B] extends [undefined] ? {} : { content: { type: "blocks"; blocks: B } }) &
       (S extends true ? ReturnType<typeof seo>["fields"] : {}) &
@@ -104,8 +107,8 @@ export function pagesPreset<
         schedule: true,
         titleField: "title",
         permalink: base.permalink,
-        nested: base.nested,
         ...collection,
+        nested: { ...base.nested, ...collection.nested },
         ...(withSeo && { tabs: { ...pageTabs, ...tabs } }),
         fields: withSeo
           ? {

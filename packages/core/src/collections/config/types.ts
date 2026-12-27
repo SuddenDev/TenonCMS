@@ -14,6 +14,12 @@ export type Nested<K extends string = string> = {
    */
   parent: K;
   /**
+   * The most levels, the top level included, as a whole number of 2 or more. With `2`, a document can hold others and
+   * those hold none. A write that would put a document deeper is refused. Documents that are deeper already stay
+   * editable. Default: no limit.
+   */
+  maxDepth?: number;
+  /**
    * The names of a nested document in the admin, e.g. `{ singular: "Session", plural: "Sessions" }`: "Add Session",
    * "View Sessions" and "3 Sessions". Default: "Add nested", "View nested" and "3 nested".
    */
