@@ -123,6 +123,7 @@ const restore = () => attempt(() => props.restore(open.value!.id));
               as="button"
               type="button"
               size="sm"
+              :data-testid="`version-${v.id}`"
               class="hover:bg-muted text-left"
               :disabled="busy"
               @click="show(v.id)"
@@ -155,6 +156,7 @@ const restore = () => attempt(() => props.restore(open.value!.id));
         size="sm"
         class="ml-auto"
         :disabled="busy || !canRestore"
+        data-testid="version-restore"
         @click="restore"
       >
         <Icon name="rotate-ccw-clock" />{{ t("versions.restore") }}

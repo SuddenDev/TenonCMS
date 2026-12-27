@@ -35,9 +35,13 @@ const { t } = useI18n();
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel :disabled="disabled">{{ t("common.cancel") }}</AlertDialogCancel>
-        <AlertDialogAction variant="destructive" :disabled="disabled" @click="emit('confirm')">{{
-          t("common.delete")
-        }}</AlertDialogAction>
+        <AlertDialogAction
+          data-testid="media-delete-confirm"
+          variant="destructive"
+          :disabled="disabled"
+          @click="emit('confirm')"
+          >{{ t("common.delete") }}</AlertDialogAction
+        >
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>

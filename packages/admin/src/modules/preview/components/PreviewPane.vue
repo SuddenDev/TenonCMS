@@ -49,13 +49,14 @@ function openTab() {
     <template #header>
       <header class="border-border flex h-12 shrink-0 items-center gap-1 border-b pr-2 pl-3">
         <label class="flex shrink-0 items-center gap-1.5 pr-1 text-xs">
-          <Switch v-model="edit" />
+          <Switch v-model="edit" data-testid="preview-edit" />
           {{ t("preview.edit") }}
         </label>
         <Button
           variant="ghost"
           size="icon-sm"
           :aria-label="t('preview.reload')"
+          data-testid="preview-reload"
           @click="emit('reload')"
         >
           <Icon name="rotate-cw" />
@@ -65,6 +66,7 @@ function openTab() {
             v-model="typed"
             inputmode="url"
             :aria-label="t('preview.url')"
+            data-testid="preview-url"
             class="h-8 text-xs"
             @input="editing = true"
             @keydown.esc="reset"
@@ -92,6 +94,7 @@ function openTab() {
           variant="ghost"
           size="icon-sm"
           :aria-label="t('common.close')"
+          data-testid="preview-close"
           @click="emit('close')"
         >
           <Icon name="x" />
@@ -100,6 +103,7 @@ function openTab() {
     </template>
     <p
       v-if="url === null"
+      data-testid="preview-none"
       class="text-muted-foreground flex h-full items-center justify-center text-sm"
     >
       {{ t("preview.none") }}

@@ -32,16 +32,28 @@ const count = computed(() => props.selected.length + props.selectedFolders.lengt
       :aria-label="t('media.fileActions')"
       :aria-busy="busy"
     >
-      <span class="text-muted-foreground mr-auto text-sm font-medium" role="status">{{
-        count
-          ? t("media.selectedItemsCount", { count })
-          : t("media.itemCount", { count: itemCount })
-      }}</span>
+      <span
+        data-testid="media-selection-status"
+        class="text-muted-foreground mr-auto text-sm font-medium"
+        role="status"
+        >{{
+          count
+            ? t("media.selectedItemsCount", { count })
+            : t("media.itemCount", { count: itemCount })
+        }}</span
+      >
       <div v-if="count || busy" class="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" variant="ghost" :disabled="busy" @click="emit('clear')">{{
-          t("media.clearSelection")
-        }}</Button>
         <Button
+          data-testid="media-selection-clear"
+          type="button"
+          size="sm"
+          variant="ghost"
+          :disabled="busy"
+          @click="emit('clear')"
+          >{{ t("media.clearSelection") }}</Button
+        >
+        <Button
+          data-testid="media-selection-download"
           as="a"
           :href="mediaDownload(selected, selectedFolders)"
           download
@@ -62,6 +74,7 @@ const count = computed(() => props.selected.length + props.selectedFolders.lengt
         <Button
           type="button"
           size="sm"
+          data-testid="media-selection-delete"
           variant="destructive"
           :disabled="busy || !count"
           @click="emit('delete')"
@@ -69,6 +82,7 @@ const count = computed(() => props.selected.length + props.selectedFolders.lengt
         >
       </div>
       <Button
+        data-testid="media-select-all"
         v-else
         type="button"
         size="sm"

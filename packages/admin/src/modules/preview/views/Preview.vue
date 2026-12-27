@@ -273,6 +273,7 @@ function close() {
       handle="left"
       :grow="false"
       storage-key="preview-side"
+      data-testid="preview-editor"
       @change="change"
       @saved="savedMain"
       @deleted="router.push('/presentation')"
@@ -293,6 +294,7 @@ function close() {
       :open="openAt(i)"
       closable
       previewing
+      data-testid="preview-reference"
       @saved="saved(r.collection, r.id)"
       @close="closeAt(i)"
       @deleted="closeAt(i)"
@@ -308,6 +310,7 @@ function close() {
     handle="left"
     :grow="false"
     storage-key="preview-side"
+    data-testid="preview-editor"
     @change="change"
     @saved="saved(name, '', true)"
   >

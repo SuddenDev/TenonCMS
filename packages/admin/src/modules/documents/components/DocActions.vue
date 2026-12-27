@@ -134,10 +134,10 @@ async function chooseStructure(sync: SyncChoice) {
     <DropdownMenuContent align="end" class="min-w-48">
       <DropdownMenuGroup v-if="history || duplicate">
         <DropdownMenuLabel>{{ t("documents.document") }}</DropdownMenuLabel>
-        <DropdownMenuItem v-if="history" @select="emit('history')">
+        <DropdownMenuItem v-if="history" data-testid="doc-history" @select="emit('history')">
           <Icon name="rotate-ccw-clock" />{{ t("documents.history") }}
         </DropdownMenuItem>
-        <DropdownMenuItem v-if="duplicate" @select="emit('duplicate')">
+        <DropdownMenuItem v-if="duplicate" data-testid="doc-duplicate" @select="emit('duplicate')">
           <Icon name="copy" />{{ t("documents.duplicate") }}
         </DropdownMenuItem>
       </DropdownMenuGroup>
@@ -170,13 +170,16 @@ async function chooseStructure(sync: SyncChoice) {
       <DropdownMenuGroup v-if="languages">
         <DropdownMenuLabel>{{ t("locales.group") }}</DropdownMenuLabel>
         <DropdownMenuSub>
-          <DropdownMenuSubTrigger>{{ t("locales.copyFrom") }}</DropdownMenuSubTrigger>
+          <DropdownMenuSubTrigger data-testid="doc-copy-from">{{
+            t("locales.copyFrom")
+          }}</DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             <DropdownMenuLabel>{{ t("locales.from") }}</DropdownMenuLabel>
             <DropdownMenuItem
               v-for="s in others"
               :key="s.locale"
               :disabled="s.state === 'missing'"
+              :data-testid="`doc-copy-from-${s.locale}`"
               @select="ask({ kind: 'copy', from: s.locale, to: locale! })"
             >
               {{ localeLabel(s.locale) }}
@@ -184,12 +187,15 @@ async function chooseStructure(sync: SyncChoice) {
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuSub>
-          <DropdownMenuSubTrigger>{{ t("locales.copyTo") }}</DropdownMenuSubTrigger>
+          <DropdownMenuSubTrigger data-testid="doc-copy-to">{{
+            t("locales.copyTo")
+          }}</DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             <DropdownMenuLabel>{{ t("locales.to") }}</DropdownMenuLabel>
             <DropdownMenuItem
               v-for="s in others"
               :key="s.locale"
+              :data-testid="`doc-copy-to-${s.locale}`"
               @select="ask({ kind: 'copy', from: locale!, to: s.locale })"
             >
               {{ localeLabel(s.locale) }}
@@ -197,13 +203,23 @@ async function chooseStructure(sync: SyncChoice) {
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuSub v-if="structure">
-          <DropdownMenuSubTrigger>{{ t("structure.menu") }}</DropdownMenuSubTrigger>
+          <DropdownMenuSubTrigger data-testid="doc-structure">{{
+            t("structure.menu")
+          }}</DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             <DropdownMenuRadioGroup :model-value="structureValue">
-              <DropdownMenuRadioItem value="same" @select="chooseStructure(true)">
+              <DropdownMenuRadioItem
+                value="same"
+                data-testid="doc-structure-same"
+                @select="chooseStructure(true)"
+              >
                 {{ t("structure.same") }}
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="separate" @select="chooseStructure(false)">
+              <DropdownMenuRadioItem
+                value="separate"
+                data-testid="doc-structure-separate"
+                @select="chooseStructure(false)"
+              >
                 {{ t("structure.separate") }}
               </DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="default" @select="chooseStructure('default')">

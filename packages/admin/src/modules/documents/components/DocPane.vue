@@ -702,6 +702,7 @@ async function remove() {
                   type="button"
                   variant="ghost"
                   class="h-auto w-full justify-between rounded-none px-3 py-2 font-normal"
+                  :data-testid="`join-${j.key}-${d.id}`"
                   @click="open?.(j.field.collection, d.id)"
                 >
                   {{ label(j.field.collection, d) }}

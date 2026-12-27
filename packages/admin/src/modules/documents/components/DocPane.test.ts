@@ -6,10 +6,11 @@ import { createMemoryHistory, createRouter, RouterView, type RouteLocationRaw } 
 import { toast } from "vue-sonner";
 import { client, CmsError, schema } from "@/shared/api";
 import { pendingConfirm } from "@/shared/composables/useAction";
+import { linkedDeletion } from "@/shared/linked-deletion";
 import { i18n } from "@/shared/i18n";
 import { providePanes, useLocale } from "@/shared";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
-import { tableBackKey } from "@/modules/documents/fields";
+import { reloadKey, tableBackKey } from "@/modules/documents/fields";
 import { holdDoc } from "@/modules/documents/composables/useOpenDocs";
 import { parentsChanged } from "@/modules/documents/composables/useParentGate";
 import DocPane from "./DocPane.vue";
@@ -18,6 +19,7 @@ vi.mock("vue-sonner", () => ({ toast: vi.fn() }));
 
 let app: App | undefined;
 let router: ReturnType<typeof createRouter>;
+const reloadList = vi.fn();
 
 // A nested `talks`: `t1` holds three talks, `t2` none.
 beforeEach(() => {
@@ -49,9 +51,11 @@ afterEach(() => {
   app?.unmount();
   document.body.innerHTML = "";
   pendingConfirm.value = undefined;
+  linkedDeletion.value = undefined;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.mocked(toast).mockReset();
+  reloadList.mockReset();
   useLocale().locale.value = undefined;
 });
 
@@ -80,6 +84,7 @@ async function mount(path: string, props: Record<string, unknown> = {}, back?: R
     },
   });
   app = createApp(View).use(i18n).use(router).use(createHead());
+  app.provide(reloadKey, reloadList);
   if (back) app.provide(tableBackKey, ref(back));
   app.mount(document.body.appendChild(document.createElement("div")));
   await settle();
@@ -792,4 +797,641 @@ it("tells a list about unsaved edits in a collection without drafts, and saves n
 
   expect(form.saved).toBe(false);
   expect(update).not.toHaveBeenCalled();
+});
+
+const events = () => {
+  const saved = vi.fn();
+  const deleted = vi.fn();
+  return { saved, deleted, props: { onSaved: saved, onDeleted: deleted } };
+};
+const titleInput = () => q("text-input") as HTMLInputElement;
+const typeText = async (value: string) => {
+  titleInput().value = value;
+  titleInput().dispatchEvent(new Event("input", { bubbles: true }));
+  await new Promise((r) => setTimeout(r));
+};
+const alertText = () => document.querySelector('[role="alert"]')?.textContent ?? "";
+const callOrder = (method: unknown) => vi.mocked(method as () => void).mock.invocationCallOrder;
+const linkedConflict = () =>
+  new CmsError(409, {
+    message: "Other content links here",
+    code: "LINKED_CONTENT",
+    references: [{ collection: "talks", id: "t3" }],
+  } as never);
+
+it("copies another language into the active one, after the pending edit is saved", async () => {
+  german({ t3: { en: "live", de: "live" } });
+  const updateDraft = vi.spyOn(client, "updateDraft").mockResolvedValue({ id: "t3" } as never);
+  const copyLocale = vi.spyOn(client, "copyLocale").mockResolvedValue({} as never);
+  const { saved, props } = events();
+  await mount("/content/collections/talks/t3", props);
+  await typeText("Pending");
+
+  await openActions();
+  await pick("doc-copy-from");
+  await pick("doc-copy-from-en");
+  expect(copyLocale).not.toHaveBeenCalled();
+  await pick("doc-action-confirm");
+
+  expect(copyLocale).toHaveBeenCalledExactlyOnceWith("talks", "t3", { from: "en", to: "de" });
+  expect(updateDraft).toHaveBeenCalledOnce();
+  expect(callOrder(updateDraft)[0]).toBeLessThan(callOrder(copyLocale)[0]!);
+  expect(titleInput().value).toBe("t3 de");
+  expect(saved).toHaveBeenCalledTimes(2);
+  expect(reloadList).toHaveBeenCalledTimes(2);
+});
+
+it("copies the active language to another one, and knows its new draft", async () => {
+  const states: Record<string, States> = { t3: { en: "live", de: "live" } };
+  german(states);
+  const copyLocale = vi.spyOn(client, "copyLocale").mockImplementation((async () => {
+    states.t3!.en = "draft";
+  }) as never);
+  await mount("/content/collections/talks/t3");
+  await openActions();
+  expect(q("doc-discard-all")).toBeNull();
+
+  await pick("doc-copy-to");
+  await pick("doc-copy-to-en");
+  await pick("doc-action-confirm");
+
+  expect(copyLocale).toHaveBeenCalledExactlyOnceWith("talks", "t3", { from: "de", to: "en" });
+  expect(titleInput().value).toBe("t3 de");
+  await openActions();
+  expect(q("doc-discard-all")).not.toBeNull();
+});
+
+it("removes the active translation and goes to the default language", async () => {
+  const states: Record<string, States> = { t3: { en: "live", de: "live" } };
+  german(states);
+  const removeLocale = vi.spyOn(client, "removeLocale").mockImplementation((async () => {
+    delete states.t3!.de;
+  }) as never);
+  const { saved, props } = events();
+  await mount("/content/collections/talks/t3", props);
+
+  await openActions();
+  await pick("doc-remove-translation");
+  await pick("doc-action-confirm");
+
+  expect(removeLocale).toHaveBeenCalledExactlyOnceWith("talks", "t3", "de");
+  expect(useLocale().locale.value).toBe("en");
+  expect(titleInput().value).toBe("t3 en");
+  expect(saved).toHaveBeenCalledOnce();
+  expect(reloadList).toHaveBeenCalledOnce();
+});
+
+it("keeps the translation without an error when the editor stays with its nested documents", async () => {
+  german({ t1: { en: "live", de: "live" } });
+  vi.spyOn(client, "removeLocale").mockRejectedValue(nestedConflict(1));
+  const { saved, props } = events();
+  await mount("/content/collections/talks/t1", props);
+
+  await openActions();
+  await pick("doc-remove-translation");
+  await pick("doc-action-confirm");
+  pendingConfirm.value!.answer(false);
+  await settle();
+
+  expect(router.currentRoute.value.path).toBe("/content/collections/talks/t1");
+  expect(titleInput().value).toBe("t1 de");
+  expect(alertText()).toBe("");
+  expect(saved).not.toHaveBeenCalled();
+});
+
+// `t3` with a list, so its languages can share one structure.
+function withStructure(synced: boolean) {
+  german({ t3: { en: "live", de: "live" } });
+  Object.assign(schema.value.collections!.talks!.fields, {
+    links: { type: "array", fields: { label: { type: "text" } } },
+  });
+  const server = { title: "Stored", syncStructure: synced };
+  vi.mocked(client.findById).mockImplementation((async (_: string, id: string) => ({
+    id,
+    publishedAt: "2026-12-01T10:00:00.000Z",
+    hasDraft: false,
+    locales: ["en", "de"],
+    ...server,
+  })) as never);
+  const setStructure = vi.spyOn(client, "setSyncStructure").mockImplementation((async (
+    _: string,
+    __: string,
+    sync: boolean,
+    { dryRun }: { dryRun?: boolean },
+  ) => {
+    if (!dryRun) Object.assign(server, { title: "Switched", syncStructure: sync });
+    return { en: { removed: 2, added: 1 } };
+  }) as never);
+  return setStructure;
+}
+
+it("separates the structure of the languages at once, and loads the document again", async () => {
+  const setStructure = withStructure(true);
+  const { saved, props } = events();
+  await mount("/content/collections/talks/t3", props);
+
+  await openActions();
+  await pick("doc-structure");
+  await pick("doc-structure-separate");
+
+  expect(setStructure).toHaveBeenCalledExactlyOnceWith(
+    "talks",
+    "t3",
+    false,
+    expect.objectContaining({ locale: "de", dryRun: false }),
+  );
+  expect(titleInput().value).toBe("Switched");
+  expect(saved).toHaveBeenCalledOnce();
+});
+
+it("shows what one structure changes in other languages before it switches", async () => {
+  const setStructure = withStructure(false);
+  await mount("/content/collections/talks/t3");
+
+  await openActions();
+  await pick("doc-structure");
+  await pick("doc-structure-same");
+  expect(setStructure.mock.calls).toMatchObject([
+    ["talks", "t3", true, { locale: "de", dryRun: true }],
+  ]);
+  expect(document.body.textContent).toContain("English");
+  expect(titleInput().value).toBe("Stored");
+
+  await pick("doc-action-confirm");
+  expect(setStructure).toHaveBeenLastCalledWith(
+    "talks",
+    "t3",
+    true,
+    expect.objectContaining({ locale: "de", dryRun: false }),
+  );
+  expect(titleInput().value).toBe("Switched");
+});
+
+it("discards the changes of every language and shows what is left", async () => {
+  const states: Record<string, States> = { t3: { en: "draft", de: "draft" } };
+  german(states);
+  const discard = vi.spyOn(client, "discard").mockImplementation((async () => {
+    states.t3 = { en: "live", de: "live" };
+    return { id: "t3" };
+  }) as never);
+  const { saved, deleted, props } = events();
+  await mount("/content/collections/talks/t3", props);
+
+  await openActions();
+  await pick("doc-discard-all");
+  await pick("doc-action-confirm");
+
+  expect(discard).toHaveBeenCalledExactlyOnceWith(
+    "talks",
+    "t3",
+    expect.objectContaining({ all: true }),
+  );
+  expect(titleInput().value).toBe("t3 de");
+  expect(q("doc-discard")).toBeNull();
+  expect(deleted).not.toHaveBeenCalled();
+  expect(saved).toHaveBeenCalledOnce();
+});
+
+it("tells that the document is gone when no language of it was ever published", async () => {
+  german({ t3: { en: "draft", de: "draft" } });
+  vi.spyOn(client, "discard").mockResolvedValue(null as never);
+  const { deleted, props } = events();
+  await mount("/content/collections/talks/t3", props);
+
+  await openActions();
+  await pick("doc-discard-all");
+  await pick("doc-action-confirm");
+
+  expect(deleted).toHaveBeenCalledOnce();
+  expect(reloadList).toHaveBeenCalledOnce();
+});
+
+it("asks before discarding every language breaks links, and a no leaves everything as it is", async () => {
+  german({ t3: { en: "draft", de: "draft" } });
+  const discard = vi.spyOn(client, "discard").mockRejectedValue(linkedConflict());
+  const { saved, deleted, props } = events();
+  await mount("/content/collections/talks/t3", props);
+  await openActions();
+  await pick("doc-discard-all");
+  await pick("doc-action-confirm");
+
+  expect(linkedDeletion.value!.references).toMatchObject([{ id: "t3" }]);
+  linkedDeletion.value!.finish(false);
+  await settle();
+  expect(discard).toHaveBeenCalledOnce();
+  expect(titleInput().value).toBe("t3 de");
+  expect(alertText()).toBe("");
+  expect(saved).not.toHaveBeenCalled();
+  expect(deleted).not.toHaveBeenCalled();
+  expect(reloadList).not.toHaveBeenCalled();
+
+  discard.mockRejectedValueOnce(linkedConflict()).mockResolvedValueOnce(null as never);
+  await openActions();
+  await pick("doc-discard-all");
+  await pick("doc-action-confirm");
+  linkedDeletion.value!.finish(true);
+  await settle();
+  expect(discard).toHaveBeenLastCalledWith(
+    "talks",
+    "t3",
+    expect.objectContaining({ all: true, allowBrokenLinks: true }),
+  );
+  expect(deleted).toHaveBeenCalledOnce();
+});
+
+const LIVE = "2026-12-01T10:00:00.000Z";
+
+// `t2` with drafts on the top level. Each write gives it a new `updatedAt`: `w1`, `w2` and so on.
+function serveDraft(patch: Record<string, unknown> = {}) {
+  schema.value.collections!.talks!.drafts = true;
+  const server: Record<string, unknown> = {
+    id: "t2",
+    title: "Two",
+    parent: null,
+    updatedAt: "v1",
+    publishedAt: LIVE,
+    hasDraft: true,
+    ...patch,
+  };
+  let writes = 0;
+  const write = (change: object) => {
+    Object.assign(server, change, { updatedAt: `w${++writes}` });
+    return { ...server };
+  };
+  vi.mocked(client.findById).mockImplementation((async () => ({ ...server })) as never);
+  vi.spyOn(client, "updateDraft").mockImplementation((async (_: string, __: string, data: object) =>
+    write({ ...data, hasDraft: true })) as never);
+  vi.spyOn(client, "publish").mockImplementation((async () =>
+    write({ publishedAt: LIVE, hasDraft: false })) as never);
+  vi.spyOn(client, "unpublish").mockImplementation((async () =>
+    write({ publishedAt: null, hasDraft: true })) as never);
+  return { server, write };
+}
+
+it("publishes after the pending edit is saved, on the version of that save", async () => {
+  serveDraft();
+  const { saved, props } = events();
+  await mount("/content/collections/talks/t2", props);
+
+  await typeText("New title");
+  await pick("doc-publish");
+
+  expect(client.updateDraft).toHaveBeenCalledExactlyOnceWith(
+    "talks",
+    "t2",
+    expect.objectContaining({ title: "New title" }),
+    expect.objectContaining({ updatedAt: "v1" }),
+  );
+  expect(client.publish).toHaveBeenCalledExactlyOnceWith(
+    "talks",
+    "t2",
+    expect.objectContaining({ updatedAt: "w1" }),
+  );
+  expect(q("doc-discard")).toBeNull();
+  expect(saved).toHaveBeenCalledTimes(2);
+  expect(reloadList).toHaveBeenCalledTimes(2);
+});
+
+it("unpublishes after a confirmation, and offers it no longer", async () => {
+  serveDraft();
+  const { saved, props } = events();
+  await mount("/content/collections/talks/t2", props);
+
+  await pick("doc-publish-options");
+  await pick("doc-unpublish");
+  expect(client.unpublish).not.toHaveBeenCalled();
+  await pick("doc-unpublish-confirm");
+
+  expect(client.unpublish).toHaveBeenCalledExactlyOnceWith(
+    "talks",
+    "t2",
+    expect.objectContaining({ updatedAt: "v1" }),
+  );
+  expect(q("doc-publish-options")).toBeNull();
+  expect(saved).toHaveBeenCalledOnce();
+  expect(reloadList).toHaveBeenCalledOnce();
+});
+
+it("discards a draft and shows the published version", async () => {
+  const { write } = serveDraft();
+  vi.stubGlobal("confirm", () => true);
+  vi.spyOn(client, "discard").mockImplementation((async () =>
+    write({ title: "Live", hasDraft: false })) as never);
+  const { saved, deleted, props } = events();
+  await mount("/content/collections/talks/t2", props);
+
+  await pick("doc-discard");
+
+  expect(titleInput().value).toBe("Live");
+  expect(q("doc-discard")).toBeNull();
+  expect(saved).toHaveBeenCalledOnce();
+  expect(deleted).not.toHaveBeenCalled();
+});
+
+it("tells that the document is gone after the discard of one that was never published", async () => {
+  serveDraft({ publishedAt: null });
+  vi.stubGlobal("confirm", () => true);
+  vi.spyOn(client, "discard").mockResolvedValue(null as never);
+  const { deleted, props } = events();
+  await mount("/content/collections/talks/t2", props);
+
+  await pick("doc-discard");
+
+  expect(deleted).toHaveBeenCalledOnce();
+  expect(reloadList).toHaveBeenCalledOnce();
+});
+
+const serveVersions = () => {
+  vi.spyOn(client, "versions").mockResolvedValue([
+    { id: "ver2", status: "published", updatedAt: LIVE },
+    { id: "ver1", status: "published", updatedAt: LIVE },
+  ] as never);
+  vi.spyOn(client, "version").mockImplementation((async (_: string, __: string, id: string) => ({
+    id,
+    status: "published",
+    updatedAt: LIVE,
+    data: { title: `Data of ${id}` },
+  })) as never);
+};
+
+it("restores a version after the pending edit is saved, and shows the restored one", async () => {
+  const { write } = serveDraft();
+  serveVersions();
+  const restore = vi
+    .spyOn(client, "restoreVersion")
+    .mockImplementation((async () => write({ title: "Restored" })) as never);
+  const { saved, props } = events();
+  await mount("/content/collections/talks/t2", props);
+  await typeText("Pending");
+
+  await openActions();
+  await pick("doc-history");
+  expect(client.updateDraft).toHaveBeenCalledOnce();
+  expect(q("doc-publish")).toBeNull();
+  await pick("version-ver1");
+  expect(titleInput().value).toBe("Data of ver1");
+  await pick("version-restore");
+
+  expect(restore).toHaveBeenCalledExactlyOnceWith("talks", "t2", "ver1");
+  expect(titleInput().value).toBe("Restored");
+  expect(q("doc-publish")).not.toBeNull();
+  expect(saved).toHaveBeenCalledTimes(2);
+  expect(reloadList).toHaveBeenCalledTimes(2);
+});
+
+it("opens the history only when the pending edit is saved", async () => {
+  const { write } = serveDraft();
+  serveVersions();
+  let finish: () => void = () => {};
+  vi.mocked(client.updateDraft).mockImplementation(
+    ((_: string, __: string, data: object) =>
+      new Promise((resolve) => (finish = () => resolve(write(data))))) as never,
+  );
+  await mount("/content/collections/talks/t2");
+  await typeText("Pending");
+
+  await openActions();
+  await pick("doc-history");
+  expect(client.versions).not.toHaveBeenCalled();
+
+  finish();
+  await settle();
+  expect(client.versions).toHaveBeenCalledOnce();
+  expect(q("version-ver1")).not.toBeNull();
+});
+
+it("lists the versions of the active language, and closes the history on a switch", async () => {
+  german({ t3: { en: "live", de: "live" } });
+  serveVersions();
+  await mount("/content/collections/talks/t3");
+
+  await openActions();
+  await pick("doc-history");
+  expect(client.versions).toHaveBeenCalledExactlyOnceWith(
+    "talks",
+    "t3",
+    expect.objectContaining({ locale: "de" }),
+  );
+  expect(q("version-ver1")).not.toBeNull();
+
+  useLocale().locale.value = "en";
+  await settle();
+  expect(q("version-ver1")).toBeNull();
+  expect(titleInput().value).toBe("t3 en");
+});
+
+it("duplicates the document with its pending edit, and opens the copy", async () => {
+  serveDraft();
+  const duplicate = vi.spyOn(client, "duplicate").mockResolvedValue({ id: "t9" } as never);
+  await mount("/content/collections/talks/t2");
+  await typeText("Pending");
+
+  await openActions();
+  await pick("doc-duplicate");
+
+  expect(duplicate).toHaveBeenCalledExactlyOnceWith("talks", "t2");
+  expect(client.updateDraft).toHaveBeenCalledOnce();
+  expect(callOrder(client.updateDraft)[0]).toBeLessThan(callOrder(duplicate)[0]!);
+  expect(router.currentRoute.value.path).toBe("/content/collections/talks/t9");
+});
+
+it("shows why a duplicate failed, and stays on the document", async () => {
+  serveDraft();
+  vi.spyOn(client, "duplicate").mockRejectedValue(new Error("Slug is taken"));
+  await mount("/content/collections/talks/t2");
+
+  await openActions();
+  await pick("doc-duplicate");
+
+  expect(alertText()).toContain("Slug is taken");
+  expect(router.currentRoute.value.path).toBe("/content/collections/talks/t2");
+  expect(reloadList).not.toHaveBeenCalled();
+});
+
+// A publish of `t2` that waits for its time.
+function serveSchedule(runAt = "2999-01-01T10:00:00.000Z") {
+  Object.assign(schema.value.collections!.talks!, { schedule: true });
+  let jobs = [{ id: "job1", task: "tenon:publish", runAt, locale: null }];
+  vi.spyOn(client.jobs, "list").mockImplementation((async () => [...jobs]) as never);
+  const cancel = vi.spyOn(client.jobs, "cancel").mockImplementation(async () => {
+    jobs = [];
+  });
+  return { cancel, finish: () => (jobs = []) };
+}
+
+it("locks the fields while a publish is scheduled, until the schedule is deleted", async () => {
+  serveDraft();
+  const { cancel } = serveSchedule();
+  await mount("/content/collections/talks/t2");
+  expect(q("scheduled-notice")).not.toBeNull();
+  expect(q("doc-fields")!.hasAttribute("inert")).toBe(true);
+
+  await pick("scheduled-open");
+  await pick("schedule-delete");
+
+  expect(cancel).toHaveBeenCalledExactlyOnceWith("job1");
+  expect(q("scheduled-notice")).toBeNull();
+  expect(q("doc-fields")!.hasAttribute("inert")).toBe(false);
+  expect(reloadList).toHaveBeenCalledOnce();
+});
+
+it("publishes a scheduled document now and drops its schedule", async () => {
+  serveDraft();
+  const { cancel } = serveSchedule();
+  await mount("/content/collections/talks/t2");
+
+  await pick("scheduled-open");
+  await pick("schedule-publish-now");
+
+  expect(client.publish).toHaveBeenCalledOnce();
+  expect(cancel).toHaveBeenCalledExactlyOnceWith("job1");
+  expect(q("schedule-submit")).toBeNull();
+  expect(q("scheduled-notice")).toBeNull();
+});
+
+it("tells the list about a publish even when its schedule stays", async () => {
+  serveDraft();
+  serveSchedule().cancel.mockRejectedValue(new Error("Job is running"));
+  const { saved, props } = events();
+  await mount("/content/collections/talks/t2", props);
+
+  await pick("scheduled-open");
+  await pick("schedule-publish-now");
+
+  expect(alertText()).toContain("Job is running");
+  expect(saved).toHaveBeenCalledOnce();
+  expect(reloadList).toHaveBeenCalledOnce();
+});
+
+it("loads the document again when a schedule in the past ran at once", async () => {
+  const { write } = serveDraft();
+  const { finish } = serveSchedule("2020-01-01T10:00:00.000Z");
+  vi.stubGlobal("confirm", () => true);
+  const schedule = vi.spyOn(client, "schedule").mockResolvedValue({ id: "job2" } as never);
+  vi.spyOn(client.jobs, "run").mockImplementation((async () => {
+    finish();
+    write({ title: "Published by the job", hasDraft: false });
+    return { status: "done" };
+  }) as never);
+  await mount("/content/collections/talks/t2");
+
+  await pick("scheduled-open");
+  await pick("schedule-submit");
+
+  expect(schedule).toHaveBeenCalledExactlyOnceWith(
+    "talks",
+    "t2",
+    expect.objectContaining({ action: "publish", at: "2020-01-01T10:00:00.000Z" }),
+  );
+  expect(titleInput().value).toBe("Published by the job");
+  expect(reloadList).toHaveBeenCalledOnce();
+});
+
+it("is inert while someone else edits, and loads their version after a takeover", async () => {
+  const { server } = serveDraft();
+  vi.mocked(client.lock).mockResolvedValue({ mine: false, user: { name: "Ada" } } as never);
+  await mount("/content/collections/talks/t2");
+  expect(q("lock-notice")!.textContent).toContain("Ada");
+  expect(isInert()).toBe(true);
+
+  Object.assign(server, { title: "Written by Ada", updatedAt: "v2" });
+  vi.mocked(client.lock).mockResolvedValue({ mine: true } as never);
+  await pick("lock-takeover");
+
+  expect(client.lock).toHaveBeenLastCalledWith("talks", "t2", { takeover: true });
+  expect(q("lock-notice")).toBeNull();
+  expect(isInert()).toBe(false);
+  expect(titleInput().value).toBe("Written by Ada");
+});
+
+// The talks have joined `sessions`. `secrets` are joined too, but the user MAY NOT read them.
+function withJoins(sessions: Record<string, unknown>[]) {
+  Object.assign(schema.value.collections!, {
+    sessions: { titleField: "name", fields: { name: { type: "text" } } },
+  });
+  Object.assign(schema.value.collections!.talks!.fields, {
+    sessions: { type: "join", collection: "sessions", on: "talk", label: "Sessions" },
+    secrets: {
+      type: "join",
+      collection: "sessions",
+      on: "talk",
+      label: "Secrets",
+      access: { read: false },
+    },
+  });
+  vi.mocked(client.findById).mockImplementation((async (
+    _: string,
+    id: string,
+    { populate }: { populate?: unknown } = {},
+  ) => ({ id, title: id, ...(populate ? { sessions } : {}) })) as never);
+}
+const joinRequests = () =>
+  vi.mocked(client.findById).mock.calls.filter(([, , options]) => (options as any)?.populate);
+
+it("lists the joined documents the user may read, and opens one next to the document", async () => {
+  withJoins([{ id: "s1", name: "Morning" }]);
+  const open = vi.fn();
+  await mount("/content/collections/talks/t2", { open });
+
+  expect(joinRequests()).toMatchObject([["talks", "t2", { populate: { sessions: true } }]]);
+  expect(joinRequests()[0]![2]).not.toHaveProperty("populate.secrets");
+  expect(document.body.textContent).not.toContain("Secrets");
+  expect(q("join-sessions-s1")!.textContent).toContain("Morning");
+  await pick("join-sessions-s1");
+  expect(open).toHaveBeenCalledExactlyOnceWith("sessions", "s1");
+});
+
+it("says that nothing is linked for an empty join", async () => {
+  withJoins([]);
+  await mount("/content/collections/talks/t2");
+
+  expect(document.body.textContent).toContain("Nothing linked.");
+});
+
+it("keeps the joined documents on a save, without another request", async () => {
+  withJoins([{ id: "s1", name: "Morning" }]);
+  const update = vi
+    .spyOn(client, "update")
+    .mockResolvedValue({ id: "t2", title: "New title" } as never);
+  await mount("/content/collections/talks/t2");
+
+  await typeText("New title");
+  pressSave();
+  await settle();
+
+  expect(update).toHaveBeenCalledOnce();
+  expect(joinRequests()).toHaveLength(1);
+  expect(q("join-sessions-s1")).not.toBeNull();
+});
+
+it("deletes the document after a confirmation", async () => {
+  const remove = vi.spyOn(client, "delete").mockResolvedValue(undefined as never);
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal("confirm", confirm);
+  const { deleted, props } = events();
+  await mount("/content/collections/talks/t2", props);
+
+  await pick("doc-delete");
+  expect(remove).not.toHaveBeenCalled();
+
+  confirm.mockReturnValue(true);
+  await pick("doc-delete");
+  expect(remove).toHaveBeenCalledOnce();
+  expect(deleted).toHaveBeenCalledOnce();
+  expect(reloadList).toHaveBeenCalledOnce();
+});
+
+it("keeps a linked document without an error when the editor does not confirm", async () => {
+  vi.spyOn(client, "delete").mockRejectedValue(linkedConflict());
+  vi.stubGlobal("confirm", () => true);
+  const { deleted, props } = events();
+  await mount("/content/collections/talks/t2", props);
+
+  await pick("doc-delete");
+  linkedDeletion.value!.finish(false);
+  await settle();
+
+  expect(alertText()).toBe("");
+  expect(deleted).not.toHaveBeenCalled();
+  expect(q("doc-delete")).not.toBeNull();
 });

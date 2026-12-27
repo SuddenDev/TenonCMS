@@ -284,7 +284,14 @@ async function discard() {
     >
       <template v-if="conflicted">
         <span class="text-destructive text-xs" role="alert">{{ t("documents.conflict") }}</span>
-        <Button v-if="reload" type="button" variant="outline" size="sm" @click="reloadStored">
+        <Button
+          v-if="reload"
+          type="button"
+          variant="outline"
+          size="sm"
+          data-testid="doc-reload"
+          @click="reloadStored"
+        >
           {{ t("documents.reload") }}
         </Button>
       </template>
