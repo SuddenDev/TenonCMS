@@ -8,6 +8,7 @@ import { can } from "@/shared/access";
 import { text } from "@/shared/i18n";
 import { localeLabel } from "@/shared/locale";
 import { Icon, Pane, usePerspective } from "@/shared";
+import { onLocaleFlush } from "@/shared/composables/useLocale";
 import { useAutosave } from "@/modules/documents/composables/useAutosave";
 import LockNotice from "@/modules/documents/components/LockNotice.vue";
 import NotFound from "@/shared/components/NotFound.vue";
@@ -66,11 +67,14 @@ const autosave = useAutosave(async () => {
   });
   state.saved(locale, saved.updatedAt as string);
 });
-// Another language or page opens once the last edit is saved. After a failed save it asks first.
-async function leave() {
+async function flush() {
   await autosave.flush();
-  return !autosave.pending.value || confirm(t("locales.unsaved"));
+  return !autosave.pending.value;
 }
+// A switch between Drafts and Published reloads the page, so no route guard runs for it.
+onLocaleFlush(flush);
+// Another language or page opens once the last edit is saved. After a failed save it asks first.
+const leave = async () => (await flush()) || confirm(t("locales.unsaved"));
 onBeforeRouteUpdate(leave);
 onBeforeRouteLeave(leave);
 

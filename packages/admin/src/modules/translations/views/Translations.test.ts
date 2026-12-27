@@ -2,6 +2,7 @@
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { client, type Session } from "@/shared/api";
 import { useAdminLocale } from "@/shared/i18n";
+import { usePerspective } from "@/shared/composables/usePerspective";
 import { cleanup, fill, render, loadViews } from "@/modules/auth/components/render";
 
 beforeAll(loadViews);
@@ -244,4 +245,22 @@ it("shows why the texts did not load", async () => {
   await vi.waitFor(() =>
     expect(testid("translations-load-error")?.textContent).toContain("offline"),
   );
+});
+
+it("saves a pending text before it switches to the Published view", async () => {
+  const save = signIn();
+  const reload = vi.spyOn(location, "reload").mockImplementation(() => {});
+  await render("/content/translations/de");
+  await vi.waitFor(() => expect(testid("translations-text-general.close")).not.toBeNull());
+  await fill(document.body, "[data-testid='translations-text-general.close']", "Schließen");
+
+  await usePerspective().set("published");
+
+  expect(save).toHaveBeenCalledExactlyOnceWith(
+    "translations",
+    expect.objectContaining({ general: { search: "Finden", close: "Schließen" } }),
+    expect.objectContaining({ locale: "de" }),
+  );
+  expect(reload).toHaveBeenCalledOnce();
+  expect(save.mock.invocationCallOrder[0]).toBeLessThan(reload.mock.invocationCallOrder[0]!);
 });
