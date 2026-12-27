@@ -1006,6 +1006,20 @@ it("tells that the document is gone when no language of it was ever published", 
   expect(reloadList).toHaveBeenCalledOnce();
 });
 
+it("tells the lists and the preview about a document that is gone without its old content", async () => {
+  german({ t3: { en: "draft", de: "draft" } });
+  vi.spyOn(client, "discard").mockResolvedValue(null as never);
+  const { saved, deleted, props } = events();
+  await mount("/content/collections/talks/t3", props);
+
+  await openActions();
+  await pick("doc-discard-all");
+  await pick("doc-action-confirm");
+
+  expect(saved).toHaveBeenCalledExactlyOnceWith();
+  expect(callOrder(saved)[0]).toBeLessThan(callOrder(deleted)[0]!);
+});
+
 it("asks before discarding every language breaks links, and a no leaves everything as it is", async () => {
   german({ t3: { en: "draft", de: "draft" } });
   const discard = vi.spyOn(client, "discard").mockRejectedValue(linkedConflict());

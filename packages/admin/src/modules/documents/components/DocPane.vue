@@ -510,14 +510,18 @@ async function discard() {
 }
 
 // A language action saves the pending edit first, so no autosave lands after it.
-async function translate(action: () => Promise<void>) {
+// `action` returns `true` when it deleted the document.
+async function translate(action: () => Promise<boolean | void>) {
   error.value = "";
 
   try {
     await flush();
-    await action();
+    const gone = await action();
     reload();
-    emit("saved", doc.value ?? undefined);
+    if (gone) {
+      emit("saved");
+      emit("deleted");
+    } else emit("saved", doc.value ?? undefined);
   } catch (e) {
     if (e instanceof DeletionCancelled) return;
 
@@ -560,8 +564,9 @@ const setStructure = (sync: SyncChoice) =>
 
 const discardAll = () =>
   translate(async () => {
-    if ((await withNested("version", tr.discardAll)) === null) emit("deleted");
-    else await load();
+    const gone = (await withNested("version", tr.discardAll)) === null;
+    if (!gone) await load();
+    return gone;
   });
 
 async function remove() {
