@@ -21,6 +21,11 @@ export type SlugField = Base & {
   parent?: string;
   /** The field of the parent document that the admin shows as the prefix. Default `'path'`. */
   path?: string;
+  /**
+   * How the admin shows the parent picker of `parent`. `'prefix'` (default): the path as a plain prefix of the input.
+   * `'button'`: the path as a button with an icon, so editors see that they can click it.
+   */
+  appearance?: "prefix" | "button";
 };
 
 /**

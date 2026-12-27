@@ -34,7 +34,13 @@ const optionTexts = () =>
     o.textContent?.replace(/\s+/g, " ").trim(),
   );
 
-async function render(parent = true, id?: string, localized?: Localized, nested = false) {
+async function render(
+  parent = true,
+  id?: string,
+  localized?: Localized,
+  nested = false,
+  options: object = {},
+) {
   schema.value = {
     localization: localized?.localization,
     collections: {
@@ -69,7 +75,11 @@ async function render(parent = true, id?: string, localized?: Localized, nested 
       h(TooltipProvider, null, () =>
         h(SlugField, {
           name: "slug",
-          field: { type: "slug", ...(parent && { parent: "parent", path: "path" }) } as never,
+          field: {
+            type: "slug",
+            ...(parent && { parent: "parent", path: "path" }),
+            ...options,
+          } as never,
           root: {},
           siblings: { fields: fields as never, data },
           modelValue: slug.value,
@@ -110,6 +120,25 @@ it("turns the prefix into a button with the parent's path", async () => {
 
   const chip = root.querySelector("[data-testid=slug-parent-trigger]");
   expect(chip?.textContent?.trim()).toBe("/about/");
+});
+
+it("marks the prefix as a picker only with `appearance: 'button'`", async () => {
+  await render();
+  expect(root.querySelector("[data-testid=slug-parent-icon]")).toBeNull();
+  app!.unmount();
+  root.remove();
+  vi.restoreAllMocks();
+
+  await render(true, undefined, undefined, false, { appearance: "button" });
+  const trigger = root.querySelector<HTMLElement>("[data-testid=slug-parent-trigger]")!;
+  expect(trigger.textContent?.trim()).toBe("/about/");
+  // The icon loads on demand.
+  await vi.waitFor(() =>
+    expect(trigger.querySelector("[data-testid=slug-parent-icon]")).not.toBeNull(),
+  );
+
+  trigger.click();
+  await vi.waitFor(() => expect(optionTexts()).toContain("/about/team Team"));
 });
 
 it("writes the picked page to the sibling relation", async () => {

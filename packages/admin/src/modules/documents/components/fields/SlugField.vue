@@ -7,6 +7,7 @@ import { useParentMove } from "@/modules/documents/composables/useParentMove";
 import { ownerKey } from "@/modules/documents/fields";
 import type { FieldProps } from "./types";
 import FieldFrame from "./FieldFrame.vue";
+import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/shared/components/ui/input-group";
 import {
@@ -58,6 +59,7 @@ function paste(event: ClipboardEvent) {
 // With `parent`, the prefix is the selected parent's path, e.g. `/about/`, and picks the parent.
 const relation = slug.parent ? props.siblings.fields[slug.parent] : undefined;
 const parent = relation?.type === "relation" ? slug.parent : undefined;
+const asButton = !!parent && slug.appearance === "button";
 const locked = relation?.type === "relation" && !!relation.readOnly;
 const owner = inject(ownerKey, undefined);
 const open = ref(false);
@@ -109,7 +111,11 @@ async function pick(id: unknown) {
       <PopoverAnchor as-child>
         <InputGroup class="h-9 rounded-md">
           <InputGroupAddon
-            class="ml-0.5 max-w-1/3 rounded-l-sm has-[>button]:ml-0.5"
+            :class="
+              asButton
+                ? 'h-full max-w-1/2 rounded-l-[calc(var(--radius-md)-1px)] p-0 has-[>button]:ml-0'
+                : 'ml-0.5 max-w-1/3 rounded-l-sm has-[>button]:ml-0.5'
+            "
             data-testid="slug-prefix"
           >
             <Tooltip v-if="parent">
@@ -122,9 +128,20 @@ async function pick(id: unknown) {
                     :disabled="locked"
                     :aria-label="t('slug.changeParent')"
                     data-testid="slug-parent-trigger"
-                    class="text-muted-foreground hover:text-foreground h-auto w-full cursor-pointer justify-start p-0 font-normal hover:bg-transparent dark:hover:bg-transparent"
+                    class="w-full cursor-pointer justify-start font-normal"
+                    :class="
+                      asButton
+                        ? 'text-foreground h-full rounded-r-none px-2.5'
+                        : 'text-muted-foreground hover:text-foreground h-auto p-0 hover:bg-transparent dark:hover:bg-transparent'
+                    "
                   >
                     <span class="min-w-0 truncate">{{ prefix }}</span>
+                    <Icon
+                      v-if="asButton"
+                      name="chevrons-up-down"
+                      class="text-muted-foreground"
+                      data-testid="slug-parent-icon"
+                    />
                   </Button>
                 </PopoverTrigger>
               </TooltipTrigger>
