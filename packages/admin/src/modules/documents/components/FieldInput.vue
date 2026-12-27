@@ -17,9 +17,7 @@ import RelationField from "./fields/RelationField.vue";
 import LinkField from "./fields/LinkField.vue";
 import BooleanField from "./fields/BooleanField.vue";
 import GroupField from "./fields/GroupField.vue";
-import ArrayField from "./fields/ArrayField.vue";
-import BlocksField from "./fields/BlocksField.vue";
-import ImageField from "./fields/ImageField.vue";
+import ListField from "./fields/ListField.vue";
 import FileField from "./fields/FileField.vue";
 import CustomField from "./fields/CustomField.vue";
 
@@ -53,9 +51,9 @@ const fields: Record<string, Component> = {
   link: LinkField,
   boolean: BooleanField,
   group: GroupField,
-  array: ArrayField,
-  blocks: BlocksField,
-  image: ImageField,
+  array: ListField,
+  blocks: ListField,
+  image: FileField,
   file: FileField,
 };
 const renderer = computed(() => fields[props.field.type] ?? CustomField);
