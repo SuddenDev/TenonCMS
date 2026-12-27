@@ -25,6 +25,332 @@
       "rules": {
         "no-unused-vars": "off"
       }
+    },
+    {
+      "files": ["packages/admin/src/shared/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/modules/**", "@/shell/**", "@/router", "@/App.vue"],
+                "message": "Shared code imports no module and no shell code."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/admin/src/admin-bar/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/modules/**", "@/shell/**", "@/router", "@/App.vue"],
+                "message": "The admin bar imports only shared code."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/admin/src/modules/api-keys/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/modules/auth/**",
+                  "@/modules/backup/**",
+                  "@/modules/documents/**",
+                  "@/modules/jobs/**",
+                  "@/modules/media/**",
+                  "@/modules/preview/**",
+                  "@/modules/settings/**",
+                  "@/modules/translations/**",
+                  "@/modules/users/**",
+                  "@/shell/**",
+                  "@/router",
+                  "@/App.vue"
+                ],
+                "message": "The api-keys module imports only shared code."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/admin/src/modules/auth/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/modules/api-keys/**",
+                  "@/modules/backup/**",
+                  "@/modules/documents/**",
+                  "@/modules/jobs/**",
+                  "@/modules/media/**",
+                  "@/modules/preview/**",
+                  "@/modules/settings/**",
+                  "@/modules/translations/**",
+                  "@/modules/users/**",
+                  "@/shell/**",
+                  "@/router",
+                  "@/App.vue"
+                ],
+                "message": "The auth module imports only shared code."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/admin/src/modules/backup/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/modules/api-keys/**",
+                  "@/modules/auth/**",
+                  "@/modules/jobs/**",
+                  "@/modules/media/**",
+                  "@/modules/preview/**",
+                  "@/modules/settings/**",
+                  "@/modules/translations/**",
+                  "@/modules/users/**",
+                  "@/shell/**",
+                  "@/router",
+                  "@/App.vue"
+                ],
+                "message": "The backup module imports only shared code and the documents module."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/admin/src/modules/documents/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/modules/api-keys/**",
+                  "@/modules/auth/**",
+                  "@/modules/backup/**",
+                  "@/modules/jobs/**",
+                  "@/modules/preview/**",
+                  "@/modules/settings/**",
+                  "@/modules/translations/**",
+                  "@/modules/users/**",
+                  "@/shell/**",
+                  "@/router",
+                  "@/App.vue"
+                ],
+                "message": "The documents module imports only shared code and the media module."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/admin/src/modules/jobs/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/modules/api-keys/**",
+                  "@/modules/auth/**",
+                  "@/modules/backup/**",
+                  "@/modules/documents/**",
+                  "@/modules/media/**",
+                  "@/modules/preview/**",
+                  "@/modules/settings/**",
+                  "@/modules/translations/**",
+                  "@/modules/users/**",
+                  "@/shell/**",
+                  "@/router",
+                  "@/App.vue"
+                ],
+                "message": "The jobs module imports only shared code."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/admin/src/modules/media/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/modules/api-keys/**",
+                  "@/modules/auth/**",
+                  "@/modules/backup/**",
+                  "@/modules/documents/**",
+                  "@/modules/jobs/**",
+                  "@/modules/preview/**",
+                  "@/modules/settings/**",
+                  "@/modules/translations/**",
+                  "@/modules/users/**",
+                  "@/shell/**",
+                  "@/router",
+                  "@/App.vue"
+                ],
+                "message": "The media module imports only shared code."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/admin/src/modules/preview/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/modules/api-keys/**",
+                  "@/modules/auth/**",
+                  "@/modules/backup/**",
+                  "@/modules/jobs/**",
+                  "@/modules/media/**",
+                  "@/modules/settings/**",
+                  "@/modules/translations/**",
+                  "@/modules/users/**",
+                  "@/shell/**",
+                  "@/router",
+                  "@/App.vue"
+                ],
+                "message": "The preview module imports only shared code and the documents module."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/admin/src/modules/settings/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/modules/api-keys/**",
+                  "@/modules/auth/**",
+                  "@/modules/backup/**",
+                  "@/modules/documents/**",
+                  "@/modules/jobs/**",
+                  "@/modules/media/**",
+                  "@/modules/preview/**",
+                  "@/modules/translations/**",
+                  "@/modules/users/**",
+                  "@/shell/**",
+                  "@/router",
+                  "@/App.vue"
+                ],
+                "message": "The settings module imports only shared code."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/admin/src/modules/translations/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/modules/api-keys/**",
+                  "@/modules/auth/**",
+                  "@/modules/backup/**",
+                  "@/modules/jobs/**",
+                  "@/modules/media/**",
+                  "@/modules/preview/**",
+                  "@/modules/settings/**",
+                  "@/modules/users/**",
+                  "@/shell/**",
+                  "@/router",
+                  "@/App.vue"
+                ],
+                "message": "The translations module imports only shared code and the documents module."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/admin/src/modules/users/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/modules/api-keys/**",
+                  "@/modules/backup/**",
+                  "@/modules/documents/**",
+                  "@/modules/jobs/**",
+                  "@/modules/media/**",
+                  "@/modules/preview/**",
+                  "@/modules/settings/**",
+                  "@/modules/translations/**",
+                  "@/shell/**",
+                  "@/router",
+                  "@/App.vue"
+                ],
+                "message": "The users module imports only shared code and the auth module."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/admin/src/modules/auth/components/AgentTokenList.vue",
+        "packages/admin/src/modules/settings/views/Settings.vue"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
     }
   ],
   "env": {
