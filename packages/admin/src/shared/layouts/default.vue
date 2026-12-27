@@ -214,10 +214,6 @@ onScopeDispose(useRouter().afterEach(() => (menuOpen.value = false)));
           </DropdownMenuContent>
         </DropdownMenu>
         <Separator orientation="vertical" class="mr-1.5 h-6 self-center!" />
-        <!-- TODO: search button -->
-        <!-- <Button variant="ghost" size="icon-sm" :aria-label="t('nav.search')">
-          <Icon name="search" />
-        </Button> -->
         <NavUser />
       </div>
     </header>
