@@ -24,6 +24,7 @@ function nitro(preset: Preset, dev = false) {
       scheduledTasks: { "* * * * *": [JOBS_TASK, "other"] },
       entry: "/nitropack/presets/cloudflare/runtime/cloudflare-module",
       virtual: {} as Record<string, string>,
+      moduleSideEffects: ["unenv/polyfill/"],
     },
   };
 }
@@ -45,6 +46,14 @@ describe("setupCloudflare", () => {
     );
     expect(entry).toContain(`export { CmsObject } from "${server}/object";`);
     expect(options.alias[SERVER_CMS]).toBe("/site/tenon.config.ts");
+  });
+
+  it("keeps the import of reflect-metadata, which passkeys need, next to the preset's own", () => {
+    const { options } = nitro("cloudflare-module");
+    setupCloudflare({ options }, runtime, "server");
+
+    expect(options.moduleSideEffects).toContain("reflect-metadata");
+    expect(options.moduleSideEffects).toContain("unenv/polyfill/");
   });
 
   it("runs the CMS on a local file in nuxt dev and keeps the rest", () => {

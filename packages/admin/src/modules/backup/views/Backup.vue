@@ -2,6 +2,7 @@
 import { useHead } from "@unhead/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { onBeforeRouteLeave } from "vue-router";
 import { toast } from "vue-sonner";
 import { type ImportMode, readArchiveManifest } from "../../../../../core/src/transfer/format";
 import { client, CmsError, schema } from "@/shared/api";
@@ -9,6 +10,7 @@ import { text } from "@/shared/i18n";
 import { useLocale } from "@/shared";
 import { allColumns } from "@/modules/documents/table/columns";
 import { useCsvExport } from "@/modules/documents/table/composables/useCsvExport";
+import { askConfirm } from "@/shared/composables/useAction";
 import { useCsvSeparator } from "@/shared/composables/useCsvSeparator";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
@@ -79,6 +81,8 @@ const file = ref<File>();
 const fileInput = ref<HTMLInputElement>();
 const busy = ref(false);
 const progress = ref<number>();
+// How the last import ended. It stays on the page, because the toast is gone after a few seconds.
+const outcome = ref<{ failed: boolean; text: string }>();
 const confirming = ref(false);
 // The collections and globals of the file that the schema here does not have. The import leaves their content out.
 const unknown = ref<string[]>([]);
@@ -106,22 +110,39 @@ async function review() {
   }
 }
 
+// Browsers show their own text.
+const holdTab = (event: BeforeUnloadEvent) => event.preventDefault();
+// The import goes on after the editor leaves the page, so `restore()` keeps the tab open, not this component.
+onBeforeRouteLeave(() => !busy.value || askConfirm(t("backup.leave"), t("backup.leaveText")));
+
+function finish(failed: boolean, text: string) {
+  outcome.value = { failed, text };
+  if (failed) toast.error(text);
+  else toast.success(text);
+}
+
 async function restore() {
   if (!file.value) return;
   confirming.value = false;
+  outcome.value = undefined;
   busy.value = true;
+  // Without media storage, the archive goes up in one request, which reports no progress.
+  progress.value = hasMedia.value ? 0 : undefined;
+  window.addEventListener("beforeunload", holdTab);
   try {
     const counts = await client.import(file.value, {
       mode: mode.value,
       skipUnknown: unknown.value.length > 0,
       onProgress: ({ loaded, total }) => (progress.value = Math.round((loaded / total) * 100)),
     });
-    toast.success(t("backup.restored", { documents: counts.cms_documents, media: counts.media }));
+    finish(false, t("backup.restored", { documents: counts.cms_documents, media: counts.media }));
   } catch (e) {
-    toast.error(
+    finish(
+      true,
       e instanceof CmsError && e.status === 413 ? t("backup.tooLarge") : (e as Error).message,
     );
   } finally {
+    window.removeEventListener("beforeunload", holdTab);
     busy.value = false;
     progress.value = undefined;
   }
@@ -244,10 +265,20 @@ const restoreLabel = computed(() => {
               class="justify-self-start"
               :variant="mode === 'replace' ? 'destructive' : 'default'"
               :disabled="busy || !file"
+              data-testid="import-submit"
             >
               <Icon v-if="busy" name="loader-circle" class="animate-spin" />
               {{ restoreLabel }}
             </Button>
+            <p
+              v-if="outcome"
+              :role="outcome.failed ? 'alert' : 'status'"
+              class="text-sm"
+              :class="outcome.failed ? 'text-destructive' : 'text-muted-foreground'"
+              data-testid="import-outcome"
+            >
+              {{ outcome.text }}
+            </p>
           </FieldGroup>
         </form>
       </CardContent>

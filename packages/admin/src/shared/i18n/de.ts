@@ -385,6 +385,9 @@ export default {
     preparing: "Wird vorbereitet…",
     uploading: "Wird hochgeladen… {percent} %",
     importing: "Wird importiert…",
+    leave: "Seite verlassen",
+    leaveText:
+      "Der Import läuft noch und geht weiter. Lass diesen Browser-Tab offen, bis eine Meldung sagt, dass er fertig ist.",
     restoreAction: "Importieren",
     confirmTitle: "Diese Datei importieren?",
     confirm: {
