@@ -22,7 +22,9 @@ server render shows drafts only when the site shares the admin's cookies (same s
 `preview()` picks the mode from `window.name` and loads `live.ts` (with idiomorph) on demand. `startLive()` opens the channel to the admin (`openChannel()`), which
 connects on the admin's first message. A `draft` message goes to `setDraft()`, which notifies `useDraft()`
 subscribers, and `patchAll()` writes the new values into bound elements. A `MutationObserver` patches again after a
-framework re-render and reports the bound documents. With `morph`, a `saved` message runs `createRerender()`.
+framework re-render and reports the bound documents. With `morph`, a `saved` message runs `createRerender()`. The admin
+sends `saved` after every save. When a save changes the document's URL, the admin also moves its iframe there, while
+preview tabs stay on their page.
 
 ## Follow the admin bar
 

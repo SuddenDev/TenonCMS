@@ -664,6 +664,48 @@ it("moves the frame when a save changes the URL of the document", async () => {
   expect(frame()!.src).toBe(`${SITE}/posts/uno`);
 });
 
+it("tells preview tabs to refetch after a save that changes the URL", async () => {
+  await open("/presentation/collections/posts/1");
+
+  type("uno", inputs()[1]!);
+  await save();
+
+  expect(messages("saved")).toEqual([{ type: "saved", collection: "posts", id: "1" }]);
+});
+
+it("loads the related documents again after a save that changes the URL", async () => {
+  await open("/presentation/collections/posts/1");
+  stored["authors:ada"] = { id: "ada", name: "Ada Lovelace" };
+
+  type("uno", inputs()[1]!);
+  await save();
+  await pageSends({ type: "ready" });
+  type("Edited");
+  await settle();
+
+  expect(messages("draft").at(-1)!.data).toMatchObject({
+    title: "Edited",
+    author: { name: "Ada Lovelace" },
+  });
+});
+
+it("loads the related documents again when another document opens before a save resolves its URL", async () => {
+  await open("/presentation/collections/posts/1");
+  stored["authors:ada"] = { id: "ada", name: "Ada Lovelace" };
+  stored["posts:2"]!.author = "ada";
+  vi.mocked(client.previewUrl).mockImplementationOnce(() => new Promise(() => {}) as never);
+  type("Edited");
+  await save();
+
+  await goTo("/presentation/collections/posts/2");
+  await pageSends({ type: "ready" });
+
+  expect(messages("draft").at(-1)).toMatchObject({
+    id: "2",
+    data: { author: { name: "Ada Lovelace" } },
+  });
+});
+
 it("keeps the page of the next document when the last save resolves its URL late", async () => {
   let answer = (_: string) => {};
   await open("/presentation/collections/posts/1");
