@@ -130,9 +130,9 @@ export function createAdminRouter(base: string) {
       meta: { admin: true, panes: true, breadcrumb: () => t("nav.users") },
       // The list stays mounted next to the open user.
       children: [
-        { path: "new", component: NewUser, meta: { panes: true } },
-        { path: "invites/:id", component: InviteEdit, meta: { panes: true } },
-        { path: ":id", component: UserEdit, meta: { panes: true } },
+        { path: "new", component: NewUser },
+        { path: "invites/:id", component: InviteEdit },
+        { path: ":id", component: UserEdit },
       ],
     },
     {
@@ -140,8 +140,8 @@ export function createAdminRouter(base: string) {
       component: ApiKeys,
       meta: { admin: true, panes: true, breadcrumb: () => t("nav.apiKeys") },
       children: [
-        { path: "new", component: NewApiKey, meta: { panes: true } },
-        { path: ":id", component: ApiKeyEdit, meta: { panes: true } },
+        { path: "new", component: NewApiKey },
+        { path: ":id", component: ApiKeyEdit },
       ],
     },
     {
@@ -165,7 +165,7 @@ export function createAdminRouter(base: string) {
       path: `${CONTENT}/settings`,
       component: Settings,
       meta: { breadcrumb: () => t("nav.settings"), panes: true },
-      children: [{ path: "globals/:name", component: GlobalEdit, meta: { panes: true } }],
+      children: [{ path: "globals/:name", component: GlobalEdit }],
     },
     {
       path: `${CONTENT}/translations`,
@@ -173,8 +173,8 @@ export function createAdminRouter(base: string) {
       meta: { breadcrumb: () => t("nav.translations"), panes: true },
       // `structure` MUST come before `:locale`.
       children: [
-        { path: "structure", component: ContentStructure, meta: { panes: true } },
-        { path: ":locale", component: LocaleTranslations, meta: { panes: true } },
+        { path: "structure", component: ContentStructure },
+        { path: ":locale", component: LocaleTranslations },
       ],
     },
     {
@@ -211,7 +211,7 @@ export function createAdminRouter(base: string) {
       component: CollectionList,
       meta: { panes: true },
       // The list stays mounted next to the open document.
-      children: [{ path: ":id", component: DocEdit, meta: { panes: true } }],
+      children: [{ path: ":id", component: DocEdit }],
     },
     { path: `${CONTENT}/globals/:name`, component: GlobalEdit, meta: { panes: true } },
     // Child routes keep the preview mounted while the document changes. `Preview` reads their params itself.
