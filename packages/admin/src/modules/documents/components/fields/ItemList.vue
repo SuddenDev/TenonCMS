@@ -5,7 +5,8 @@ import { text } from "@/shared/i18n";
 import type { Field } from "@/shared/api";
 import { blocksOf } from "@core/schema/traversal/blocks-of";
 import { focusKey, structureKey } from "@/modules/documents/fields";
-import { duplicateItem, type Item, moveItem, newItem } from "@/modules/documents/items";
+import { duplicateItem, type Item, newItem } from "@/modules/documents/items";
+import { moveItem } from "@/shared/utils";
 import {
   useItemNames,
   useItemTree,

@@ -1,5 +1,4 @@
 import type { InjectionKey, Ref } from "vue";
-import type { Router } from "vue-router";
 import type { Invite, InviteResult } from "@core/client";
 import { CmsError, client, schema } from "@/shared/api";
 import { text } from "@/shared/i18n";
@@ -15,10 +14,6 @@ export type UsersContext = {
   showLink(result: InviteResult, failed: boolean): void;
 };
 export const usersKey: InjectionKey<UsersContext> = Symbol("users");
-
-/** The absolute URL of an admin page, so links in emails work under a custom admin path. */
-export const adminUrl = (router: Router, path: string) =>
-  new URL(router.resolve(path).href, location.origin).href;
 
 /** The label of a role in the admin language, else the role name. */
 export const roleLabel = (name: string) =>

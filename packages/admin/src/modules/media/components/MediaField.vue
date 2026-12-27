@@ -3,7 +3,7 @@ import { CONTENT } from "@/shared/options";
 import { computed, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { client, type Field, type MediaRead } from "@/shared/api";
-import { moveItem } from "@/modules/documents/items";
+import { moveItem } from "@/shared/utils";
 import { uploadFiles } from "../uploads";
 import MediaPicker from "./MediaPicker.vue";
 import MediaThumb from "./MediaThumb.vue";

@@ -19,7 +19,7 @@ import ScheduledNotice from "@/modules/documents/components/ScheduledNotice.vue"
 import ScheduleDialog from "@/modules/documents/components/ScheduleDialog.vue";
 import { useSchedules } from "@/modules/documents/composables/useSchedules";
 import { useUnsavedGuard } from "@/modules/documents/composables/useUnsavedGuard";
-import PreviewButtons from "@/modules/preview/components/PreviewButtons.vue";
+import PreviewButtons from "@/modules/documents/components/PreviewButtons.vue";
 import PaneActionsSeparator from "@/shared/components/pane/PaneActionsSeparator.vue";
 import { Pane } from "@/shared/components/pane";
 import { useLocale } from "@/shared/composables/useLocale";

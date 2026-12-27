@@ -2,14 +2,18 @@
 import { useHead } from "@unhead/vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
-import { Pane } from "@/shared/components/pane";
+import Pane from "./Pane.vue";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 
-const props = withDefaults(
-  defineProps<{ title: string; kind: string; subtitle?: string; back?: string; wide?: boolean }>(),
-  { back: "/users" },
-);
+// A pane for one record, with its kind above the title. `back`: the route the close button opens.
+const props = defineProps<{
+  title: string;
+  kind: string;
+  subtitle?: string;
+  back: string;
+  wide?: boolean;
+}>();
 const { t } = useI18n();
 const router = useRouter();
 useHead({ title: () => props.title });

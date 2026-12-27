@@ -25,7 +25,7 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/compon
 import { Input } from "@/shared/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/shared/components/ui/native-select";
 import { Switch } from "@/shared/components/ui/switch";
-import ConfirmDialog from "@/modules/users/components/ConfirmDialog.vue";
+import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
 
 const { t } = useI18n();
 useHead({ title: () => t("nav.backup") });

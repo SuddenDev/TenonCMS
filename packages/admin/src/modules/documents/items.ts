@@ -23,14 +23,6 @@ export function newItem(field: ArrayField | BlocksField, blockType?: string): It
   };
 }
 
-/** Returns a copy of `list` with the item at `from` moved to `to`. Positions outside the list change nothing. */
-export function moveItem<T>(list: T[], from: number, to: number): T[] {
-  const out = [...list];
-  if (from === to || !(from in out) || to < 0 || to >= out.length) return out;
-  out.splice(to, 0, ...out.splice(from, 1));
-  return out;
-}
-
 /** The block of a block item. Undefined for an array item and for an unknown block. */
 export function blockOf(field: ListField, item: Item): Block | undefined {
   if (field.type !== "blocks") return undefined;

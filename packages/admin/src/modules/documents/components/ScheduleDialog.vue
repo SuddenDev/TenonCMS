@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { CmsError } from "@/shared/api";
-import { scheduledAction } from "@/modules/jobs/jobs";
+import { scheduledAction } from "@/modules/documents/schedules";
 import type { Job } from "@core/jobs/types";
 import type { ScheduleAction } from "@core/schedule/types";
 import type { Schedules } from "@/modules/documents/composables/useSchedules";

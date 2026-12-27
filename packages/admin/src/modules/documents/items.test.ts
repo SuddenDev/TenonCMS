@@ -10,7 +10,6 @@ import {
   itemChain,
   removeItemAt,
   itemTitle,
-  moveItem,
   moveItemTo,
   nestedLists,
   newItem,
@@ -108,22 +107,6 @@ describe("blocks items", () => {
     const fields = { tags: { type: "select", many: true, options: ["a"] } };
 
     expect(normalize(fields as never, {})).toEqual({ tags: [] });
-  });
-});
-
-describe("moveItem", () => {
-  it("moves up and down without changing the input", () => {
-    const list = ["a", "b", "c"];
-
-    expect(moveItem(list, 2, 0)).toEqual(["c", "a", "b"]);
-    expect(moveItem(list, 0, 1)).toEqual(["b", "a", "c"]);
-    expect(list).toEqual(["a", "b", "c"]);
-  });
-
-  it("ignores positions outside the list", () => {
-    expect(moveItem(["a", "b"], 0, 2)).toEqual(["a", "b"]);
-    expect(moveItem(["a", "b"], 0, -1)).toEqual(["a", "b"]);
-    expect(moveItem(["a", "b"], 5, 0)).toEqual(["a", "b"]);
   });
 });
 

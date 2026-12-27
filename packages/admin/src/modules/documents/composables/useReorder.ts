@@ -3,7 +3,7 @@ import { toast } from "vue-sonner";
 import { client } from "@/shared/api";
 import { askConfirm } from "@/shared/composables/useAction";
 import { i18n } from "@/shared/i18n";
-import { moveItem } from "@/modules/documents/items";
+import { moveItem } from "@/shared/utils";
 
 type Placement = { before: string } | { after: string };
 

@@ -11,8 +11,9 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/compon
 import { Input } from "@/shared/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import RoleSelect from "../components/RoleSelect.vue";
-import UserPane from "../components/UserPane.vue";
-import { adminUrl, createUser, sendingInvite, usersKey } from "../users";
+import DetailPane from "@/shared/components/pane/DetailPane.vue";
+import { createUser, sendingInvite, usersKey } from "../users";
+import { adminUrl } from "@/shared/options";
 
 const { t } = useI18n();
 const router = useRouter();
@@ -63,7 +64,7 @@ async function submit() {
 </script>
 
 <template>
-  <UserPane :title="t('users.new')" :kind="t('users.user')">
+  <DetailPane back="/users" :title="t('users.new')" :kind="t('users.user')">
     <Card>
       <CardContent>
         <form :aria-busy="busy" @submit.prevent="submit">
@@ -129,5 +130,5 @@ async function submit() {
         </form>
       </CardContent>
     </Card>
-  </UserPane>
+  </DetailPane>
 </template>

@@ -1,5 +1,5 @@
 import { client } from "@/shared/api";
-import { buildCsv, downloadCsv } from "@/shared/csv";
+import { buildCsv, downloadCsv } from "@/modules/documents/table/csv";
 import type { Collection } from "@core/schema";
 import { cellText, populateFor, rawCell } from "./cells";
 import type { TableColumn } from "./columns";

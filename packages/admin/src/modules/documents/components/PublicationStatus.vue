@@ -4,7 +4,7 @@ import { useTimeoutFn } from "@vueuse/core";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { useI18n } from "vue-i18n";
 import type { Job } from "@core/jobs/types";
-import { groupSchedules } from "@/modules/jobs/jobs";
+import { groupSchedules } from "@/modules/documents/schedules";
 import { useLocale } from "@/shared/composables/useLocale";
 import { usePerspective } from "@/shared/composables/usePerspective";
 import { localeLabel } from "@/shared/locale";

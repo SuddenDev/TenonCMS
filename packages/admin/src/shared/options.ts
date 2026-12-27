@@ -1,5 +1,6 @@
 import type { ClientRegistry } from "@core/admin/browser/lazy-mount.ts";
 import type { InjectionKey, Ref, ShallowRef } from "vue";
+import type { Router } from "vue-router";
 import type { Session } from "./api";
 import type { AdminDescriptor, TenonContext, PageDescriptor } from "@core/admin/index.d.ts";
 import type { ExtensionData } from "./composables/useExtensionData";
@@ -47,3 +48,7 @@ export function globalPath(name: string, global?: { nav?: { display?: string } }
   const prefix = global?.nav?.display === "settings" ? `${CONTENT}/settings` : CONTENT;
   return `${prefix}/globals/${encodeURIComponent(name)}`;
 }
+
+/** The absolute URL of an admin page, so links in emails work under a custom admin path. */
+export const adminUrl = (router: Router, path: string) =>
+  new URL(router.resolve(path).href, location.origin).href;

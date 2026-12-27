@@ -29,3 +29,11 @@ export function formatDateTime(date: string | number | Date, locale: string, tim
     timeZone,
   }).format(new Date(date));
 }
+
+/** Returns a copy of `list` with the item at `from` moved to `to`. Positions outside the list change nothing. */
+export function moveItem<T>(list: T[], from: number, to: number): T[] {
+  const out = [...list];
+  if (from === to || !(from in out) || to < 0 || to >= out.length) return out;
+  out.splice(to, 0, ...out.splice(from, 1));
+  return out;
+}

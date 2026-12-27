@@ -2,7 +2,7 @@ import { ref } from "vue";
 import type { Job } from "@core/jobs/types";
 import type { Collection } from "@core/schema";
 import { can } from "@/shared/access";
-import { listScheduledByDoc } from "@/modules/jobs/jobs";
+import { listScheduledByDoc } from "@/modules/documents/schedules";
 
 /**
  * The queued publishes and unpublishes of a collection by document id, read in one request for a whole list.

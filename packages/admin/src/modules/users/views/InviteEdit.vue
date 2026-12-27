@@ -7,11 +7,12 @@ import { client, schema } from "@/shared/api";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
-import ConfirmDialog from "../components/ConfirmDialog.vue";
-import UserPane from "../components/UserPane.vue";
+import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
+import DetailPane from "@/shared/components/pane/DetailPane.vue";
 import UserStatus from "../components/UserStatus.vue";
 import { rows } from "../status";
-import { adminUrl, roleLabel, sendingInvite, usersKey } from "../users";
+import { roleLabel, sendingInvite, usersKey } from "../users";
+import { adminUrl } from "@/shared/options";
 
 const { t, locale } = useI18n();
 const { formatDate } = useTimeZone();
@@ -53,7 +54,12 @@ async function revoke() {
 </script>
 
 <template>
-  <UserPane v-if="invite && row" :title="invite.email" :kind="t('users.inviteKind')">
+  <DetailPane
+    back="/users"
+    v-if="invite && row"
+    :title="invite.email"
+    :kind="t('users.inviteKind')"
+  >
     <Card>
       <CardContent>
         <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
@@ -82,7 +88,7 @@ async function revoke() {
       destructive
       @confirm="revoke"
     />
-  </UserPane>
+  </DetailPane>
   <p v-else-if="!ctx.loading.value" class="text-muted-foreground flex-1 p-6 text-sm">
     {{ t("users.notFound") }}
   </p>

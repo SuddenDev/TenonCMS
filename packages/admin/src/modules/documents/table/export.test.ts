@@ -5,8 +5,8 @@ import { availableColumns } from "./columns";
 import { csvRows, exportCsv } from "./export";
 
 const download = vi.hoisted(() => vi.fn());
-vi.mock("@/shared/csv", async (original) => ({
-  ...(await original<typeof import("@/shared/csv")>()),
+vi.mock("@/modules/documents/table/csv", async (original) => ({
+  ...(await original<typeof import("@/modules/documents/table/csv")>()),
   downloadCsv: download,
 }));
 

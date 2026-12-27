@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 import { client, CmsError } from "@/shared/api";
-import { sessionKey } from "@/shared/options";
+import { adminUrl, sessionKey } from "@/shared/options";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -17,7 +17,6 @@ import {
   FieldSeparator,
 } from "@/shared/components/ui/field";
 import { PinInput, PinInputSlot } from "@/shared/components/ui/pin-input";
-import { adminUrl } from "@/modules/users/users";
 import { useAuthStatus } from "../composables/useAuthStatus";
 import { cancelled, passkeysSupported, signInWithPasskey } from "../passkey";
 import AuthCard from "../components/AuthCard.vue";

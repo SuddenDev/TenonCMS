@@ -6,7 +6,7 @@ import { useLocale } from "@/shared/composables/useLocale";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import WithTooltip from "@/shared/components/WithTooltip.vue";
-import { safeUrl } from "../composables/usePreviewChannel";
+import { safeUrl } from "@/shared/site-url";
 
 // `editor`: the document's route in the visual editor.
 // `url`: resolves the page's URL. It runs after pending edits are saved.

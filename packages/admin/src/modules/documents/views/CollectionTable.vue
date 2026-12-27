@@ -28,7 +28,7 @@ import {
 import { Input } from "@/shared/components/ui/input";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { TableCell, TableRow } from "@/shared/components/ui/table";
-import ConfirmDialog from "@/modules/users/components/ConfirmDialog.vue";
+import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
 import NestedCount from "@/modules/documents/components/NestedCount.vue";
 import PublicationStatus from "@/modules/documents/components/PublicationStatus.vue";
 import { useListLocale } from "@/modules/documents/composables/useListLocale";

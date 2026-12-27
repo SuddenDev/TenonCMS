@@ -4,8 +4,8 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 import { client } from "@/shared/api";
-import ConfirmDialog from "@/modules/users/components/ConfirmDialog.vue";
-import UserPane from "@/modules/users/components/UserPane.vue";
+import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
+import DetailPane from "@/shared/components/pane/DetailPane.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
@@ -40,7 +40,7 @@ async function run(action: "roll" | "revoke" | "delete") {
 </script>
 
 <template>
-  <UserPane v-if="key" :title="label" :kind="t('apiKeys.key')" back="/api-keys" wide>
+  <DetailPane v-if="key" :title="label" :kind="t('apiKeys.key')" back="/api-keys" wide>
     <Card>
       <CardContent>
         <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
@@ -98,7 +98,7 @@ async function run(action: "roll" | "revoke" | "delete") {
       destructive
       @confirm="run('delete')"
     />
-  </UserPane>
+  </DetailPane>
   <p v-else-if="!ctx.loading.value" class="text-muted-foreground flex-1 p-6 text-sm">
     {{ t("apiKeys.notFound") }}
   </p>

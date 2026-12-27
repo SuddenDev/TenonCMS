@@ -6,7 +6,7 @@ import { schema } from "@/shared/api";
 import { sessionKey } from "@/shared/options";
 import { adminLocaleNames, useAdminLocale } from "@/shared/i18n";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
-import TimezoneSelect from "@/shared/components/TimezoneSelect.vue";
+import TimezoneSelect from "./TimezoneSelect.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/shared/components/ui/native-select";

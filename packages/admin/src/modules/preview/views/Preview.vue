@@ -24,10 +24,9 @@ import { routedDocument, type PageDocument } from "@/modules/preview/page-rows";
 import {
   excluded,
   type PageMessage,
-  safeUrl,
-  siteUrl,
   usePreviewChannel,
 } from "@/modules/preview/composables/usePreviewChannel";
+import { safeUrl, siteUrl } from "@/shared/site-url";
 
 const { t } = useI18n();
 const route = useRoute();

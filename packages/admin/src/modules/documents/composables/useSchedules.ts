@@ -1,6 +1,6 @@
 import { computed, ref, watch } from "vue";
 import { client } from "@/shared/api";
-import { listScheduled, scheduledAction, type JobTarget } from "@/modules/jobs/jobs";
+import { listScheduled, scheduledAction, type JobTarget } from "@/modules/documents/schedules";
 import type { Job } from "@core/jobs/types";
 import type { ScheduleAction } from "@core/schedule/types";
 

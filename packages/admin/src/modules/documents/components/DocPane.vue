@@ -32,7 +32,7 @@ import NestedItemsNotice from "@/modules/documents/components/NestedItemsNotice.
 import ParentNotice from "@/modules/documents/components/ParentNotice.vue";
 import ScheduledNotice from "@/modules/documents/components/ScheduledNotice.vue";
 import ScheduleDialog from "@/modules/documents/components/ScheduleDialog.vue";
-import PreviewButtons from "@/modules/preview/components/PreviewButtons.vue";
+import PreviewButtons from "@/modules/documents/components/PreviewButtons.vue";
 import { useSchedules } from "@/modules/documents/composables/useSchedules";
 import { registerOpenDoc } from "@/modules/documents/composables/useOpenDocs";
 import { useUnsavedGuard } from "@/modules/documents/composables/useUnsavedGuard";

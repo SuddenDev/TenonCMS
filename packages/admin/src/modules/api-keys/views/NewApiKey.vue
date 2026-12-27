@@ -4,7 +4,7 @@ import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import type { ApiKeyPermissions } from "@core/client";
 import { client } from "@/shared/api";
-import UserPane from "@/modules/users/components/UserPane.vue";
+import DetailPane from "@/shared/components/pane/DetailPane.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/components/ui/field";
@@ -46,7 +46,7 @@ async function submit() {
 </script>
 
 <template>
-  <UserPane :title="t('apiKeys.new')" :kind="t('apiKeys.key')" back="/api-keys" wide>
+  <DetailPane :title="t('apiKeys.new')" :kind="t('apiKeys.key')" back="/api-keys" wide>
     <Card>
       <CardContent>
         <form :aria-busy="busy" @submit.prevent="submit">
@@ -86,5 +86,5 @@ async function submit() {
         </form>
       </CardContent>
     </Card>
-  </UserPane>
+  </DetailPane>
 </template>
