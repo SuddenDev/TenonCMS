@@ -2,7 +2,7 @@
 import { computed, inject, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { Field } from "@/shared/api";
-import { itemFields } from "../../../../../../core/src/schema/traversal/item-fields";
+import { itemFields } from "@core/schema/traversal/item-fields";
 import { active, focusKey, structureKey } from "@/modules/documents/fields";
 import { blockOf, itemTitle, type Item, nestedLists } from "@/modules/documents/items";
 import { injectItemTree, useItemNames } from "@/modules/documents/composables/useItemTree";

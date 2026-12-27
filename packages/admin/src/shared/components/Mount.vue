@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { inject, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import type { ClientRef, Mount, MountHandle } from "../../../../core/src/admin/index.d.ts";
-import { lazyMount, loadClientRef } from "../../../../core/src/admin/browser/lazy-mount.ts";
+import type { ClientRef, Mount, MountHandle } from "@core/admin/index.d.ts";
+import { lazyMount, loadClientRef } from "@core/admin/browser/lazy-mount.ts";
 import { Button } from "@/shared/components/ui/button";
 import type { ExtensionData } from "@/shared/composables/useExtensionData";
 import { tenonKey, registryKey } from "@/shared/options";

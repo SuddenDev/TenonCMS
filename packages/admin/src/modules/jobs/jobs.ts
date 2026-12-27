@@ -1,5 +1,5 @@
-import type { Job } from "../../../../core/src/jobs/types";
-import type { ScheduleAction } from "../../../../core/src/schedule/types";
+import type { Job } from "@core/jobs/types";
+import type { ScheduleAction } from "@core/schedule/types";
 import { client } from "@/shared/api";
 import { CONTENT, globalPath } from "@/shared/options";
 

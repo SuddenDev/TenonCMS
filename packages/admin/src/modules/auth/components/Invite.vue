@@ -3,7 +3,7 @@ import { useHead } from "@unhead/vue";
 import { computed, inject, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import type { Text } from "../../../../../core/src/admin/index.d.ts";
+import type { Text } from "@core/admin/index.d.ts";
 import { client, CmsError } from "@/shared/api";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";

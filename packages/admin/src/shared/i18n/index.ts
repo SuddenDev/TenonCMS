@@ -2,13 +2,9 @@ import { useStorage } from "@vueuse/core";
 import { computed, watch } from "vue";
 import { createI18n } from "vue-i18n";
 import en from "./en";
-import { translate } from "../../../../core/src/admin/browser/text.ts";
-import type { AdminLocale, Text } from "../../../../core/src/admin/index.d.ts";
-import {
-  ADMIN_LOCALE_KEY,
-  ADMIN_LOCALES,
-  pickAdminLocale,
-} from "../../../../core/src/admin/browser/locale.ts";
+import { translate } from "@core/admin/browser/text.ts";
+import type { AdminLocale, Text } from "@core/admin/index.d.ts";
+import { ADMIN_LOCALE_KEY, ADMIN_LOCALES, pickAdminLocale } from "@core/admin/browser/locale.ts";
 
 export type Messages = typeof en;
 

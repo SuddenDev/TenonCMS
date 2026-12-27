@@ -1,6 +1,6 @@
 import { reactive, shallowRef } from "vue";
 import { toast } from "vue-sonner";
-import type { Text } from "../../../../core/src/admin/index.d.ts";
+import type { Text } from "@core/admin/index.d.ts";
 import { client } from "@/shared/api";
 import { i18n, text } from "@/shared/i18n";
 

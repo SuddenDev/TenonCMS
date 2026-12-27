@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import type { Job } from "../../../../../core/src/jobs/types";
+import type { Job } from "@core/jobs/types";
 import Icon from "@/shared/components/Icon.vue";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { formatDateTime } from "@/shared/utils";

@@ -7,11 +7,7 @@ import { DeletionCancelled, withLinkedDeletion } from "@/shared/linked-deletion"
 import MediaBottomBar from "./MediaBottomBar.vue";
 import MediaDeleteDialog from "./dialogs/MediaDeleteDialog.vue";
 import MediaMoveDialog from "./dialogs/MediaMoveDialog.vue";
-import {
-  folderContains,
-  moveDestination,
-  selectedMedia,
-} from "../../../../../core/src/media/library/selection";
+import { folderContains, moveDestination, selectedMedia } from "@core/media/library/selection";
 
 const props = withDefaults(
   defineProps<{

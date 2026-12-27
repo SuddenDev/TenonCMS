@@ -1,6 +1,6 @@
 import { useStorage } from "@vueuse/core";
 import { computed, type Ref, shallowRef } from "vue";
-import type { Collection } from "../../../../../../core/src/schema";
+import type { Collection } from "@core/schema";
 import { client } from "@/shared/api";
 import { useNestedCounts } from "@/modules/documents/composables/useNestedCounts";
 import { levelWhere } from "@/modules/documents/nested";

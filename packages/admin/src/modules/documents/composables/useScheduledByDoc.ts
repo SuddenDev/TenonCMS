@@ -1,6 +1,6 @@
 import { ref } from "vue";
-import type { Job } from "../../../../../core/src/jobs/types";
-import type { Collection } from "../../../../../core/src/schema";
+import type { Job } from "@core/jobs/types";
+import type { Collection } from "@core/schema";
 import { can } from "@/shared/access";
 import { listScheduledByDoc } from "@/modules/jobs/jobs";
 

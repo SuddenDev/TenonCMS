@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import type { Job } from "../../../../../core/src/jobs/types";
+import type { Job } from "@core/jobs/types";
 import PublicationStatus from "./PublicationStatus.vue";
 import { useLocale } from "@/shared/composables/useLocale";
 import type { localeStatus } from "@/modules/documents/locale-status";

@@ -1,5 +1,5 @@
 import type { InjectionKey, Ref, ShallowRef } from "vue";
-import type { StoredTranslations } from "../../../../core/src/translations/types";
+import type { StoredTranslations } from "@core/translations/types";
 import type { useLock } from "@/modules/documents/composables/useLock";
 import { CONTENT } from "@/shared/options";
 

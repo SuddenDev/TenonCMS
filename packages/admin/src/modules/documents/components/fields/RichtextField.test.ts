@@ -5,7 +5,7 @@ import { i18n } from "@/shared/i18n";
 import { schema } from "@/shared/api";
 import RichtextField from "./RichtextField.vue";
 import editorCss from "./richtext/style.css?raw";
-import type { RichtextDocument } from "../../../../../../core/src/richtext/config/types";
+import type { RichtextDocument } from "@core/richtext/config/types";
 
 let app: App | undefined;
 let root: HTMLElement;

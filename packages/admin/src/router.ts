@@ -7,7 +7,7 @@ import {
   type Router,
   type RouteRecordRaw,
 } from "vue-router";
-import type { PageDescriptor } from "../../core/src/admin/index.d.ts";
+import type { PageDescriptor } from "@core/admin/index.d.ts";
 import NotFound from "@/shared/components/NotFound.vue";
 import SelectContentPlaceholder from "@/shared/components/SelectContentPlaceholder.vue";
 import Mount from "@/shared/components/Mount.vue";

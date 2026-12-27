@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Themed } from "../../../../core/src/admin/index.d.ts";
+import type { Themed } from "@core/admin/index.d.ts";
 import icon from "./logo/tenon-icon.svg?raw";
 import logo from "./logo/tenon-logo-full.svg?raw";
 

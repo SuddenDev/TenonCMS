@@ -12,6 +12,7 @@
     "paths": {
       "tenoncms/richtext": ["../core/src/richtext/index.ts"],
       "@/*": ["./src/*"],
+      "@core/*": ["../core/src/*"],
       "tenoncms": ["../core/src/index.ts"]
     }
   },

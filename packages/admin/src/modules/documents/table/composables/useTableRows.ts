@@ -1,5 +1,5 @@
 import { ref, shallowRef, watch } from "vue";
-import type { Collection } from "../../../../../../core/src/schema";
+import type { Collection } from "@core/schema";
 import { client } from "@/shared/api";
 import { useScheduledByDoc } from "@/modules/documents/composables/useScheduledByDoc";
 

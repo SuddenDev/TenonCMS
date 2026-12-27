@@ -1,5 +1,5 @@
 import type { LocationQuery } from "vue-router";
-import type { Nested } from "../../../../core/src/schema";
+import type { Nested } from "@core/schema";
 import { CONTENT } from "@/shared/options";
 
 /**

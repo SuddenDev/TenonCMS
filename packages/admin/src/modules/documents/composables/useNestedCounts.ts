@@ -1,5 +1,5 @@
 import { ref } from "vue";
-import type { Collection } from "../../../../../core/src/schema";
+import type { Collection } from "@core/schema";
 import { client } from "@/shared/api";
 
 // The most ids the server counts in one request.

@@ -1,4 +1,4 @@
-import type { Text } from "../../../../../../core/src/admin/index.d.ts";
+import type { Text } from "@core/admin/index.d.ts";
 import type { Field, Fields } from "@/shared/api";
 
 /** Context shared by field renderers. `path` defaults to `name`; `loose` suppresses required checks in empty optional groups. */

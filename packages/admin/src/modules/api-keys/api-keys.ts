@@ -1,6 +1,6 @@
 import type { InjectionKey, Ref } from "vue";
-import type { ApiKey, ApiKeyOp, ApiKeyPermissions, NewApiKey } from "../../../../core/src/client";
-import { apiKeyTargets } from "../../../../core/src/api-keys/types";
+import type { ApiKey, ApiKeyOp, ApiKeyPermissions, NewApiKey } from "@core/client";
+import { apiKeyTargets } from "@core/api-keys/types";
 import { schema } from "@/shared/api";
 import { i18n, text } from "@/shared/i18n";
 

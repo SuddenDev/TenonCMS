@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Fields } from "@/shared/api";
-import type { RichtextDocument } from "../../../../core/src/richtext/config/types";
-import { renderRichtext as renderToHtml } from "../../../../core/src/richtext/runtime/render";
+import type { RichtextDocument } from "@core/richtext/config/types";
+import { renderRichtext as renderToHtml } from "@core/richtext/runtime/render";
 import { resolveDraft } from "./draft-documents";
 
 const docs: Record<string, unknown> = {

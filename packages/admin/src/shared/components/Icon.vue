@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from "vue";
-import type { IconName } from "../../../../core/src/admin/icons";
+import type { IconName } from "@core/admin/icons";
 
 const props = defineProps<{ name: IconName }>();
 

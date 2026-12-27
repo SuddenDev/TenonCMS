@@ -1,5 +1,5 @@
 import { computed } from "vue";
-import type { Collection } from "../../../../../core/src/schema";
+import type { Collection } from "@core/schema";
 import { useLocale } from "@/shared";
 
 /**

@@ -4,7 +4,7 @@ import { onMounted, provide, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { toast } from "vue-sonner";
-import type { ApiKey, NewApiKey } from "../../../../../core/src/client";
+import type { ApiKey, NewApiKey } from "@core/client";
 import { client } from "@/shared/api";
 import { Icon, Pane, PaneMenu, PaneMenuItem, PaneMenuSkeleton } from "@/shared";
 import { Button } from "@/shared/components/ui/button";

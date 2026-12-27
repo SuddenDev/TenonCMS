@@ -1,10 +1,10 @@
-import type { ClientRegistry } from "../../core/src/admin/browser/lazy-mount.ts";
+import type { ClientRegistry } from "@core/admin/browser/lazy-mount.ts";
 import { reactive, shallowRef } from "vue";
 import { client } from "./shared/api";
 import { configureKey, pageDataKey, registryKey, type Branding } from "./shared/options";
 import { createHead } from "@unhead/vue/client";
 import { createApp } from "vue";
-import type { AdminDescriptor, TenonContext } from "../../core/src/admin/index.d.ts";
+import type { AdminDescriptor, TenonContext } from "@core/admin/index.d.ts";
 import App from "./App.vue";
 import { tenonKey, optionsKey } from "@/shared/options";
 import { i18n, localeShown } from "./shared/i18n";

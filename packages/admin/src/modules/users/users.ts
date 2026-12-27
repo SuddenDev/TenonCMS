@@ -1,6 +1,6 @@
 import type { InjectionKey, Ref } from "vue";
 import type { Router } from "vue-router";
-import type { Invite, InviteResult } from "../../../../core/src/client";
+import type { Invite, InviteResult } from "@core/client";
 import { CmsError, client, schema } from "@/shared/api";
 import { text } from "@/shared/i18n";
 import type { AdminUser } from "./status";

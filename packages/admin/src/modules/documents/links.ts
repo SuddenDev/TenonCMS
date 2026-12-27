@@ -1,7 +1,7 @@
-import type { Fields } from "../../../../core/src/schema";
-import type { LinkReference } from "../../../../core/src/links/config/types";
-import { linkingValues } from "../../../../core/src/links/runtime/fields";
-import { safeLinkUrl } from "../../../../core/src/links/runtime/url";
+import type { Fields } from "@core/schema";
+import type { LinkReference } from "@core/links/config/types";
+import { linkingValues } from "@core/links/runtime/fields";
+import { safeLinkUrl } from "@core/links/runtime/url";
 
 /**
  * The URL that typed text stands for: a URL, path or fragment as it is, a domain with `https://`.

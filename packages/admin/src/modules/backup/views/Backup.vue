@@ -4,7 +4,7 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave } from "vue-router";
 import { toast } from "vue-sonner";
-import { type ImportMode, readArchiveManifest } from "../../../../../core/src/transfer/format";
+import { type ImportMode, readArchiveManifest } from "@core/transfer/format";
 import { client, CmsError, schema } from "@/shared/api";
 import { text } from "@/shared/i18n";
 import { useLocale } from "@/shared";

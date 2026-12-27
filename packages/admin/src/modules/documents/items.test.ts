@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ArrayField, BlocksField } from "../../../../core/src/schema";
-import { blocksOf } from "../../../../core/src/schema/traversal/blocks-of";
+import type { ArrayField, BlocksField } from "@core/schema";
+import { blocksOf } from "@core/schema/traversal/blocks-of";
 import {
   blockOf,
   canHold,

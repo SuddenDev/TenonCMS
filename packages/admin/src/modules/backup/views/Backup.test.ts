@@ -7,7 +7,7 @@ import { i18n } from "@/shared/i18n";
 import { cleanup, loadViews, render, submit } from "@/modules/auth/components/render";
 
 // The manifest reader is covered in core. Here every chosen file is an archive.
-vi.mock("../../../../../core/src/transfer/format", async (original) => ({
+vi.mock("@core/transfer/format", async (original) => ({
   ...(await original<object>()),
   readArchiveManifest: async () => ({ format: "tenon", version: 2 }),
 }));

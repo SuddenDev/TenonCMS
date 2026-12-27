@@ -1,7 +1,7 @@
 import type { Field, Fields } from "@/shared/api";
 import { localeLabel } from "@/shared/locale";
-import { itemFields } from "../../../../core/src/schema/traversal/item-fields";
-import type { StructureCounts } from "../../../../core/src/content/writes/sync-structure";
+import { itemFields } from "@core/schema/traversal/item-fields";
+import type { StructureCounts } from "@core/content/writes/sync-structure";
 
 const isList = (f: Field) => f.type === "array" || f.type === "blocks";
 

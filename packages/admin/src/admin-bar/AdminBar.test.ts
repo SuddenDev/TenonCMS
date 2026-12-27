@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp, h, nextTick, shallowRef, type App } from "vue";
-import type { AdminBarContext } from "../../../core/src/admin/index.d.ts";
+import type { AdminBarContext } from "@core/admin/index.d.ts";
 import AdminBar from "./AdminBar.vue";
 import type { BarItem } from "./kind";
 

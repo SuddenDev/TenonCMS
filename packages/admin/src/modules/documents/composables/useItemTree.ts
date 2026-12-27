@@ -1,7 +1,7 @@
 import { computed, inject, type InjectionKey, provide, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { text } from "@/shared/i18n";
-import { blocksOf } from "../../../../../core/src/schema/traversal/blocks-of";
+import { blocksOf } from "@core/schema/traversal/blocks-of";
 import {
   blockOf,
   canHold,

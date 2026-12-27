@@ -2,7 +2,7 @@
 import { inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
-import type { ApiKeyPermissions } from "../../../../../core/src/client";
+import type { ApiKeyPermissions } from "@core/client";
 import { client } from "@/shared/api";
 import UserPane from "@/modules/users/components/UserPane.vue";
 import { Button } from "@/shared/components/ui/button";

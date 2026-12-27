@@ -1,5 +1,5 @@
 import type { Editor } from "@tiptap/core";
-import type { IconName } from "../../../../../../../core/src/admin/icons";
+import type { IconName } from "@core/admin/icons";
 
 export type Control = {
   feature: string;

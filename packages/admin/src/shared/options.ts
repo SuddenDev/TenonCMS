@@ -1,11 +1,7 @@
-import type { ClientRegistry } from "../../../core/src/admin/browser/lazy-mount.ts";
+import type { ClientRegistry } from "@core/admin/browser/lazy-mount.ts";
 import type { InjectionKey, Ref, ShallowRef } from "vue";
 import type { Session } from "./api";
-import type {
-  AdminDescriptor,
-  TenonContext,
-  PageDescriptor,
-} from "../../../core/src/admin/index.d.ts";
+import type { AdminDescriptor, TenonContext, PageDescriptor } from "@core/admin/index.d.ts";
 import type { ExtensionData } from "./composables/useExtensionData";
 
 export const registryKey = Symbol() as InjectionKey<ClientRegistry>;

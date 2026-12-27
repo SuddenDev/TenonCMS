@@ -1,7 +1,7 @@
-import type { ArrayField, Block, BlocksField, Fields } from "../../../../core/src/schema";
-import { blocksOf } from "../../../../core/src/schema/traversal/blocks-of";
-import { itemFields } from "../../../../core/src/schema/traversal/item-fields";
-import type { LinkResolution } from "../../../../core/src/links/config/types";
+import type { ArrayField, Block, BlocksField, Fields } from "@core/schema";
+import { blocksOf } from "@core/schema/traversal/blocks-of";
+import { itemFields } from "@core/schema/traversal/item-fields";
+import type { LinkResolution } from "@core/links/config/types";
 import { normalize } from "./fields";
 import { linkHost } from "./links";
 

@@ -4,7 +4,7 @@ import { useMediaQuery } from "@vueuse/core";
 import { computed, provide, ref, shallowRef, watch, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
-import type { StoredTranslations } from "../../../../../core/src/translations/types";
+import type { StoredTranslations } from "@core/translations/types";
 import { client, schema } from "@/shared/api";
 import { can } from "@/shared/access";
 import { localeLabel } from "@/shared/locale";

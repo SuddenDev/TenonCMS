@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import type { Job } from "../../../../../core/src/jobs/types";
+import type { Job } from "@core/jobs/types";
 import { schema } from "@/shared/api";
 import { text } from "@/shared/i18n";
 import { useTimeZone } from "@/shared/composables/useTimeZone";

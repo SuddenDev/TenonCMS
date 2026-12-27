@@ -1,4 +1,4 @@
-import type { PageDescriptor } from "../../../../core/src/admin/index.d.ts";
+import type { PageDescriptor } from "@core/admin/index.d.ts";
 
 declare module "vue-router" {
   interface RouteMeta {

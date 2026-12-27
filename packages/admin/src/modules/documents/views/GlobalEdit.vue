@@ -12,7 +12,7 @@ import DocActions from "@/modules/documents/components/DocActions.vue";
 import VersionHistory from "@/modules/documents/components/VersionHistory.vue";
 import StatusBadges from "@/modules/documents/components/StatusBadges.vue";
 import { useTranslations } from "@/modules/documents/composables/useTranslations";
-import type { SyncChoice } from "../../../../../core/src/content/writes/sync-structure";
+import type { SyncChoice } from "@core/content/writes/sync-structure";
 import { useLock } from "@/modules/documents/composables/useLock";
 import LockNotice from "@/modules/documents/components/LockNotice.vue";
 import ScheduledNotice from "@/modules/documents/components/ScheduledNotice.vue";

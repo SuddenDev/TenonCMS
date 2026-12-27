@@ -3,7 +3,7 @@ import { computed, inject, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { text } from "@/shared/i18n";
 import type { Field } from "@/shared/api";
-import { blocksOf } from "../../../../../../core/src/schema/traversal/blocks-of";
+import { blocksOf } from "@core/schema/traversal/blocks-of";
 import { focusKey } from "@/modules/documents/fields";
 import { type Item, itemChain, type ListField, nestedLists } from "@/modules/documents/items";
 import { useItemTree } from "@/modules/documents/composables/useItemTree";

@@ -2,7 +2,7 @@
 import { useEventListener } from "@vueuse/core";
 import { ConfigProvider, ToolbarButton, ToolbarRoot } from "reka-ui";
 import { onBeforeUnmount, ref, watch } from "vue";
-import type { AdminBarContext } from "../../../core/src/admin/index.d.ts";
+import type { AdminBarContext } from "@core/admin/index.d.ts";
 import X from "@lucide/vue/dist/esm/icons/x.mjs";
 import { Button } from "@/shared/components/ui/button";
 import { headroom, type HeadroomState } from "./headroom";

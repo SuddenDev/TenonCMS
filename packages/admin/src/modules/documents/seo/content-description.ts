@@ -1,5 +1,5 @@
-import type { Fields } from "../../../../../core/src/schema";
-import { itemFields } from "../../../../../core/src/schema/traversal/item-fields";
+import type { Fields } from "@core/schema";
+import { itemFields } from "@core/schema/traversal/item-fields";
 
 type Node = { type?: string; text?: string; content?: Node[] };
 

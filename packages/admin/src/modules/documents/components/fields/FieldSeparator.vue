@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Text } from "../../../../../../core/src/admin/index.d.ts";
+import type { Text } from "@core/admin/index.d.ts";
 import { text } from "@/shared/i18n";
 import { Separator } from "@/shared/components/ui/separator";
 

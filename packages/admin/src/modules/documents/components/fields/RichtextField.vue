@@ -34,25 +34,19 @@ import LinkDialog from "./richtext/LinkDialog.vue";
 import { decorateReferences } from "./richtext/decorate";
 import { useLocale } from "@/shared/composables/useLocale";
 import { controls } from "./richtext/controls";
-import { loadClientRef } from "../../../../../../core/src/admin/browser/lazy-mount";
+import { loadClientRef } from "@core/admin/browser/lazy-mount";
 import {
   classPlaces,
   RICHTEXT_DEFAULTS,
   richtextExtensions,
-} from "../../../../../../core/src/richtext/runtime/extensions";
-import {
-  storedRichtext,
-  richtextReferences,
-} from "../../../../../../core/src/richtext/runtime/walk";
-import {
-  checkRichtextContent,
-  pruneRichtext,
-} from "../../../../../../core/src/richtext/runtime/validation";
+} from "@core/richtext/runtime/extensions";
+import { storedRichtext, richtextReferences } from "@core/richtext/runtime/walk";
+import { checkRichtextContent, pruneRichtext } from "@core/richtext/runtime/validation";
 import type {
   RichtextBrowserExtension,
   RichtextControl,
   RichtextDocument,
-} from "../../../../../../core/src/richtext/config/types";
+} from "@core/richtext/config/types";
 
 // Field context
 const props = defineProps<FieldProps<"richtext">>();

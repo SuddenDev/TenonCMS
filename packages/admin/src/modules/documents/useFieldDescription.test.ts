@@ -1,7 +1,7 @@
 import { effectScope, nextTick, ref } from "vue";
 import { expect, it } from "vitest";
 import { useFieldDescription } from "./useFieldDescription";
-import type { FieldDescription } from "../../../../core/src/admin/index.d.ts";
+import type { FieldDescription } from "@core/admin/index.d.ts";
 
 const context = (value: number) => ({
   value,

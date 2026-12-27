@@ -2,12 +2,9 @@
 import { undoDepth } from "@tiptap/pm/history";
 import { afterEach, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
-import {
-  RICHTEXT_FEATURES,
-  richtextExtensions,
-} from "../../../../../../../core/src/richtext/runtime/extensions";
-import { storedRichtext } from "../../../../../../../core/src/richtext/runtime/walk";
-import type { RichtextDocument } from "../../../../../../../core/src/richtext/config/types";
+import { RICHTEXT_FEATURES, richtextExtensions } from "@core/richtext/runtime/extensions";
+import { storedRichtext } from "@core/richtext/runtime/walk";
+import type { RichtextDocument } from "@core/richtext/config/types";
 import { decorateReferences } from "./decorate";
 
 let editor: Editor | undefined;

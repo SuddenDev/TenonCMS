@@ -1,6 +1,6 @@
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
-import type { Collection } from "../../../../../core/src/schema";
+import type { Collection } from "@core/schema";
 import { can } from "@/shared/access";
 import { client, CmsError } from "@/shared/api";
 import { usePerspective } from "@/shared/composables/usePerspective";

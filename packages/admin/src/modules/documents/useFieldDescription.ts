@@ -4,12 +4,9 @@ import type {
   FieldDescription,
   FieldDescriptionContext,
   Text,
-} from "../../../../core/src/admin/index.d.ts";
-import {
-  loadClientRef,
-  type ClientRegistry,
-} from "../../../../core/src/admin/browser/lazy-mount.ts";
-import { isRef, isText } from "../../../../core/src/admin/describe/registration-checks.ts";
+} from "@core/admin/index.d.ts";
+import { loadClientRef, type ClientRegistry } from "@core/admin/browser/lazy-mount.ts";
+import { isRef, isText } from "@core/admin/describe/registration-checks.ts";
 
 /** Loads browser help once per reference and evaluates it against current unsaved data. */
 export function useFieldDescription(

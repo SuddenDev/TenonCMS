@@ -1,5 +1,5 @@
 import { ref, watch } from "vue";
-import type { Collection } from "../../../../../core/src/schema";
+import type { Collection } from "@core/schema";
 import { client } from "@/shared/api";
 import { titleField } from "@/modules/documents/fields";
 

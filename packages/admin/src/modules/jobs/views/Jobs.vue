@@ -4,7 +4,7 @@ import { useIntervalFn } from "@vueuse/core";
 import { computed, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
-import type { CronEntry, Job, JobStatus } from "../../../../../core/src/jobs/types";
+import type { CronEntry, Job, JobStatus } from "@core/jobs/types";
 import { client, schema } from "@/shared/api";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";

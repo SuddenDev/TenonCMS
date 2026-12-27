@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import type { CronEntry } from "../../../../../core/src/jobs/types";
+import type { CronEntry } from "@core/jobs/types";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { formatDateTime } from "@/shared/utils";
 import DataTable from "@/shared/components/data-table/DataTable.vue";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Job } from "../../../../core/src/jobs/types";
+import type { Job } from "@core/jobs/types";
 import {
   groupByDoc,
   groupSchedules,

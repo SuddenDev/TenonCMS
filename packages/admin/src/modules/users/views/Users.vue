@@ -4,7 +4,7 @@ import { computed, onMounted, provide, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { toast } from "vue-sonner";
-import type { Invite, InviteResult } from "../../../../../core/src/client";
+import type { Invite, InviteResult } from "@core/client";
 import { client } from "@/shared/api";
 import {
   Icon,

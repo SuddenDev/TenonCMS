@@ -1,5 +1,5 @@
-import { isPreviewMessage } from "../../../../../core/src/preview/runtime/message.ts";
-import type { DraftRichtext, Excluded } from "../../../../../core/src/preview/config/types.ts";
+import { isPreviewMessage } from "@core/preview/runtime/message.ts";
+import type { DraftRichtext, Excluded } from "@core/preview/config/types.ts";
 import { onScopeDispose } from "vue";
 import { schema } from "@/shared/api";
 

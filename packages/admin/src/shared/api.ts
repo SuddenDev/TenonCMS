@@ -1,13 +1,13 @@
-import type { AdminDescriptor } from "../../../core/src/admin/index.d.ts";
+import type { AdminDescriptor } from "@core/admin/index.d.ts";
 import { ref } from "vue";
-import { createClient } from "../../../core/src/client";
-import type { Schema } from "../../../core/src/schema";
-import type { RichtextOutput } from "../../../core/src/richtext/config/output";
-import type { Role } from "../../../core/src/users/roles";
+import { createClient } from "@core/client";
+import type { Schema } from "@core/schema";
+import type { RichtextOutput } from "@core/richtext/config/output";
+import type { Role } from "@core/users/roles";
 
-export { SLUG_PATTERN, slugify } from "../../../core/src/helpers/slugify";
-export { seoMeta } from "../../../core/src/helpers/seo-meta";
-export { CmsError, LOCK_TTL } from "../../../core/src/client";
+export { SLUG_PATTERN, slugify } from "@core/helpers/slugify";
+export { seoMeta } from "@core/helpers/seo-meta";
+export { CmsError, LOCK_TTL } from "@core/client";
 export type {
   AgentToken,
   ConnectedAgent,
@@ -17,8 +17,8 @@ export type {
   Session,
   Version,
   VersionWithData,
-} from "../../../core/src/client";
-export type { Block, Data, Field, Fields, Layout, MediaRead } from "../../../core/src/schema";
+} from "@core/client";
+export type { Block, Data, Field, Fields, Layout, MediaRead } from "@core/schema";
 
 const http = createClient<{ schema: Schema }>();
 // TypeScript cannot compare the generic options of both clients, so the reads are cast.

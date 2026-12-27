@@ -1,6 +1,6 @@
 import { useStorage } from "@vueuse/core";
 import { computed } from "vue";
-import type { Collection } from "../../../../../../core/src/schema";
+import type { Collection } from "@core/schema";
 import {
   availableColumns,
   defaultColumns,

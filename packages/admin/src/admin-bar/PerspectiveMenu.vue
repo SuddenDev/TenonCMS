@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ToolbarButton } from "reka-ui";
-import type { AdminBarContext } from "../../../core/src/admin/index.d.ts";
+import type { AdminBarContext } from "@core/admin/index.d.ts";
 // Deep per-icon import, an exception to the lazy `Icon.vue` rule: the bar MUST NOT load Icon.vue's chunk with every icon for its own glyphs.
 import ChevronDown from "@lucide/vue/dist/esm/icons/chevron-down.mjs";
 import { Button } from "@/shared/components/ui/button";

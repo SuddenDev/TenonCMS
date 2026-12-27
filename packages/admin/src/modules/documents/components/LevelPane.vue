@@ -45,7 +45,7 @@ import LevelScope from "@/modules/documents/components/LevelScope.vue";
 import NestedCount from "@/modules/documents/components/NestedCount.vue";
 import { changeViewKey, titleField } from "@/modules/documents/fields";
 import { populatedFiles, populateFor } from "@/modules/documents/table/cells";
-import type { Job } from "../../../../../core/src/jobs/types";
+import type { Job } from "@core/jobs/types";
 import type { TableColumn } from "@/modules/documents/table/columns";
 import { buildWhere } from "@/modules/documents/table/query";
 import { putFilter, type TableFilter } from "@/modules/documents/table/filters";

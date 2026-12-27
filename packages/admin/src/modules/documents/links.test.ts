@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Fields } from "../../../../core/src/schema";
+import type { Fields } from "@core/schema";
 import { linkReferences, linkHost, offersFile, urlFromText } from "./links";
 
 describe("urlFromText", () => {

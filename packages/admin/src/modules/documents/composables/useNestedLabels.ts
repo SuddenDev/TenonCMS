@@ -1,5 +1,5 @@
 import { useI18n } from "vue-i18n";
-import type { Collection } from "../../../../../core/src/schema";
+import type { Collection } from "@core/schema";
 import { text } from "@/shared/i18n";
 
 /**

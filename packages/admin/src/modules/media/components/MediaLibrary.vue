@@ -23,8 +23,8 @@ import {
   BreadcrumbSeparator,
 } from "@/shared/components/ui/breadcrumb";
 import { Button } from "@/shared/components/ui/button";
-import { cleanFolder, cleanName } from "../../../../../core/src/media/library/names";
-import { folderContains, moveDestination } from "../../../../../core/src/media/library/selection";
+import { cleanFolder, cleanName } from "@core/media/library/names";
+import { folderContains, moveDestination } from "@core/media/library/selection";
 import { useFileHandler, type FileWithPath } from "../composables/useFileHandler";
 import { useDropZone } from "../composables/useDropZone";
 import {

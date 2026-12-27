@@ -30,10 +30,7 @@ import {
 } from "@/shared/components/ui/dropdown-menu";
 import { type localeStatus, localeDialog } from "@/modules/documents/locale-status";
 import { structureDialog, type StructureMenu } from "@/modules/documents/sync-structure";
-import type {
-  StructureCounts,
-  SyncChoice,
-} from "../../../../../core/src/content/writes/sync-structure";
+import type { StructureCounts, SyncChoice } from "@core/content/writes/sync-structure";
 
 // The "…" menu of a document or global. Every language action asks first and then emits.
 // `history`: offers the version history. `duplicate`: offers a copy of the document. `languages`: the states from `localeStatus()`; without them the language

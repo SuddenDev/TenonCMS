@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { Fields } from "../../../../../core/src/schema";
+import type { Fields } from "@core/schema";
 import { contentDescription } from "./content-description";
 
 const paragraph = (text: string) => ({ type: "paragraph", content: [{ type: "text", text }] });

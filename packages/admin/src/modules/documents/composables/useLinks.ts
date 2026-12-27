@@ -1,8 +1,8 @@
 import { computed, inject, type InjectionKey, provide, reactive, watch } from "vue";
 import { client, type Fields } from "@/shared/api";
 import { useLocale } from "@/shared/composables/useLocale";
-import type { LinkReference, LinkResolution } from "../../../../../core/src/links/config/types";
-import { linkKey } from "../../../../../core/src/links/runtime/value";
+import type { LinkReference, LinkResolution } from "@core/links/config/types";
+import { linkKey } from "@core/links/runtime/value";
 import { linkReferences } from "@/modules/documents/links";
 import type { ResolveLink } from "@/modules/documents/items";
 

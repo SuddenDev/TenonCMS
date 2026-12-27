@@ -2,7 +2,7 @@ import { withLinkedDeletion } from "@/shared/linked-deletion";
 import { computed, ref } from "vue";
 import { client, schema } from "@/shared/api";
 import { hasStructure, type StructureMenu } from "@/modules/documents/sync-structure";
-import type { SyncChoice } from "../../../../../core/src/content/writes/sync-structure";
+import type { SyncChoice } from "@core/content/writes/sync-structure";
 import { useLocale } from "@/shared/composables/useLocale";
 import { usePerspective } from "@/shared/composables/usePerspective";
 import { type LocaleRow, localeStatus, rowState } from "@/modules/documents/locale-status";

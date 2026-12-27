@@ -3,7 +3,7 @@ import { computed, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { client } from "@/shared/api";
 import { structureChanges } from "@/modules/documents/sync-structure";
-import type { AppliedStructure } from "../../../../../core/src/content/writes/sync-structure";
+import type { AppliedStructure } from "@core/content/writes/sync-structure";
 import {
   AlertDialog,
   AlertDialogAction,

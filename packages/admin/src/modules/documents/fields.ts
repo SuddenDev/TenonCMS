@@ -1,9 +1,9 @@
 import { can } from "@/shared/access";
 import { toRaw, type InjectionKey, type Ref } from "vue";
 import type { RouteLocationRaw } from "vue-router";
-import { matchCondition } from "../../../../core/src/schema/condition";
-import { itemFields } from "../../../../core/src/schema/traversal/item-fields";
-import type { Collection, Field, Fields } from "../../../../core/src/schema";
+import { matchCondition } from "@core/schema/condition";
+import { itemFields } from "@core/schema/traversal/item-fields";
+import type { Collection, Field, Fields } from "@core/schema";
 
 /** Field shown as a document's title in lists and page titles. */
 export function titleField(collection: Pick<Collection, "titleField" | "fields">) {

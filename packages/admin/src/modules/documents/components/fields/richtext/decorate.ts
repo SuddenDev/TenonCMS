@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/core";
-import type { RichtextDocument } from "../../../../../../../core/src/richtext/config/types";
-import { richtextReferences } from "../../../../../../../core/src/richtext/runtime/walk";
+import type { RichtextDocument } from "@core/richtext/config/types";
+import { richtextReferences } from "@core/richtext/runtime/walk";
 
 /** Applies URL decoration to current content without replacing text, selection or undo history. */
 export function decorateReferences(editor: Editor, document: RichtextDocument) {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { AGENT_TOKEN_DAYS, DAY_IN_SECONDS } from "../../../../../core/src/agent-tokens/types";
+import { AGENT_TOKEN_DAYS, DAY_IN_SECONDS } from "@core/agent-tokens/types";
 import { client, type AgentToken, type NewAgentToken } from "@/shared/api";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";

@@ -1,8 +1,8 @@
 import { computed, inject } from "vue";
 import { useRoute } from "vue-router";
-import { groupMenu } from "../../../../core/src/admin/browser/menu";
-import type { IconName } from "../../../../core/src/admin/icons";
-import type { Nav } from "../../../../core/src/admin/index.d.ts";
+import { groupMenu } from "@core/admin/browser/menu";
+import type { IconName } from "@core/admin/icons";
+import type { Nav } from "@core/admin/index.d.ts";
 import { schema } from "@/shared/api";
 import { can } from "@/shared/access";
 import { i18n, text } from "@/shared/i18n";

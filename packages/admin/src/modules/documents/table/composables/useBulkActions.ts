@@ -1,8 +1,8 @@
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
-import type { BulkAction } from "../../../../../../core/src/collections/endpoints/bulk.endpoint";
-import type { LinkedReference } from "../../../../../../core/src/errors";
+import type { BulkAction } from "@core/collections/endpoints/bulk.endpoint";
+import type { LinkedReference } from "@core/errors";
 import { client } from "@/shared/api";
 import { confirmLinkedDeletion } from "@/shared/linked-deletion";
 

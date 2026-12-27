@@ -1,5 +1,5 @@
 import { computed, type InjectionKey, nextTick, onScopeDispose } from "vue";
-import type { Collection } from "../../../../../core/src/schema";
+import type { Collection } from "@core/schema";
 import { inView, scrollerOf, usePointerDrag } from "@/shared/composables/usePointerDrag";
 import type { LevelStep } from "@/modules/documents/composables/useLevelChain";
 import { useTreeMove } from "@/modules/documents/composables/useTreeMove";

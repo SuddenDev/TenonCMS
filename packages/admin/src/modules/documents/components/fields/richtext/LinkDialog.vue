@@ -11,7 +11,7 @@ import {
 import { Button } from "@/shared/components/ui/button";
 import { injectLinks } from "@/modules/documents/composables/useLinks";
 import LinkInput from "../LinkInput.vue";
-import { isLinkSuffix, withSuffix } from "../../../../../../../core/src/links/runtime/url";
+import { isLinkSuffix, withSuffix } from "@core/links/runtime/url";
 
 /** The attributes of a link mark. A URL link holds its suffix in `href`; only a reference has `suffix`. */
 const props = defineProps<{ attrs: Record<string, any> }>();

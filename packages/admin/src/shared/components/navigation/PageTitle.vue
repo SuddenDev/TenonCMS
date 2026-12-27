@@ -1,13 +1,8 @@
 <script setup lang="ts">
 import { computed, inject, shallowRef, watch } from "vue";
 import { useRoute } from "vue-router";
-import type {
-  ClientRef,
-  Crumb,
-  Mount as MountFn,
-  PageHeader,
-} from "../../../../../core/src/admin/index.d.ts";
-import { loadClientRef } from "../../../../../core/src/admin/browser/lazy-mount.ts";
+import type { ClientRef, Crumb, Mount as MountFn, PageHeader } from "@core/admin/index.d.ts";
+import { loadClientRef } from "@core/admin/browser/lazy-mount.ts";
 import AppBreadcrumbs from "@/shared/components/navigation/AppBreadcrumbs.vue";
 import Mount from "@/shared/components/Mount.vue";
 import { useBreadcrumbs } from "@/shared/composables/useBreadcrumbs";
