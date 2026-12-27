@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { useLocale } from "@/shared";
+import { useLocale } from "@/shared/composables/useLocale";
 import Icon from "@/shared/components/Icon.vue";
 import { localeLabel } from "@/shared/locale";
 import { Button } from "@/shared/components/ui/button";

@@ -8,7 +8,9 @@ import type { StoredTranslations } from "@core/translations/types";
 import { client, schema } from "@/shared/api";
 import { can } from "@/shared/access";
 import { localeLabel } from "@/shared/locale";
-import { Icon, Pane, PaneMenu, PaneMenuItem, PaneMenuLabel, usePerspective } from "@/shared";
+import { Pane, PaneMenu, PaneMenuItem, PaneMenuLabel } from "@/shared/components/pane";
+import { usePerspective } from "@/shared/composables/usePerspective";
+import Icon from "@/shared/components/Icon.vue";
 import { useLock } from "@/modules/documents/composables/useLock";
 import NoTexts from "../components/NoTexts.vue";
 import {

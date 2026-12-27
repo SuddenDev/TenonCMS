@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createApp, h, nextTick, ref, type App } from "vue";
 import { toast } from "vue-sonner";
-import { useLocale } from "@/shared";
+import { useLocale } from "@/shared/composables/useLocale";
 import { client, schema } from "@/shared/api";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { pendingConfirm } from "@/shared/composables/useAction";

@@ -15,11 +15,11 @@ import {
   PaneMenuOptions,
   PaneMenuSkeleton,
   PaneSearch,
-  Icon,
   type PaneLayout,
   type PaneSort,
-  useStacked,
-} from "@/shared";
+} from "@/shared/components/pane";
+import { useStacked } from "@/shared/composables/usePanes";
+import Icon from "@/shared/components/Icon.vue";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { Button } from "@/shared/components/ui/button";
 import {

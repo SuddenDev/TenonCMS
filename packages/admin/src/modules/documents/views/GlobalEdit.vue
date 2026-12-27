@@ -21,7 +21,9 @@ import { useSchedules } from "@/modules/documents/composables/useSchedules";
 import { useUnsavedGuard } from "@/modules/documents/composables/useUnsavedGuard";
 import PreviewButtons from "@/modules/preview/components/PreviewButtons.vue";
 import PaneActionsSeparator from "@/shared/components/pane/PaneActionsSeparator.vue";
-import { Pane, useLocale, usePerspective } from "@/shared";
+import { Pane } from "@/shared/components/pane";
+import { useLocale } from "@/shared/composables/useLocale";
+import { usePerspective } from "@/shared/composables/usePerspective";
 import { Button } from "@/shared/components/ui/button";
 
 // `previewing`: the pane sits next to the preview, so it shows no preview button.

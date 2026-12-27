@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue";
 import { Translation, useI18n } from "vue-i18n";
 import { text } from "@/shared/i18n";
 import { client, schema } from "@/shared/api";
-import { Pane, PaneMenu, PaneMenuItem, PaneMenuLabel } from "@/shared";
+import { Pane, PaneMenu, PaneMenuItem, PaneMenuLabel } from "@/shared/components/pane";
 import { titleField } from "@/modules/documents/fields";
 import { type PageDocument, type PageRow, keyOf, pageRows } from "@/modules/preview/page-rows";
 

@@ -1,6 +1,6 @@
 import { computed } from "vue";
 import type { Collection } from "@core/schema";
-import { useLocale } from "@/shared";
+import { useLocale } from "@/shared/composables/useLocale";
 
 /**
  * The language of a document list. A localized collection lists the active language with fallback, so every row has a

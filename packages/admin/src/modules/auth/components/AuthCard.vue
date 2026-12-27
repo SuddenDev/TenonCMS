@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import { useBrand, Themed, Icon } from "@/shared";
+import { useBrand } from "@/shared/composables/useBrand";
+import Themed from "@/shared/components/Themed.vue";
+import Icon from "@/shared/components/Icon.vue";
 import { adminLocaleNames, useAdminLocale } from "@/shared/i18n";
 import {
   Card,

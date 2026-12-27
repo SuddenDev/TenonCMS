@@ -8,7 +8,8 @@ import { can, canAll } from "@/shared/access";
 import { client, schema } from "@/shared/api";
 import { text } from "@/shared/i18n";
 import { CONTENT } from "@/shared/options";
-import { Icon, Pane } from "@/shared";
+import { Pane } from "@/shared/components/pane";
+import Icon from "@/shared/components/Icon.vue";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import DataTable, {
   type DataTableColumn,

@@ -2,7 +2,8 @@
 import { registerPreviewTab } from "../composables/usePreviewChannel";
 import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { Icon, Pane } from "@/shared";
+import { Pane } from "@/shared/components/pane";
+import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Switch } from "@/shared/components/ui/switch";

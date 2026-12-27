@@ -2,7 +2,8 @@
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
-import { Icon, useLocale } from "@/shared";
+import { useLocale } from "@/shared/composables/useLocale";
+import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import WithTooltip from "@/shared/components/WithTooltip.vue";
 import { safeUrl } from "../composables/usePreviewChannel";

@@ -7,14 +7,14 @@ import { toast } from "vue-sonner";
 import type { Invite, InviteResult } from "@core/client";
 import { client } from "@/shared/api";
 import {
-  Icon,
   Pane,
   PaneMenu,
   PaneMenuItem,
   PaneMenuLabel,
   PaneMenuSkeleton,
   PaneSearch,
-} from "@/shared";
+} from "@/shared/components/pane";
+import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import LinkDialog from "../components/LinkDialog.vue";
 import UserStatus from "../components/UserStatus.vue";

@@ -44,7 +44,11 @@ import { useNestedLabels } from "@/modules/documents/composables/useNestedLabels
 import { useListLocale } from "@/modules/documents/composables/useListLocale";
 import { writeState } from "@/modules/documents/table/url-state";
 import { canNest, levelOf, levelQuery, levelRoute, parentIdOf } from "@/modules/documents/nested";
-import { Pane, Icon, useLocale, usePerspective, useStacked } from "@/shared";
+import { Pane } from "@/shared/components/pane";
+import { useLocale } from "@/shared/composables/useLocale";
+import { usePerspective } from "@/shared/composables/usePerspective";
+import { useStacked } from "@/shared/composables/usePanes";
+import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import PaneActionsSeparator from "@/shared/components/pane/PaneActionsSeparator.vue";

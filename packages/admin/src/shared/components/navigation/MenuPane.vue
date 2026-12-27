@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import { Pane } from "@/shared";
+import { Pane } from "@/shared/components/pane";
 import ContentMenu from "./ContentMenu.vue";
 
 const { t } = useI18n();

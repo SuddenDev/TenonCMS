@@ -22,23 +22,20 @@ import {
   SheetTrigger,
 } from "@/shared/components/ui/sheet";
 
-import {
-  useBrand,
-  providePanes,
-  NavUser,
-  MenuPane,
-  PageTitle,
-  Themed,
-  Icon,
-  Pane,
-  usePerspective,
-  useBreadcrumbs,
-  useAppBar,
-  useLocale,
-  useLocaleFromRoute,
-  localeLabel,
-  type Perspective,
-} from "@/shared";
+import { useBrand } from "@/shared/composables/useBrand";
+import { providePanes } from "@/shared/composables/usePanes";
+import { Pane } from "@/shared/components/pane";
+import { usePerspective } from "@/shared/composables/usePerspective";
+import { useBreadcrumbs } from "@/shared/composables/useBreadcrumbs";
+import { useAppBar } from "@/shared/composables/useMenu";
+import { useLocale, useLocaleFromRoute } from "@/shared/composables/useLocale";
+import { localeLabel } from "@/shared/locale";
+import { type Perspective } from "@/shared/api";
+import NavUser from "@/shared/components/navigation/NavUser.vue";
+import MenuPane from "@/shared/components/navigation/MenuPane.vue";
+import PageTitle from "@/shared/components/navigation/PageTitle.vue";
+import Themed from "@/shared/components/Themed.vue";
+import Icon from "@/shared/components/Icon.vue";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { useAction } from "@/shared/composables/useAction";
 

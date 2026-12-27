@@ -5,7 +5,8 @@ import { createApp, defineComponent, h, ref, type App } from "vue";
 import { createMemoryHistory, createRouter, RouterView } from "vue-router";
 import { client, CmsError, schema } from "@/shared/api";
 import { i18n } from "@/shared/i18n";
-import { providePanes, useLocale } from "@/shared";
+import { providePanes } from "@/shared/composables/usePanes";
+import { useLocale } from "@/shared/composables/useLocale";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import GlobalEdit from "./GlobalEdit.vue";
 

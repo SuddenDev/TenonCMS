@@ -2,7 +2,8 @@
 import { useHead } from "@unhead/vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
-import { Icon, Pane } from "@/shared";
+import { Pane } from "@/shared/components/pane";
+import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 
 const props = withDefaults(

@@ -6,7 +6,7 @@ import { useRoute, useRouter } from "vue-router";
 import { schema } from "@/shared/api";
 import { text } from "@/shared/i18n";
 import { CONTENT } from "@/shared/options";
-import { Pane } from "@/shared";
+import { Pane } from "@/shared/components/pane";
 import DragMarker from "@/shared/components/DragMarker.vue";
 import { useStacked } from "@/shared/composables/usePanes";
 import { reloadKey } from "@/modules/documents/fields";

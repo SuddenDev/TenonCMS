@@ -7,7 +7,7 @@ import { toast } from "vue-sonner";
 import { type ImportMode, readArchiveManifest } from "@core/transfer/format";
 import { client, CmsError, schema } from "@/shared/api";
 import { text } from "@/shared/i18n";
-import { useLocale } from "@/shared";
+import { useLocale } from "@/shared/composables/useLocale";
 import { allColumns } from "@/modules/documents/table/columns";
 import { useCsvExport } from "@/modules/documents/table/composables/useCsvExport";
 import { askConfirm } from "@/shared/composables/useAction";

@@ -2,7 +2,7 @@ import { computed, inject } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import { client, schema } from "@/shared/api";
-import { useLocale } from "@/shared";
+import { useLocale } from "@/shared/composables/useLocale";
 import { askConfirm } from "@/shared/composables/useAction";
 import { localeLabel } from "@/shared/locale";
 import { ownerKey } from "@/modules/documents/fields";
