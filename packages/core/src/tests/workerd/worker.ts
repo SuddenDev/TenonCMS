@@ -54,6 +54,14 @@ export const cms = defineCms({
       },
     },
     logs: { fields: { message: { type: "text" } } },
+    sections: {
+      orderable: true,
+      nested: { parent: "parent" },
+      fields: {
+        title: { type: "text" },
+        parent: { type: "relation", collection: "sections", onDelete: "restrict" },
+      },
+    },
   },
 });
 

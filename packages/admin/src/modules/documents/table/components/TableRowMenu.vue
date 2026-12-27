@@ -12,9 +12,10 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 
-// The actions of one row. Duplicate and delete show only when the user MAY do them.
-defineProps<{ row: Record<string, any>; collection: Collection }>();
-const emit = defineEmits<{ open: []; duplicate: []; remove: [] }>();
+// The actions of one row. Each shows only when the user MAY do it. `addNested`: the text of the action that adds a
+// document inside this one, for a nested collection.
+defineProps<{ row: Record<string, any>; collection: Collection; addNested?: string }>();
+const emit = defineEmits<{ open: []; duplicate: []; "add-nested": []; remove: [] }>();
 const { t } = useI18n();
 </script>
 
@@ -41,6 +42,13 @@ const { t } = useI18n();
         @select="emit('duplicate')"
       >
         <Icon name="copy" />{{ t("documents.duplicate") }}
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        v-if="addNested && can(collection, 'create')"
+        :data-testid="`nested-add-${row.id}`"
+        @select="emit('add-nested')"
+      >
+        <Icon name="plus" />{{ addNested }}
       </DropdownMenuItem>
       <template v-if="can(collection, 'delete', row)">
         <DropdownMenuSeparator />

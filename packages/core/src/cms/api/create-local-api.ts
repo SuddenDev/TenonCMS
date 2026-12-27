@@ -10,6 +10,7 @@ import {
 import { findLocal } from "../../collections/operations/local/find.local.ts";
 import { findOneLocal } from "../../collections/operations/local/find-one.local.ts";
 import { countLocal } from "../../collections/operations/local/count.local.ts";
+import { countNestedLocal } from "../../collections/operations/local/count-nested.local.ts";
 import { alternatesAtLocal } from "../../collections/operations/local/alternates-at.local.ts";
 import { findByIdLocal } from "../../collections/operations/local/find-by-id.local.ts";
 import { createLocal } from "../../collections/operations/local/create.local.ts";
@@ -55,6 +56,7 @@ export function createLocalApi(core: Core, scope: Scope): LocalApi {
     find: findLocal(core, scope),
     findOne: findOneLocal(core, scope),
     count: countLocal(core, scope),
+    countNested: countNestedLocal(core, scope),
     findById: findByIdLocal(core, scope),
     alternatesAt: alternatesAtLocal(core, scope),
     create: trackWrite(scope, createLocal(core, scope)),

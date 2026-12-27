@@ -18,7 +18,11 @@ An instance manages documents, globals and media. The same content can have publ
 
 **Deletion effect**: A content change required by deleting referenced content, such as clearing a reference or cascading another deletion.
 
-**Custom order**: The order editors give the documents of an `orderable` collection by hand. A reorder puts one document directly before or after another. Documents that no reorder has placed come first, newest first. It is not content: it has no draft, no version and no locale.
+**Custom order**: The order editors give the documents of an `orderable` collection by hand. A reorder puts one document directly before or after another. Documents that no reorder has placed come first, newest first. It is not content: it has no draft, no version and no locale. In a nested collection, a reorder stays within one level.
+
+**Nested collection**: A collection whose documents can sit inside another document of it, their parent (the `nested` option). In each locale, a published document needs a published parent, and a draft needs a parent with a version. A document with nested documents cannot be deleted.
+
+**Level**: The documents of a nested collection with the same parent, or without one: the top level. A localized document can sit in a different level per locale.
 
 **Content version**: A string that changes with every change of published content: a publish, an unpublish, a delete, a reorder or a media change. A draft save keeps it. A cache of rendered pages puts it into its key.
 

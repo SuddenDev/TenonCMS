@@ -3,6 +3,7 @@ import { computed, inject, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { slugify, SLUG_PATTERN } from "@/shared/api";
 import { useRelationTargets } from "@/modules/documents/composables/useRelationTargets";
+import { useParentMove } from "@/modules/documents/composables/useParentMove";
 import { ownerKey } from "@/modules/documents/fields";
 import type { FieldProps } from "./types";
 import FieldFrame from "./FieldFrame.vue";
@@ -86,9 +87,18 @@ const choices = computed(() => {
       p.translated && p.value !== id && !(own && (p.path === own || p.path.startsWith(`${own}/`))),
   );
 });
-function pick(id: unknown) {
-  if (parent) props.siblings.data[parent] = id || null;
+const move = useParentMove(() => ({
+  name: parent ?? "",
+  path: props.path?.includes(".") ? props.path.replace(/[^.]+$/, parent ?? "") : undefined,
+}));
+const titleOf = (value: unknown) => pages.value.find((p) => p.value === value)?.title;
+async function pick(id: unknown) {
   open.value = false;
+  if (!parent) return;
+  const from = (props.siblings.data[parent] as string | null | undefined) ?? null;
+  const to = typeof id === "string" && id ? id : null;
+  if (!(await move.confirmMove(from, to, { from: titleOf(from), to: titleOf(to) }))) return;
+  props.siblings.data[parent] = to;
 }
 </script>
 
@@ -99,7 +109,7 @@ function pick(id: unknown) {
       <PopoverAnchor as-child>
         <InputGroup class="h-9 rounded-md">
           <InputGroupAddon
-            class="ml-0.5 rounded-l-sm has-[>button]:ml-0.5"
+            class="ml-0.5 max-w-1/3 rounded-l-sm has-[>button]:ml-0.5"
             data-testid="slug-prefix"
           >
             <Tooltip v-if="parent">
@@ -112,9 +122,9 @@ function pick(id: unknown) {
                     :disabled="locked"
                     :aria-label="t('slug.changeParent')"
                     data-testid="slug-parent-trigger"
-                    class="text-muted-foreground hover:text-foreground h-auto cursor-pointer p-0 font-normal hover:bg-transparent dark:hover:bg-transparent"
+                    class="text-muted-foreground hover:text-foreground h-auto w-full cursor-pointer justify-start p-0 font-normal hover:bg-transparent dark:hover:bg-transparent"
                   >
-                    {{ prefix }}
+                    <span class="min-w-0 truncate">{{ prefix }}</span>
                   </Button>
                 </PopoverTrigger>
               </TooltipTrigger>

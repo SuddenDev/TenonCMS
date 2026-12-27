@@ -11,6 +11,15 @@ type Placement = { before: string } | { after: string };
 export type ShownOrder = { sort: string; locale?: string; fallback?: boolean };
 
 /**
+ * `read`: the language of the list, sent with a move in the custom order, so the server finds the level a nested
+ * document sits in as the list shows it. `replace`: the title and question before a move replaces the custom order.
+ */
+export type ReorderOptions = {
+  read?: () => { locale?: string; fallback?: boolean } | undefined;
+  replace?: () => { title: string; text: string } | undefined;
+};
+
+/**
  * Where a document lands that moves from `from` to `to` in `ids`: after the one it passes going down, before the one
  * it passes going up.
  */
@@ -50,22 +59,27 @@ export function useReorder(
   docs: Ref<Record<string, any>[]>,
   reload: () => unknown,
   hasOrder: Ref<boolean | undefined>,
+  options: ReorderOptions = {},
 ) {
   const { t } = i18n.global;
+  const replaceText = () =>
+    options.replace?.() ?? {
+      title: t("documents.replaceOrder"),
+      text: t("documents.replaceOrderText"),
+    };
 
   return async function reorder(from: number, to: number, shown?: ShownOrder) {
     const ids = docs.value.map((d) => String(d.id));
     if (from === to || !ids[from] || !ids[to]) return false;
     const replaces = shown && hasOrder.value;
-    if (
-      replaces &&
-      !(await askConfirm(t("documents.replaceOrder"), t("documents.replaceOrderText")))
-    )
-      return false;
+    if (replaces) {
+      const { title, text } = replaceText();
+      if (!(await askConfirm(title, text))) return false;
+    }
 
     docs.value = moveItem(docs.value, from, to);
     try {
-      await client.reorder(name, ids[from], placementOf(ids, from, to), shown);
+      await client.reorder(name, ids[from], placementOf(ids, from, to), shown ?? options.read?.());
       hasOrder.value = true;
       return true;
     } catch (e) {

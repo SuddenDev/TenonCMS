@@ -25,12 +25,13 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 
-// `disabled`: Publish has nothing to do. `busy`: a request runs, so the menu waits too.
+// `disabled`: Publish has nothing to do, or `reason` says why it cannot. `busy`: a request runs, so the menu waits too.
 // `canSchedule`, `canUnpublish`: the entries of the chevron menu. Without either, there is no chevron.
 // `localized`: the unpublish names the active language.
 // `scheduledAt`: when the scheduled publish of the active language runs. The button then opens the schedule instead.
 const props = defineProps<{
   disabled?: boolean;
+  reason?: string;
   busy?: boolean;
   canSchedule?: boolean;
   canUnpublish?: boolean;
@@ -69,7 +70,15 @@ const scheduledTitle = computed(
       <Icon name="calendar-clock" />
       {{ t("documents.publishScheduled") }}
     </Button>
-    <Button v-else type="button" size="sm" :disabled="disabled" @click="emit('publish')">
+    <Button
+      v-else
+      type="button"
+      size="sm"
+      :disabled="disabled"
+      :title="reason"
+      data-testid="doc-publish"
+      @click="emit('publish')"
+    >
       <Icon name="upload" />
       {{ t("documents.publish") }}
     </Button>
@@ -85,6 +94,7 @@ const scheduledTitle = computed(
           :class="tint"
           :disabled="busy"
           :aria-label="t('documents.publishOptions')"
+          data-testid="doc-publish-options"
         >
           <Icon name="chevron-down" />
         </Button>
@@ -94,7 +104,12 @@ const scheduledTitle = computed(
           <Icon name="clock" />
           {{ t("documents.schedule") }}
         </DropdownMenuItem>
-        <DropdownMenuItem v-if="canUnpublish" variant="destructive" @select="confirming = true">
+        <DropdownMenuItem
+          v-if="canUnpublish"
+          variant="destructive"
+          data-testid="doc-unpublish"
+          @select="confirming = true"
+        >
           <Icon name="circle-off" />
           {{ t("documents.unpublish") }}
         </DropdownMenuItem>
@@ -115,7 +130,11 @@ const scheduledTitle = computed(
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel>{{ t("common.cancel") }}</AlertDialogCancel>
-        <AlertDialogAction variant="destructive" @click="emit('unpublish')">
+        <AlertDialogAction
+          variant="destructive"
+          data-testid="doc-unpublish-confirm"
+          @click="emit('unpublish')"
+        >
           {{ t("documents.unpublish") }}
         </AlertDialogAction>
       </AlertDialogFooter>

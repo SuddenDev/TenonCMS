@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Env } from "../../http/middleware/types.ts";
 import type { Core } from "../../cms/runtime/types.ts";
+import type { LocalApi } from "../../schema/index.ts";
 import { errorReply, notFound, type ErrorReply } from "../../http/errors.ts";
 import { parseBody } from "../../http/parse-body.ts";
 import { validateInput } from "../../schema/validation/validate-input.ts";
@@ -29,7 +30,8 @@ const body = z.object({
 /**
  * `POST /collections/:name/bulk` with `{ action, ids, locale?, allowBrokenLinks? }`: publishes, unpublishes or deletes
  * each document through the local API, one after another, each in its own operation. One that fails does not stop the
- * others. A repeated id runs once.
+ * others. A repeated id runs once. In a nested collection, parents are published before, and unpublished and deleted after, the documents
+ * inside them, so a selection does not block itself.
  * @returns 200 with a {@link BulkResult}. A missing document fails with 404, as its own request would; `delete` of a
  * missing document is done. An invalid body answers 400.
  */
@@ -39,17 +41,55 @@ export function bulkEndpoint(core: Core) {
     const { action, ids, locale, allowBrokenLinks } = validateInput(body, await parseBody(c.req));
     const cms = c.var.cms;
 
-    const result: BulkResult = { done: [], failed: [] };
-    for (const id of new Set(ids)) {
+    const unique = [...new Set(ids)];
+    const parentKey = core.schema.collections[name].nested?.parent;
+    const parentsFirst = parentKey
+      ? await sortParentsFirst(cms, name, parentKey, unique, locale)
+      : unique;
+    const done = new Set<string>();
+    const failed = new Map<string, BulkFailure>();
+    for (const id of action === "publish" ? parentsFirst : [...parentsFirst].reverse()) {
       try {
         if (action === "delete") await cms.delete(name, id, { allowBrokenLinks });
         else if (!(await cms[action](name, id, { locale }))) throw notFound();
-        result.done.push(id);
+        done.add(id);
       } catch (error) {
         const { status, body } = await errorReply(core, error, c.req.raw);
-        result.failed.push({ id, status, ...body });
+        failed.set(id, { id, status, ...body });
       }
     }
+    const result: BulkResult = {
+      done: unique.filter((id) => done.has(id)),
+      failed: unique.flatMap((id) => failed.get(id) ?? []),
+    };
     return c.json(result);
   });
+}
+
+// Orders ids by how many of the others they sit inside, as drafts show it. Ids on the same level keep their order.
+async function sortParentsFirst(
+  cms: LocalApi,
+  collection: string,
+  parentKey: string,
+  ids: string[],
+  locale: string | undefined,
+) {
+  const drafts = cms.withDrafts();
+  const parents = new Map<string, string | null>();
+  for (const id of ids) {
+    const doc = await drafts
+      .findById(collection, id, { populate: false, locale, fallback: true })
+      // Without its parent a document keeps its place, and its own operation reports what is wrong.
+      .catch(() => undefined);
+    if (doc) parents.set(id, doc[parentKey] as string | null);
+  }
+
+  // `seen` ends the walk on a stored loop.
+  const depth = (id: string) => {
+    const seen = new Set<string>();
+    for (let at = parents.get(id); at && parents.has(at) && !seen.has(at); at = parents.get(at))
+      seen.add(at);
+    return seen.size;
+  };
+  return [...ids].sort((a, b) => depth(a) - depth(b));
 }

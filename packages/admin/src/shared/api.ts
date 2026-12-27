@@ -39,7 +39,13 @@ export const schema = ref<
     site?: string;
     admin?: AdminDescriptor;
     /** `translations`: the global `translations` holds the translations, not a site's own global. */
-    localization?: { locales: string[]; defaultLocale: string; translations?: boolean };
+    localization?: {
+      locales: string[];
+      defaultLocale: string;
+      /** Whether the site shows the default language where a translation is missing. */
+      fallback?: boolean;
+      translations?: boolean;
+    };
     roles?: Role[];
     email?: boolean;
     /** What reads return for rich text on the site. */

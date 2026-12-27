@@ -16,7 +16,14 @@ import {
   type Resolve,
   type Select,
 } from "./index.ts";
-import type { FilterKey, OrderableName, OrderKey, SortOf, WhereOf } from "./inference/where.ts";
+import type {
+  FilterKey,
+  NestedName,
+  OrderableName,
+  OrderKey,
+  SortOf,
+  WhereOf,
+} from "./inference/where.ts";
 import { checkSchema } from "./validation/check-schema.ts";
 import { dataSchema } from "./validation/build-data-schema.ts";
 import { relationPaths } from "./traversal/relation-paths.ts";
@@ -99,6 +106,12 @@ describe("where and sort types", () => {
     type Names = OrderableName<{ faq: { orderable: true }; posts: { orderable: false }; tags: {} }>;
     expectTypeOf<Names>().toEqualTypeOf<"faq">();
     expectTypeOf<OrderableName<Record<string, Collection>>>().toEqualTypeOf<string>();
+  });
+
+  it("names only nested collections for countNested, any in an untyped schema", () => {
+    type Names = NestedName<{ pages: { nested: { parent: "parent" } }; posts: {}; tags: {} }>;
+    expectTypeOf<Names>().toEqualTypeOf<"pages">();
+    expectTypeOf<NestedName<Record<string, Collection>>>().toEqualTypeOf<string>();
   });
 
   it("filters by whether a document has a place only in an orderable collection", () => {
@@ -1291,6 +1304,16 @@ it("infers link values, populated links, and excludes them from filters", () => 
 });
 
 describe("collection options", () => {
+  it("takes a field key as the nested parent field", () => {
+    defineCollection({
+      nested: { parent: "up" },
+      fields: { up: { type: "relation", collection: "c" } },
+    });
+    const fields = { up: { type: "relation", collection: "c" } } as const;
+    // @ts-expect-error not a field of the collection
+    defineCollection({ nested: { parent: "nope" }, fields });
+  });
+
   it("takes a field key as thumbnail field", () => {
     defineCollection({ thumbnailField: "hero", fields: { hero: { type: "image" } } });
     // @ts-expect-error not a field of the collection

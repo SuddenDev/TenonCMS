@@ -103,6 +103,9 @@ export function providePanes(row: Ref<HTMLElement | undefined>) {
   provide(key, { entries, list, collapsed, stacked, active, expanded, width });
 }
 
+/** Whether the row is too narrow for panes side by side, so only one shows. */
+export const useStacked = () => inject(key)!.stacked;
+
 /**
  * Registers a pane of `width` px (default `min`), resizable between `min` and `max`. A toggle pins the
  * editor's choice for the pane's lifetime. With `storageKey`, the browser keeps the width, shared by all panes with

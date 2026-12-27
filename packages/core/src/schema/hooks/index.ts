@@ -28,6 +28,7 @@ export type Slot<F> = F[] | Record<string, F>;
  * - `'create'`, `'update'`, `'delete'`: a collection write.
  * - `'read'`: `find`, `findOne` and `findById`, and documents loaded by `populate`.
  * - `'count'`: `count`. Only `beforeOperation` and `afterOperation` run; `result` is the number.
+ * - `'countNested'`: `countNested`. Only `beforeOperation` and `afterOperation` run; `result` is the counts by id.
  * - `'getGlobal'`, `'setGlobal'`: a global read or write.
  */
 export type Operation =
@@ -36,6 +37,7 @@ export type Operation =
   | "delete"
   | "read"
   | "count"
+  | "countNested"
   | "getGlobal"
   | "setGlobal";
 

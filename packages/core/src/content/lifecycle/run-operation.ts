@@ -9,9 +9,11 @@ import { hookArgs } from "./hook-args.ts";
 import { slot } from "./collect-hooks.ts";
 import { consola } from "consola";
 
+const READS: readonly Operation[] = ["read", "count", "countNested", "getGlobal"];
+
 /**
- * Runs one content operation: find, count, create, update, delete, get, set, publish, unpublish, discard, copy-locale,
- * remove-locale or sync-structure. Collection calls run `beforeOperation` and `afterOperation`.
+ * Runs one content operation: find, count, countNested, create, update, delete, get, set, publish, unpublish, discard,
+ * copy-locale, remove-locale or sync-structure. Collection calls run `beforeOperation` and `afterOperation`.
  * Writes run in one transaction with their hooks and nested calls. Reads open none.
  *
  * @returns The result of `fn` after `afterOperation` hooks.
@@ -37,7 +39,7 @@ export async function runOperation<R>(
     return runHooks(of("afterOperation"), "result", result, { ...base, args: input });
   };
 
-  const isWrite = operation !== "read" && operation !== "count" && operation !== "getGlobal";
+  const isWrite = !READS.includes(operation);
   try {
     if (isWrite) return await transaction(core, scope, body);
     return await body(inner(core, scope, scope.transaction, context));

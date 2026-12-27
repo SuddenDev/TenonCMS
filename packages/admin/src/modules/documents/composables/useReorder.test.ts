@@ -125,4 +125,38 @@ describe("useReorder", () => {
     expect(sent).not.toHaveBeenCalled();
     expect(order(list)).toEqual(ids);
   });
+
+  it("sends the language of the list with a move in the custom order", async () => {
+    const sent = vi.spyOn(client, "reorder").mockResolvedValue();
+    const list = ref(ids.map((id) => ({ id })));
+    const reorder = useReorder("faq", list, vi.fn(), ref(true), {
+      read: () => ({ locale: "de", fallback: true }),
+    });
+
+    expect(await reorder(3, 0)).toBe(true);
+    expect(sent).toHaveBeenCalledWith(
+      "faq",
+      "d",
+      { before: "a" },
+      { locale: "de", fallback: true },
+    );
+  });
+
+  it("asks with the texts it is given before it replaces the custom order", async () => {
+    vi.spyOn(client, "reorder").mockResolvedValue();
+    const list = ref(ids.map((id) => ({ id })));
+    const reorder = useReorder("faq", list, vi.fn(), ref(true), {
+      replace: () => ({ title: "Replace level order", text: "Only this level." }),
+    });
+
+    const done = reorder(3, 0, { sort: "title" });
+    await nextTick();
+
+    expect(pendingConfirm.value).toMatchObject({
+      label: "Replace level order",
+      question: "Only this level.",
+    });
+    pendingConfirm.value!.answer(true);
+    expect(await done).toBe(true);
+  });
 });

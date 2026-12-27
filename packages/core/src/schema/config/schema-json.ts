@@ -1,4 +1,4 @@
-import type { AdminDescriptor } from "../../admin/index.d.ts";
+import type { AdminDescriptor, AdminOptions } from "../../admin/index.d.ts";
 import type { Localization } from "../../cms/config/options.ts";
 import type { Caller } from "../../cms/runtime/types.ts";
 import { isObject } from "../condition.ts";
@@ -13,7 +13,7 @@ export type SchemaExtras = {
   site?: string;
   admin?: AdminDescriptor;
   /** The default `view` of collections: `admin.view`. */
-  view?: "pane" | "table";
+  view?: AdminOptions["view"];
   localization?: Localization;
   /** Whether the global `translations` holds the translations of `localization.translations`. */
   translations?: boolean;
@@ -31,7 +31,7 @@ export type SchemaFor = (visitor: Caller) => Promise<Record<string, any>>;
 
 /**
  * Serializes the schema once, without hooks or other functions, with each collection's resolved `view` and
- * `columns`. With `localization`, it adds the locales and the default locale, and `translations: true` when the
+ * `columns`. With `localization`, it adds the locales, the default locale and the fallback, and `translations: true` when the
  * global `translations` is the built-in one of the translations, not a site's own.
  * @returns The JSON without permissions. `withPermissions()` adds them to a copy per caller.
  * @throws For an option that is not JSON, such as a `BigInt`.
@@ -42,7 +42,7 @@ export function schemaJson(
     media,
     site,
     admin,
-    view = "pane",
+    view = "default",
     localization,
     translations,
     roles,
@@ -69,6 +69,7 @@ export function schemaJson(
     publicSchema.localization = {
       locales: localization.locales,
       defaultLocale: localization.defaultLocale,
+      fallback: localization.fallback,
       ...(translations && { translations: true }),
     };
   publicSchema.roles = roles;

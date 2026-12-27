@@ -6,6 +6,7 @@ import { client, schema } from "@/shared/api";
 import { useLocale } from "@/shared/composables/useLocale";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { ownerKey } from "@/modules/documents/fields";
+import { pendingConfirm } from "@/shared/composables/useAction";
 import SlugField from "./SlugField.vue";
 
 let app: App | undefined;
@@ -33,12 +34,24 @@ const optionTexts = () =>
     o.textContent?.replace(/\s+/g, " ").trim(),
   );
 
-async function render(parent = true, id?: string, localized?: Localized) {
+async function render(parent = true, id?: string, localized?: Localized, nested = false) {
   schema.value = {
     localization: localized?.localization,
-    collections: { pages: { titleField: "title", localized: !!localized, fields: {} } },
+    collections: {
+      pages: {
+        titleField: "title",
+        localized: !!localized,
+        fields: {},
+        ...(nested && { nested: { parent: "parent" } }),
+      },
+    },
   } as never;
   if (localized) useLocale().locale.value = localized.locale;
+  vi.spyOn(client, "findById").mockImplementation((async (_: string, id: string) => ({
+    id,
+    publishedAt: "2026-12-01T10:00:00.000Z",
+    locales: ["en", "de"],
+  })) as never);
   vi.spyOn(client, "find").mockImplementation(
     (async (_name: string, options?: object) => localized?.find(options) ?? pages) as never,
   );
@@ -181,5 +194,42 @@ describe("in a localized collection", () => {
     useLocale().locale.value = "de";
 
     await vi.waitFor(() => expect(optionTexts()).toEqual(["/ Top level", "/produkte Produkte"]));
+  });
+});
+
+describe("in a nested collection", () => {
+  const pick = async (index: number) => {
+    root.querySelector<HTMLElement>("[data-testid=slug-parent-trigger]")!.click();
+    await vi.waitFor(() =>
+      expect(document.querySelector("[data-testid=slug-parent-option]")).not.toBeNull(),
+    );
+    document.querySelectorAll<HTMLElement>("[data-testid=slug-parent-option]")[index]!.click();
+    await vi.waitFor(() => expect(pendingConfirm.value).toBeDefined());
+  };
+
+  afterEach(() => void (pendingConfirm.value = undefined));
+
+  it("asks before a saved page moves, naming its nested pages, and stays on a no", async () => {
+    vi.spyOn(client, "countNested").mockResolvedValue({ x: 2 } as never);
+    const { data } = await render(true, "x", undefined, true);
+
+    await pick(0);
+
+    expect(pendingConfirm.value!.question).toContain('Move it from "About" to the top level?');
+    expect(pendingConfirm.value!.question).toContain("Its 2 nested documents move with it.");
+    pendingConfirm.value!.answer(false);
+    await nextTick();
+    expect(data.parent).toBe("a");
+  });
+
+  it("moves a saved page on a yes", async () => {
+    vi.spyOn(client, "countNested").mockResolvedValue({ x: 0 } as never);
+    const { data } = await render(true, "x", undefined, true);
+
+    await pick(2);
+    expect(pendingConfirm.value!.question).not.toContain("nested");
+    pendingConfirm.value!.answer(true);
+
+    await vi.waitFor(() => expect(data.parent).toBe("t"));
   });
 });
