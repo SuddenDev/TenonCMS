@@ -3,7 +3,7 @@ import { useHead } from "@unhead/vue";
 import { computed, inject, provide, ref, watchEffect } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useSession } from "@/modules/auth/composables/useSession";
-import DefaultLayout from "@/shared/layouts/default.vue";
+import DefaultLayout from "@/shell/default.vue";
 import { useTheme } from "@/shared/composables/useTheme";
 import { useBrand } from "@/shared/composables/useBrand";
 import { CONTENT, optionsKey, sessionKey } from "@/shared/options";

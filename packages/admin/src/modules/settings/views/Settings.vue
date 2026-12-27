@@ -4,7 +4,7 @@ import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { Pane, PaneMenu, PaneMenuItem, PaneMenuLabel } from "@/shared/components/pane";
 import Icon from "@/shared/components/Icon.vue";
-import { useSettings } from "@/shared/composables/useMenu";
+import { useSettings } from "@/shell/useMenu";
 
 const { t } = useI18n();
 useHead({ title: () => t("nav.settings") });

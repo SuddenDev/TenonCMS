@@ -8,7 +8,8 @@ import type { AdminDescriptor, TenonContext } from "@core/admin/index.d.ts";
 import App from "./App.vue";
 import { tenonKey, optionsKey } from "@/shared/options";
 import { i18n, localeShown } from "./shared/i18n";
-import { addAdminPages, createAdminRouter } from "./router";
+import { createAdminRouter } from "./router";
+import { addAdminPages } from "./shell/host-page";
 import css from "./style.css?inline";
 
 /**

@@ -5,10 +5,11 @@ import { createApp, h, nextTick, shallowRef, type App } from "vue";
 import { i18n } from "@/shared/i18n";
 import { RouterView } from "vue-router";
 import { client, CmsError } from "@/shared/api";
-import PageTitle from "@/shared/components/navigation/PageTitle.vue";
+import PageTitle from "@/shell/PageTitle.vue";
 import { tenonKey, pageDataKey, registryKey, sessionKey } from "@/shared/options";
 import { loadViews } from "@/tests/render";
-import { addAdminPages, createAdminRouter } from "./router";
+import { createAdminRouter } from "./router";
+import { addAdminPages } from "./shell/host-page";
 
 beforeAll(loadViews);
 
