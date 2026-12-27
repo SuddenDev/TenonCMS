@@ -190,6 +190,37 @@ it("opens a global with drafts whose publishes can be scheduled", async () => {
   expect(isInert()).toBe(false);
 });
 
+it("shows why the global did not load, and loads it on a retry", async () => {
+  vi.mocked(client.getGlobal).mockRejectedValueOnce(new Error("Database is locked"));
+  await mount();
+
+  expect(q("doc-failure")!.textContent).toContain("Database is locked");
+  expect(q("text-input")).toBeNull();
+
+  await pick("doc-retry");
+  expect(q("doc-failure")).toBeNull();
+  expect(title().value).toBe("Home");
+});
+
+it("shows no error of a language that failed after the editor switched to another one", async () => {
+  localize("en", { en: row("Home"), de: row("Start") });
+  await mount();
+  let failGerman: () => void = () => {};
+  vi.mocked(client.getGlobal).mockImplementationOnce((() => {
+    return new Promise((_, reject) => (failGerman = () => reject(new Error("Offline"))));
+  }) as never);
+
+  useLocale().locale.value = "de";
+  await settle();
+  useLocale().locale.value = "en";
+  await settle();
+  failGerman();
+  await settle();
+
+  expect(q("doc-failure")).toBeNull();
+  expect(title().value).toBe("Home");
+});
+
 it("saves a global without drafts on the version it last read", async () => {
   Object.assign(site(), { drafts: false });
   await mount();
