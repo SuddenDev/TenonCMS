@@ -182,6 +182,9 @@ function nuxtServer() {
   return {
     name: "tenon:nuxt-server",
     enforce: "pre" as const,
+    // Vite asks no plugin about an installed package that it leaves external. `inline` is the environment of
+    // `runnerImport()`.
+    config: () => ({ environments: { inline: { resolve: { noExternal: ["nuxt"] } } } }),
     resolveId: (source: string) => (source === "nuxt/server" ? id : undefined),
     load: (loaded: string) =>
       loaded === id ? "export const useRuntimeConfig = globalThis.useRuntimeConfig;" : undefined,

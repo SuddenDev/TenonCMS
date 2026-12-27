@@ -16,6 +16,10 @@ describe("loadConfig", () => {
   ])("gives a Nuxt config its runtimeConfig through %s", async (_name, line) => {
     vi.stubGlobal("useRuntimeConfig", undefined);
     const root = await tempProject({
+      // Outside a Nuxt server, the installed package knows no `runtimeConfig`.
+      "node_modules/nuxt/package.json":
+        '{ "name": "nuxt", "type": "module", "exports": { "./server": "./server.js" } }',
+      "node_modules/nuxt/server.js": "export const useRuntimeConfig = () => ({});",
       "nuxt.config.mjs": 'export default { runtimeConfig: { tenonSecret: "from-nuxt" } };',
       "tenon.config.ts": `${line} export default { secret: useRuntimeConfig().tenonSecret, export() {} };`,
     });
