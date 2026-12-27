@@ -160,3 +160,56 @@ it("creates a user with a generated password", async () => {
   );
   await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/users/u2"));
 });
+
+const eve = {
+  id: "u3",
+  name: "Eve",
+  email: "eve@b.co",
+  role: "editor",
+  createdAt: "2026-10-01T12:00:00.000Z",
+};
+const one = (id: string) => document.querySelector<HTMLElement>(`[data-testid=${id}]`);
+
+/** Signs in as an admin next to Eve. `remove` answers the request that removes her. */
+function withEve(remove: () => Promise<unknown>) {
+  signIn("admin");
+  let users = [eve];
+  return vi.spyOn(client, "request").mockImplementation(async (path: string) => {
+    if (path === "/auth/admin/list-users") return { users, total: users.length };
+    if (path !== "/auth/admin/remove-user") return {};
+    await remove();
+    users = [];
+    return {};
+  });
+}
+
+async function removeEve() {
+  const { router } = await render("/users/u3");
+  await vi.waitFor(() => expect(one("user-remove")).not.toBeNull());
+  one("user-remove")!.click();
+  await vi.waitFor(() => expect(one("confirm-action")).not.toBeNull());
+  one("confirm-action")!.click();
+  return router;
+}
+
+it("goes back to the list after a user is removed", async () => {
+  const request = withEve(async () => {});
+  const router = await removeEve();
+  await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/users"));
+  expect(request).toHaveBeenCalledWith("/auth/admin/remove-user", {
+    method: "POST",
+    body: { userId: "u3" },
+  });
+});
+
+it("stays on the user and shows the error when removing fails", async () => {
+  withEve(() => Promise.reject(new Error("Cannot remove Eve")));
+  const router = await removeEve();
+  const left = vi.fn();
+  router.afterEach(left);
+  await vi.waitFor(() => expect(document.body.textContent).toContain("Cannot remove Eve"));
+  await new Promise((done) => setTimeout(done, 50));
+  expect(left).not.toHaveBeenCalled();
+  expect(router.currentRoute.value.path).toBe("/users/u3");
+  expect(one("user-remove")).not.toBeNull();
+});

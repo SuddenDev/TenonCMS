@@ -25,15 +25,21 @@ const row = computed(() => rows(ctx.users.value, []).find((r) => r.id === String
 const name = computed(() => row.value?.name || row.value?.email || "");
 const isMe = computed(() => row.value?.id === session.user.value?.id);
 
-/** Runs an action, shows its message, then reloads the list. */
+/**
+ * Runs an action, shows its message, then reloads the list.
+ * @returns `false` when the action failed.
+ */
 async function run(action: () => Promise<unknown>, success?: string) {
+  let done = true;
   try {
     await action();
     if (success) toast.success(success);
   } catch (e) {
+    done = false;
     toast.error((e as Error).message);
   }
   await ctx.load().catch(() => {});
+  return done;
 }
 
 const setRole = (role: string) =>
@@ -51,8 +57,7 @@ function ask(kind: "deactivate" | "remove") {
 async function confirm() {
   const id = row.value!.id;
   if (confirming.value === "deactivate") return run(() => api.deactivate(id));
-  await run(() => api.removeUser(id));
-  await router.push("/users");
+  if (await run(() => api.removeUser(id))) await router.push("/users");
 }
 </script>
 
@@ -104,7 +109,9 @@ async function confirm() {
         <Button v-else variant="outline" @click="ask('deactivate')">
           {{ t("users.deactivate") }}
         </Button>
-        <Button variant="destructive" @click="ask('remove')">{{ t("users.remove") }}</Button>
+        <Button variant="destructive" data-testid="user-remove" @click="ask('remove')">
+          {{ t("users.remove") }}
+        </Button>
       </template>
     </div>
     <ConfirmDialog
