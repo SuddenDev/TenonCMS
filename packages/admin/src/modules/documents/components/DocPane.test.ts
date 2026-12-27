@@ -8,7 +8,7 @@ import { client, CmsError, schema } from "@/shared/api";
 import { pendingConfirm } from "@/shared/composables/useAction";
 import { linkedDeletion } from "@/shared/linked-deletion";
 import { i18n } from "@/shared/i18n";
-import { providePanes, useLocale } from "@/shared";
+import { providePanes, useLocale, usePerspective } from "@/shared";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { reloadKey, tableBackKey } from "@/modules/documents/fields";
 import { holdDoc } from "@/modules/documents/composables/useOpenDocs";
@@ -1462,4 +1462,127 @@ it("keeps a linked document without an error when the editor does not confirm", 
   expect(alertText()).toBe("");
   expect(deleted).not.toHaveBeenCalled();
   expect(q("doc-delete")).not.toBeNull();
+});
+
+// `talks` has no drafts: an edit saves on submit only, so a navigation can leave one behind.
+const refuse = () => {
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal("confirm", confirm);
+  return confirm;
+};
+
+it("asks before a navigation closes a document without drafts that has an edit, and stays on a no", async () => {
+  const confirm = refuse();
+  await mount("/content/collections/talks/t2");
+  await typeText("Edited");
+
+  await router.push("/content/collections/talks/t1");
+
+  expect(confirm).toHaveBeenCalledOnce();
+  expect(router.currentRoute.value.path).toBe("/content/collections/talks/t2");
+  expect(titleInput().value).toBe("Edited");
+});
+
+it("closes a document without drafts that has an edit on a yes", async () => {
+  vi.stubGlobal("confirm", () => true);
+  await mount("/content/collections/talks/t2");
+  await typeText("Edited");
+
+  await router.push("/content/collections/talks/t1");
+
+  expect(router.currentRoute.value.path).toBe("/content/collections/talks/t1");
+});
+
+it("asks nothing when a document without drafts closes without an edit or after its save", async () => {
+  const confirm = refuse();
+  vi.spyOn(client, "update").mockResolvedValue({ id: "t2", title: "Edited" } as never);
+  await mount("/content/collections/talks/t2");
+  await typeText("Edited");
+  pressSave();
+  await settle();
+
+  await router.push("/content/collections/talks/t1");
+
+  expect(confirm).not.toHaveBeenCalled();
+  expect(router.currentRoute.value.path).toBe("/content/collections/talks/t1");
+});
+
+it("asks nothing when a navigation keeps the edited document open", async () => {
+  const confirm = refuse();
+  await mount("/content/collections/talks/t2");
+  await typeText("Edited");
+
+  await router.push({ query: { ref: "talks:t1" } });
+
+  expect(confirm).not.toHaveBeenCalled();
+  expect(router.currentRoute.value.query.ref).toBe("talks:t1");
+  expect(titleInput().value).toBe("Edited");
+});
+
+it("asks before an edited reference pane without drafts closes, not while it stays open", async () => {
+  const confirm = refuse();
+  // The test route shows the document of its path, here as the reference pane of `?ref=`.
+  await mount("/content/collections/talks/t2?ref=talks:t2", { closable: true });
+  await typeText("Edited");
+
+  await router.push({ query: { ref: "talks:t2", parent: "t1" } });
+  expect(confirm).not.toHaveBeenCalled();
+
+  await router.push({ query: {} });
+  expect(confirm).toHaveBeenCalledOnce();
+  expect(router.currentRoute.value.query.ref).toBe("talks:t2");
+});
+
+it("asks nothing when a document with drafts closes with an edit", async () => {
+  const confirm = refuse();
+  serveDraft();
+  await mount("/content/collections/talks/t2");
+  await typeText("Edited");
+
+  await router.push("/content/collections/talks/t1");
+
+  expect(confirm).not.toHaveBeenCalled();
+  expect(router.currentRoute.value.path).toBe("/content/collections/talks/t1");
+});
+
+it("asks before a language switch drops the edit of a document without drafts", async () => {
+  const confirm = refuse();
+  Object.assign(schema.value, { localization: { locales: ["en", "de"], defaultLocale: "en" } });
+  await mount("/content/collections/talks/t2");
+  await typeText("Edited");
+
+  await useLocale().select("de");
+
+  expect(confirm).toHaveBeenCalledOnce();
+  expect(useLocale().locale.value).toBe("en");
+});
+
+it("asks before a switch to the Published view drops the edit of a document without drafts", async () => {
+  const confirm = refuse();
+  const enter = vi.spyOn(client.preview, "enter").mockResolvedValue(undefined as never);
+  const reload = vi.spyOn(location, "reload").mockImplementation(() => {});
+  await mount("/content/collections/talks/t2");
+  await typeText("Edited");
+
+  await usePerspective().set("published");
+  expect(confirm).toHaveBeenCalledOnce();
+  expect(enter).not.toHaveBeenCalled();
+
+  confirm.mockReturnValue(true);
+  await usePerspective().set("published");
+  expect(enter).toHaveBeenCalledExactlyOnceWith("published");
+  expect(reload).toHaveBeenCalledOnce();
+});
+
+it("asks nothing when the first save of a new document without drafts moves to its id", async () => {
+  const confirm = refuse();
+  vi.spyOn(client, "create").mockResolvedValue({ id: "t9", title: "First" } as never);
+  await mount("/content/collections/talks/new");
+  await typeText("First");
+
+  pressSave();
+  await settle();
+
+  expect(confirm).not.toHaveBeenCalled();
+  expect(router.currentRoute.value.path).toBe("/content/collections/talks/t9");
 });

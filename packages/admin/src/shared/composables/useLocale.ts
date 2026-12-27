@@ -11,7 +11,7 @@ const stored = useStorage("tenon-locale", "", undefined, { onError: () => {} });
 // Open forms. Each saves its pending edit and answers whether none is left.
 const flushers = new Set<() => Promise<boolean>>();
 
-/** Registers a form's flush for the lifetime of the calling scope. `select()` runs it before a switch. */
+/** Registers a form's flush for the lifetime of the calling scope. It runs before a switch of the language or the perspective. */
 export function onLocaleFlush(flush: () => Promise<boolean>) {
   flushers.add(flush);
   onScopeDispose(() => flushers.delete(flush));
@@ -34,13 +34,17 @@ export function useLocale() {
     return (await Promise.all([...flushers].map((f) => f()))).every(Boolean);
   }
 
-  /** Saves pending edits, then switches. A failed save asks first. */
-  async function select(code: string) {
-    if (!(await flush()) && !confirm(i18n.global.t("locales.unsaved"))) return;
-    locale.value = code;
+  /** Saves pending edits and asks before a switch drops an edit that is left. `false`: stay. */
+  async function leave() {
+    return (await flush()) || confirm(i18n.global.t("common.unsaved"));
   }
 
-  return { locales, defaultLocale, locale, select, flush };
+  /** Saves pending edits, then switches. An edit that is left asks first. */
+  async function select(code: string) {
+    if (await leave()) locale.value = code;
+  }
+
+  return { locales, defaultLocale, locale, select, flush, leave };
 }
 
 /** Applies `?locale=` of the admin URL when it is a configured locale. Call it once, in the layout. */

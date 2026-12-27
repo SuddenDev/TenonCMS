@@ -18,6 +18,7 @@ import LockNotice from "@/modules/documents/components/LockNotice.vue";
 import ScheduledNotice from "@/modules/documents/components/ScheduledNotice.vue";
 import ScheduleDialog from "@/modules/documents/components/ScheduleDialog.vue";
 import { useSchedules } from "@/modules/documents/composables/useSchedules";
+import { useUnsavedGuard } from "@/modules/documents/composables/useUnsavedGuard";
 import PreviewButtons from "@/modules/preview/components/PreviewButtons.vue";
 import PaneActionsSeparator from "@/shared/components/pane/PaneActionsSeparator.vue";
 import { Pane, useLocale, usePerspective } from "@/shared";
@@ -72,6 +73,10 @@ const schedules = useSchedules(
 );
 const scheduling = ref(false);
 const form = useTemplateRef<InstanceType<typeof DocForm>>("form");
+useUnsavedGuard(
+  (to) => to.params.name === name,
+  () => form.value?.leave(),
+);
 
 useHead({ title: () => text(global.value?.label) ?? name });
 

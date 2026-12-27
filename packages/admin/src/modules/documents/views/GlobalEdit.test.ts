@@ -111,8 +111,9 @@ afterEach(() => {
 
 const settle = () => new Promise((r) => setTimeout(r, 50));
 
+let router: ReturnType<typeof createRouter>;
 async function mount(props: Record<string, unknown> = {}) {
-  const router = createRouter({
+  router = createRouter({
     history: createMemoryHistory(),
     routes: [
       {
@@ -728,4 +729,40 @@ it.each([
   await mount({ previewing });
 
   expect(document.querySelector('a[href="/presentation/globals/site"]') !== null).toBe(linked);
+});
+
+it("asks before a navigation closes a global without drafts that has an edit, and stays on a no", async () => {
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal("confirm", confirm);
+  Object.assign(site(), { drafts: false });
+  await mount();
+  await type("Edited");
+
+  await router.push("/presentation/globals/site");
+  expect(confirm).toHaveBeenCalledOnce();
+  expect(router.currentRoute.value.path).toBe("/content/globals/site");
+  expect(title().value).toBe("Edited");
+
+  confirm.mockReturnValue(true);
+  await router.push("/presentation/globals/site");
+  expect(router.currentRoute.value.path).toBe("/presentation/globals/site");
+});
+
+it("asks nothing when a global without drafts closes after its save, or one with drafts with an edit", async () => {
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal("confirm", confirm);
+  Object.assign(site(), { drafts: false });
+  await mount();
+  await type("Edited");
+  await pressSave();
+  await router.push("/presentation/globals/site");
+
+  app?.unmount();
+  Object.assign(site(), { drafts: true });
+  await mount();
+  await type("Edited");
+  await router.push("/presentation/globals/site");
+
+  expect(confirm).not.toHaveBeenCalled();
+  expect(router.currentRoute.value.path).toBe("/presentation/globals/site");
 });

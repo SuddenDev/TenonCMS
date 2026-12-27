@@ -85,6 +85,7 @@ export default {
     retry: "Réessayer",
     save: "Sauvegarder",
     saved: "Sauvegardé",
+    unsaved: "Certaines modifications ne sont pas sauvegardées. Continuer quand même ?",
     untitled: "(sans titre)",
   },
   actions: {
@@ -581,8 +582,6 @@ export default {
     notPublished: "Pas encore publié",
     unpublishedChanges: "Modifications non publiées",
     noDraft: "Aucune modification non publiée",
-    perspectiveUnsaved:
-      "Impossible de sauvegarder les modifications en attente. Réessayez avant de changer de perspective.",
 
     selectDate: "Choisir une date",
     selectDateTime: "Choisir la date et l'heure",
@@ -912,7 +911,6 @@ export default {
     removeText: "Son contenu est supprimé, qu'il soit publié ou non. Les autres langues restent.",
     removeTitle: "Retirer la traduction {locale} ?",
     removeTranslation: "Retirer la traduction",
-    unsaved: "La dernière modification n'a pas pu être sauvegardée. Changer quand même ?",
   },
   versions: {
     back: "Retour au document",

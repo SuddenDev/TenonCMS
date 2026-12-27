@@ -35,6 +35,7 @@ import ScheduleDialog from "@/modules/documents/components/ScheduleDialog.vue";
 import PreviewButtons from "@/modules/preview/components/PreviewButtons.vue";
 import { useSchedules } from "@/modules/documents/composables/useSchedules";
 import { registerOpenDoc } from "@/modules/documents/composables/useOpenDocs";
+import { useUnsavedGuard } from "@/modules/documents/composables/useUnsavedGuard";
 import { useLevelChain } from "@/modules/documents/composables/useLevelChain";
 import { useLevelFollow } from "@/modules/documents/composables/useLevelFollow";
 import { useNestedCounts } from "@/modules/documents/composables/useNestedCounts";
@@ -184,6 +185,17 @@ const schedules = useSchedules(
 );
 const scheduling = ref(false);
 const form = useTemplateRef<InstanceType<typeof DocForm>>("form");
+// A reference pane stays while `?ref=` lists its document, the main pane while the route names it.
+useUnsavedGuard(
+  (to) => {
+    if (props.closable)
+      return String(to.query.ref ?? "")
+        .split(",")
+        .includes(`${props.name}:${docId.value}`);
+    return to.params.name === props.name && to.params.id === docId.value;
+  },
+  () => form.value?.leave(),
+);
 const formId = `doc-${props.name}-${props.id}`;
 const error = ref("");
 

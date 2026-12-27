@@ -74,7 +74,7 @@ async function flush() {
 // A switch between Drafts and Published reloads the page, so no route guard runs for it.
 onLocaleFlush(flush);
 // Another language or page opens once the last edit is saved. After a failed save it asks first.
-const leave = async () => (await flush()) || confirm(t("locales.unsaved"));
+const leave = async () => (await flush()) || confirm(t("common.unsaved"));
 onBeforeRouteUpdate(leave);
 onBeforeRouteLeave(leave);
 
