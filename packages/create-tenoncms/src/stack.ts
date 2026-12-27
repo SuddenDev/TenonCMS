@@ -176,7 +176,10 @@ export function fillMarkers(
   const options = withMedia(blocks).map(code);
   const imports = [...new Set(blocks.flatMap((block) => block.imports ?? []))];
   if (envModule && used.size) imports.unshift(importLine([...used].sort(), envModule));
-  if (runtimeConfig && used.size) setup.unshift("const config = useRuntimeConfig();");
+  if (runtimeConfig && used.size) {
+    imports.unshift(importLine(["useRuntimeConfig"], "nuxt/server"));
+    setup.unshift("const config = useRuntimeConfig();");
+  }
 
   const fill = {
     imports: setup.length ? [...imports, "", ...setup] : imports,

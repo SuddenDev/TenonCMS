@@ -5,14 +5,16 @@ import type { Nuxt } from "@nuxt/schema";
 import { adminChunk, adminInput } from "../../admin/build.ts";
 import { faviconDefine } from "../../admin/favicon.ts";
 import { adminHtml } from "../../admin/html.ts";
+import type { HandlersFolder } from "./handlers-folder.ts";
 import { removeAdminChunks } from "./remove-admin-chunks.ts";
 
 /**
  * Serves the admin on `path`: a second browser entry in the host's Vite build, on a page of its own.
  * Sets the Vite plugin, the `#tenon/admin-html` virtual module and the routes.
  * @param runtime Absolute path of the module's `runtime/` folder.
+ * @param folder The folder below it with the handlers.
  */
-export function setupAdmin(nuxt: Nuxt, path: string, runtime: string) {
+export function setupAdmin(nuxt: Nuxt, path: string, runtime: string, folder: HandlersFolder) {
   // `runtime/` ships in `dist/integrations/nuxt/`, and the admin build in `dist/admin/`.
   const entry = resolve(runtime, "../../../admin/entry.ts");
 
@@ -52,5 +54,5 @@ export function setupAdmin(nuxt: Nuxt, path: string, runtime: string) {
 
   // `/admin/**` does not match `/admin` itself.
   for (const route of [path, `${path}/**`])
-    addServerHandler({ route, handler: `${runtime}/server/admin` });
+    addServerHandler({ route, handler: `${runtime}/${folder}/admin` });
 }

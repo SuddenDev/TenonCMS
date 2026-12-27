@@ -1,7 +1,31 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { remoteClient } from "./target.ts";
+import { join } from "node:path";
+import { removeProjects, tempProject } from "../integrations/admin/client-refs/test-project.ts";
+import { loadConfig, remoteClient } from "./target.ts";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(async () => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  await removeProjects();
+});
+
+describe("loadConfig", () => {
+  it.each([
+    ["the global", ""],
+    ["the import from nuxt/server", 'import { useRuntimeConfig } from "nuxt/server";'],
+  ])("gives a Nuxt config its runtimeConfig through %s", async (_name, line) => {
+    vi.stubGlobal("useRuntimeConfig", undefined);
+    const root = await tempProject({
+      "nuxt.config.mjs": 'export default { runtimeConfig: { tenonSecret: "from-nuxt" } };',
+      "tenon.config.ts": `${line} export default { secret: useRuntimeConfig().tenonSecret, export() {} };`,
+    });
+    vi.spyOn(process, "cwd").mockReturnValue(root);
+
+    const cms = await loadConfig(join(root, "tenon.config.ts"));
+
+    expect(cms).toMatchObject({ secret: "from-nuxt" });
+  });
+});
 
 describe("remoteClient", () => {
   it("sends the key and the instance's Origin to the instance only", async () => {

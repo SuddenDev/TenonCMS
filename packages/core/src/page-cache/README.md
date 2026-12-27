@@ -34,7 +34,7 @@ The build id matters only where the store outlives a deploy. On Cloudflare the b
 ## How the frameworks use it
 
 - Astro and TanStack Start wrap the render with `cachedPage(cms, request, render)`. It clones the response and reads the copy after the visitor got the answer, so a streamed page stays streamed. Astro's glue is `integrations/astro/page-cache.ts` (and `astro/cloudflare/page-cache.ts`), a `post` middleware. A TanStack Start host calls it in `src/server.ts`.
-- Nuxt cannot wrap its renderer. So a middleware calls `lookupPage()` and puts the key on the event, and `nitroPageCache(cms)` stores the page on `render:response` (`integrations/nuxt/runtime/server/`). It skips Nuxt's error page, which renders with a 200 in an inner request to `/__nuxt_error`. Its `beforeResponse` hook marks every other HTML answer, because the admin and a server route do not pass the renderer.
+- Nuxt on Nitro 2 cannot wrap its renderer. So a middleware calls `lookupPage()` and puts the key on the event, and `nitroPageCache(cms)` stores the page on `render:response` (`integrations/nuxt/runtime/server/`). It skips Nuxt's error page, which renders with a 200 in an inner request to `/__nuxt_error`. Its `beforeResponse` hook marks every other HTML answer, because the admin and a server route do not pass the renderer. On Nitro 3 a middleware wraps the renderer, so `integrations/nuxt/runtime/nitro3/` calls `cachedPage()`.
 
 Both set `x-tenon-cache` on every HTML answer: `HIT`, `MISS` for a page they store, else `BYPASS`. An answer that is no HTML, such as JSON or a file, gets no header.
 

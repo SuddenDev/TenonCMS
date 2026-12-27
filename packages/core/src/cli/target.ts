@@ -142,9 +142,9 @@ async function packageName() {
 
 /**
  * Loads the host's config through Vite, like its dev server, so TypeScript, its imports and `.client` modules work, as
- * in a server build. `astro:env/*` reads `process.env`, which gets `.env` first. Next to a `nuxt.config.*`, the global
- * `useRuntimeConfig()` returns Nuxt's runtime config. A config that imports other platform modules
- * (`cloudflare:workers`) only runs on its platform.
+ * in a server build. `astro:env/*` reads `process.env`, which gets `.env` first. Next to a `nuxt.config.*`,
+ * `useRuntimeConfig()`, global or from `nuxt/server`, returns Nuxt's runtime config. A config that imports other
+ * platform modules (`cloudflare:workers`) only runs on its platform.
  */
 export async function loadConfig(config = "tenon.config.ts"): Promise<LocalCms> {
   const path = resolve(config);
@@ -160,7 +160,7 @@ export async function loadConfig(config = "tenon.config.ts"): Promise<LocalCms> 
     const defaults = await astroEnvDefaults((id) => runnerImport(id, inline));
     const { module } = await runnerImport<{ default?: LocalCms }>(path, {
       ...inline,
-      plugins: [clientModules({ server: true }), bytesImports(), astroEnv(defaults)],
+      plugins: [clientModules({ server: true }), bytesImports(), astroEnv(defaults), nuxtServer()],
     });
     if (!module.default?.export) throw new Error(`${path} has no default export of defineCms()`);
     return module.default;
@@ -174,6 +174,18 @@ export async function loadConfig(config = "tenon.config.ts"): Promise<LocalCms> 
       );
     throw error;
   }
+}
+
+// `nuxt/server` with the global `useRuntimeConfig()` of `loadConfig()`. Outside a Nuxt server, its own is empty.
+function nuxtServer() {
+  const id = "\0tenon:nuxt-server";
+  return {
+    name: "tenon:nuxt-server",
+    enforce: "pre" as const,
+    resolveId: (source: string) => (source === "nuxt/server" ? id : undefined),
+    load: (loaded: string) =>
+      loaded === id ? "export const useRuntimeConfig = globalThis.useRuntimeConfig;" : undefined,
+  };
 }
 
 type AstroEnvSchema = Record<string, { default?: unknown }>;

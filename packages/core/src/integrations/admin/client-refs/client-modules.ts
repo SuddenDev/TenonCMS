@@ -14,6 +14,12 @@ export type ClientModulesOptions = {
 /** Keeps browser implementations out of server builds and rejects server dependencies in browser builds. */
 export function clientModules(options: ClientModulesOptions = {}): Plugin {
   let root = resolve(options.root ?? process.cwd());
+  // Only without a `root`: Vite warns about this hook in a plugin of Nitro, which passes one.
+  const viteRoot: Pick<Plugin, "configResolved"> = {
+    configResolved(config) {
+      root = config.root;
+    },
+  };
   const serverOnly = (id: string) =>
     /\.server\.[cm]?[jt]sx?(?:\?|$)/.test(id) ||
     isBuiltin(id) ||
@@ -25,9 +31,7 @@ export function clientModules(options: ClientModulesOptions = {}): Plugin {
   return {
     name: "tenoncms:client-modules",
     enforce: "pre",
-    configResolved(config) {
-      root = resolve(options.root ?? config.root);
-    },
+    ...(options.root === undefined && viteRoot),
     async resolveId(source, importer, hookOptions) {
       const server =
         options.server ?? hookOptions.ssr ?? this.environment?.config.consumer === "server";

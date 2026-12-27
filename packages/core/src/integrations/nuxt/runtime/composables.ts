@@ -8,6 +8,7 @@ import {
   useNuxtApp,
   useHead,
   useRequestEvent,
+  useRequestFetch,
   useRoute,
   useState,
 } from "#app";
@@ -67,12 +68,20 @@ function useClient(): Client {
   let client = clients.get(nuxtApp);
   if (!client) {
     client = createReadClient<typeof cms>({
-      fetch: event && ((input, init) => event.fetch(String(input), init)),
+      fetch: event && requestFetch(event),
       shareReads: !!event,
     });
     clients.set(nuxtApp, client);
   }
   return client;
+}
+
+/** A `fetch` that calls the server of the render in-process, with the headers of its request. */
+function requestFetch(event: object): typeof fetch {
+  // The event has a `fetch` on Nitro 2 only. Nuxt 4.6 and later give the one of `useRequestFetch()`.
+  const { fetch: eventFetch } = event as { fetch?: typeof fetch };
+  const send = eventFetch ?? (useRequestFetch() as unknown as { native: typeof fetch }).native;
+  return (input, init) => send(String(input), init);
 }
 
 /**
@@ -154,7 +163,7 @@ function readOnce<T>(key: () => string, read: () => Promise<T>) {
     () =>
       read().catch((error: unknown) => {
         if (!(error instanceof CmsError) || error.status < 400) throw error;
-        throw createError({ statusCode: error.status, message: error.message });
+        throw createError({ status: error.status, message: error.message });
       }),
   );
 }
