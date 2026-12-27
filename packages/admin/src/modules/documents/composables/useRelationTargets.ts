@@ -21,9 +21,12 @@ export function useRelationTargets(collection: string) {
   watch(
     localeOptions,
     async (options) => {
-      const found = await client.find(collection, { populate: false, ...options });
+      // A failed load leaves the documents as they are. The field keeps its value and shows the id without them.
+      const found = await client
+        .find(collection, { populate: false, ...options })
+        .catch(() => undefined);
       // A slow answer for the previous language MUST NOT replace the current one.
-      if (options === localeOptions.value) docs.value = found;
+      if (found && options === localeOptions.value) docs.value = found;
     },
     { immediate: true },
   );
