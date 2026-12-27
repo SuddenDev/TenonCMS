@@ -168,17 +168,24 @@ function localize(active: "en" | "de", rows: Record<string, Row>) {
   server = rows;
 }
 
-// Schedules a publish of the mounted `site`. The schema gets `schedule` after the mount, as with a schema reload.
-async function schedulePublish(runAt = "2999-01-01T10:00:00.000Z") {
+// `site` has a scheduled publish.
+function schedulePublish(runAt = "2999-01-01T10:00:00.000Z") {
+  Object.assign(site(), { schedule: true });
   jobs = [{ id: "job1", task: "tenon:publish", runAt, locale: isLocalized() ? "en" : null }];
-  schema.value = { ...schema.value, globals: { site: { ...site(), schedule: true } } } as never;
-  await settle();
 }
 
 it("shows the global with its stored values", async () => {
   await mount();
 
   expect(document.body.textContent).toContain("Site settings");
+  expect(title().value).toBe("Home");
+  expect(isInert()).toBe(false);
+});
+
+it("opens a global with drafts whose publishes can be scheduled", async () => {
+  Object.assign(site(), { schedule: true });
+  await mount();
+
   expect(title().value).toBe("Home");
   expect(isInert()).toBe(false);
 });
@@ -552,8 +559,8 @@ it("keeps the history open when a restore fails", async () => {
 });
 
 it("locks the form while a publish is scheduled, until the schedule is deleted", async () => {
+  schedulePublish();
   await mount();
-  await schedulePublish();
   expect(q("scheduled-notice")).not.toBeNull();
   expect(isInert()).toBe(true);
 
@@ -567,8 +574,8 @@ it("locks the form while a publish is scheduled, until the schedule is deleted",
 });
 
 it("offers no restore while a publish is scheduled", async () => {
+  schedulePublish();
   await mount();
-  await schedulePublish();
 
   await openActions();
   await pick("doc-history");
@@ -579,8 +586,8 @@ it("offers no restore while a publish is scheduled", async () => {
 
 it("publishes a scheduled global now: reads the languages again, then drops the schedule", async () => {
   localize("en", { en: row("Home", { hasDraft: true }), de: row("Start") });
+  schedulePublish();
   await mount();
-  await schedulePublish();
 
   await pick("scheduled-open");
   await pick("schedule-publish-now");
@@ -598,8 +605,8 @@ it("publishes a scheduled global now: reads the languages again, then drops the 
 it("shows the published global and reads the languages once when its schedule stays", async () => {
   localize("en", { en: row("Home", { hasDraft: true }), de: row("Start") });
   vi.mocked(client.jobs.cancel).mockRejectedValue(new Error("Job is running"));
+  schedulePublish();
   await mount();
-  await schedulePublish();
   vi.mocked(client.getGlobal).mockClear();
 
   await pick("scheduled-open");
@@ -619,8 +626,8 @@ it("loads the global again when a schedule in the past ran at once", async () =>
     write("en", { title: "Published by the job", hasDraft: false });
     return { status: "done" };
   }) as never);
+  schedulePublish("2020-01-01T10:00:00.000Z");
   await mount();
-  await schedulePublish("2020-01-01T10:00:00.000Z");
 
   await pick("scheduled-open");
   await pick("schedule-submit");

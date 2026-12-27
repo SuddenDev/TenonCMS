@@ -56,6 +56,9 @@ const lock = useLock({
   onRegain: () => load(),
 });
 const readOnly = computed(() => !editable.value || published.value || !!lock.holder.value);
+// `doc` is the latest saved global. `data` is what the form shows; a draft save leaves it, so typing goes on.
+const doc = ref<Record<string, unknown> | null>(null);
+const data = ref<Record<string, unknown>>({});
 // A global that was never saved has no draft to publish yet.
 const schedulable = computed(
   () => !!global.value?.schedule && drafts.value && editable.value && !!doc.value?.updatedAt,
@@ -66,9 +69,6 @@ const schedules = useSchedules(
 );
 const scheduling = ref(false);
 const form = useTemplateRef<InstanceType<typeof DocForm>>("form");
-// `doc` is the latest saved global. `data` is what the form shows; a draft save leaves it, so typing goes on.
-const doc = ref<Record<string, unknown> | null>(null);
-const data = ref<Record<string, unknown>>({});
 
 useHead({ title: () => text(global.value?.label) ?? name });
 
