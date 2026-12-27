@@ -1,6 +1,6 @@
 import { provide, ref, watch } from "vue";
 import { useRoute } from "vue-router";
-import { keepPaneKey } from "@/modules/documents/fields";
+import { keepPaneKey } from "@/modules/documents/context";
 
 /**
  * The key of the document pane. It changes with the id in the route, so the pane remounts for another document, but not

@@ -11,7 +11,7 @@ import { i18n } from "@/shared/i18n";
 import { providePanes } from "@/shared/composables/usePanes";
 import { useLocale } from "@/shared/composables/useLocale";
 import { registerOpenDoc } from "@/modules/documents/composables/useOpenDocs";
-import { type ChangeView, changeViewKey } from "@/modules/documents/fields";
+import { type ChangeView, changeViewKey } from "@/modules/documents/context";
 import CollectionTable from "./CollectionTable.vue";
 
 let app: App | undefined;

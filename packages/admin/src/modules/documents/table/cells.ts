@@ -1,6 +1,6 @@
 import { schema } from "@/shared/api";
 import { text } from "@/shared/i18n";
-import { titleField } from "@/modules/documents/fields";
+import { titleField } from "@/modules/documents/fields/fields";
 import type { TableColumn } from "./columns";
 
 type Doc = Record<string, any>;

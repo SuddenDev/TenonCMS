@@ -4,7 +4,7 @@ import { computed, provide } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { schema } from "@/shared/api";
 import { CONTENT } from "@/shared/options";
-import { type ChangeView, changeViewKey, tableBackKey } from "@/modules/documents/fields";
+import { type ChangeView, changeViewKey, tableBackKey } from "@/modules/documents/context";
 import CollectionDocument from "./CollectionDocument.vue";
 import CollectionPaneList from "./CollectionPaneList.vue";
 import CollectionTable from "./CollectionTable.vue";

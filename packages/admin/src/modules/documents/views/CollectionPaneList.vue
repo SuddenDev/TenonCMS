@@ -9,7 +9,7 @@ import { CONTENT } from "@/shared/options";
 import { Pane } from "@/shared/components/pane";
 import DragMarker from "@/shared/components/DragMarker.vue";
 import { useStacked } from "@/shared/composables/usePanes";
-import { reloadKey } from "@/modules/documents/fields";
+import { reloadKey } from "@/modules/documents/context";
 import LevelPane from "@/modules/documents/components/LevelPane.vue";
 import { useKeptPane } from "@/modules/documents/composables/useKeptPane";
 import { type LevelStep, useLevelChain } from "@/modules/documents/composables/useLevelChain";

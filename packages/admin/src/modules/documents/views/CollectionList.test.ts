@@ -3,13 +3,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createApp, h, type App } from "vue";
 import { createMemoryHistory, createRouter, type Router } from "vue-router";
 import { schema } from "@/shared/api";
-import { tableBackKey } from "@/modules/documents/fields";
+import { tableBackKey } from "@/modules/documents/context";
 import CollectionList from "./CollectionList.vue";
 
 // The mock factories are hoisted, so a stub imports what it needs when it is built.
 const stub = vi.hoisted(() => async (id: string) => {
   const { defineComponent, h, inject } = await import("vue");
-  const { changeViewKey, tableBackKey } = await import("@/modules/documents/fields");
+  const { changeViewKey, tableBackKey } = await import("@/modules/documents/context");
   return {
     default: defineComponent({
       render() {

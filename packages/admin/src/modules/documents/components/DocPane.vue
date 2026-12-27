@@ -10,14 +10,14 @@ import { useRoute, useRouter } from "vue-router";
 import { client, CmsError, schema, type Data, type Fields } from "@/shared/api";
 import { askConfirm } from "@/shared/composables/useAction";
 import { can } from "@/shared/access";
+import { titleField } from "@/modules/documents/fields/fields";
 import {
   keepPaneKey,
   openRefKey,
   ownerKey,
   reloadKey,
   tableBackKey,
-  titleField,
-} from "@/modules/documents/fields";
+} from "@/modules/documents/context";
 import DocCrumbs from "@/modules/documents/components/DocCrumbs.vue";
 import DocForm from "@/modules/documents/components/DocForm.vue";
 import DocSkeleton from "@/modules/documents/components/DocSkeleton.vue";

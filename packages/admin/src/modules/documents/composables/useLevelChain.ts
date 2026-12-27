@@ -1,7 +1,7 @@
 import { ref, watch } from "vue";
 import type { Collection } from "@core/schema";
 import { client } from "@/shared/api";
-import { titleField } from "@/modules/documents/fields";
+import { titleField } from "@/modules/documents/fields/fields";
 
 /** One document on the way from the top level to a level. */
 export type LevelStep = { id: string; title: string };

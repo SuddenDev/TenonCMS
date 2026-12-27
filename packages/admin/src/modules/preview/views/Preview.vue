@@ -4,7 +4,7 @@ import { computed, inject, nextTick, provide, ref, shallowRef, watch } from "vue
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { client, schema, type Fields } from "@/shared/api";
-import { focusKey } from "@/modules/documents/fields";
+import { focusKey } from "@/modules/documents/context";
 import { useRefs } from "@/modules/documents/composables/useRefs";
 import DocPane from "@/modules/documents/components/DocPane.vue";
 import GlobalEdit from "@/modules/documents/views/GlobalEdit.vue";

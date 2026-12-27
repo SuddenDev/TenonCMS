@@ -6,15 +6,16 @@ import { toast } from "vue-sonner";
 import { defineShortcuts } from "@/shared/composables/defineShortcuts";
 import { CmsError, type Data, type Field, type Fields, type Layout } from "@/shared/api";
 import { onLocaleFlush } from "@/shared/composables/useLocale";
-import { active, structureKey, normalize } from "@/modules/documents/fields";
+import { active, normalize } from "@/modules/documents/fields/fields";
+import { structureKey } from "@/modules/documents/context";
 import { untranslatedIds } from "@/modules/documents/sync-structure";
 import { ago } from "@/shared/utils";
 import { Button } from "@/shared/components/ui/button";
-import FieldInput from "./FieldInput.vue";
+import FieldInput from "../fields/components/FieldInput.vue";
 import PublishButton from "./PublishButton.vue";
-import FieldLayout from "./fields/FieldLayout.vue";
+import FieldLayout from "../fields/components/FieldLayout.vue";
 import { useAutosave } from "@/modules/documents/composables/useAutosave";
-import { provideLinks } from "@/modules/documents/composables/useLinks";
+import { provideLinks } from "@/modules/documents/fields/composables/useLinks";
 
 // `isNew`: plain `default` values pre-fill the form, and slugs follow their `from` field. Function defaults are not in the schema; the server fills them.
 // `id`: the form's id, so a button outside of it can submit it with `form`.

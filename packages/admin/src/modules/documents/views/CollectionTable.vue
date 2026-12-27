@@ -34,7 +34,8 @@ import PublicationStatus from "@/modules/documents/components/PublicationStatus.
 import { useListLocale } from "@/modules/documents/composables/useListLocale";
 import { useNestedLabels } from "@/modules/documents/composables/useNestedLabels";
 import { useHasCustomOrder, useReorder } from "@/modules/documents/composables/useReorder";
-import { changeViewKey, titleField } from "@/modules/documents/fields";
+import { titleField } from "@/modules/documents/fields/fields";
+import { changeViewKey } from "@/modules/documents/context";
 import { canNest, levelQuery, levelWhere } from "@/modules/documents/nested";
 import { populateFor, relatedTitle } from "@/modules/documents/table/cells";
 import { allColumns } from "@/modules/documents/table/columns";

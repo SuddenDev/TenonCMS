@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { tableBackKey } from "@/modules/documents/fields";
+import { tableBackKey } from "@/modules/documents/context";
 import { levelOf, levelRoute } from "@/modules/documents/nested";
 import { useI18n } from "vue-i18n";
 import DocPane from "@/modules/documents/components/DocPane.vue";

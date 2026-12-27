@@ -6,7 +6,7 @@ import { scheduledAction } from "@/modules/documents/schedules";
 import type { Job } from "@core/jobs/types";
 import type { ScheduleAction } from "@core/schedule/types";
 import type { Schedules } from "@/modules/documents/composables/useSchedules";
-import DateField from "./fields/DateField.vue";
+import DateField from "../fields/components/DateField.vue";
 import Icon from "@/shared/components/Icon.vue";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { localeLabel } from "@/shared/locale";

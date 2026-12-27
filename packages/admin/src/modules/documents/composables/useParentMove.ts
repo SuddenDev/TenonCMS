@@ -5,7 +5,7 @@ import { client, schema } from "@/shared/api";
 import { useLocale } from "@/shared/composables/useLocale";
 import { askConfirm } from "@/shared/composables/useAction";
 import { localeLabel } from "@/shared/locale";
-import { ownerKey } from "@/modules/documents/fields";
+import { ownerKey } from "@/modules/documents/context";
 import { parentIdOf } from "@/modules/documents/nested";
 import { readParentState } from "@/modules/documents/composables/useParentGate";
 

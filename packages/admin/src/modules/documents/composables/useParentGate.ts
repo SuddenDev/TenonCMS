@@ -1,7 +1,7 @@
 import { computed, ref, shallowRef, watch } from "vue";
 import { client, schema } from "@/shared/api";
 import { useLocale } from "@/shared/composables/useLocale";
-import { titleField } from "@/modules/documents/fields";
+import { titleField } from "@/modules/documents/fields/fields";
 
 type Doc = Record<string, any>;
 

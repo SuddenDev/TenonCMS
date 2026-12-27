@@ -6,7 +6,7 @@ import { text } from "@/shared/i18n";
 import { useRoute } from "vue-router";
 import { client, schema, type Data, type Fields } from "@/shared/api";
 import { can } from "@/shared/access";
-import { ownerKey } from "@/modules/documents/fields";
+import { ownerKey } from "@/modules/documents/context";
 import DocForm from "@/modules/documents/components/DocForm.vue";
 import DocActions from "@/modules/documents/components/DocActions.vue";
 import VersionHistory from "@/modules/documents/components/VersionHistory.vue";

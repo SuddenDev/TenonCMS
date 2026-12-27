@@ -5,7 +5,8 @@ import { toast } from "vue-sonner";
 import { client, schema } from "@/shared/api";
 import { CONTENT } from "@/shared/options";
 import { useStacked } from "@/shared/composables/usePanes";
-import { tableBackKey, titleField } from "@/modules/documents/fields";
+import { titleField } from "@/modules/documents/fields/fields";
+import { tableBackKey } from "@/modules/documents/context";
 import { levelOf, levelQuery } from "@/modules/documents/nested";
 
 /**

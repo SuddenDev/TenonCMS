@@ -43,7 +43,8 @@ import { canNest, levelQuery, levelWhere, parentIdOf } from "@/modules/documents
 import LevelCrumbs from "@/modules/documents/components/LevelCrumbs.vue";
 import LevelScope from "@/modules/documents/components/LevelScope.vue";
 import NestedCount from "@/modules/documents/components/NestedCount.vue";
-import { changeViewKey, titleField } from "@/modules/documents/fields";
+import { titleField } from "@/modules/documents/fields/fields";
+import { changeViewKey } from "@/modules/documents/context";
 import { populatedFiles, populateFor } from "@/modules/documents/table/cells";
 import type { Job } from "@core/jobs/types";
 import type { TableColumn } from "@/modules/documents/table/columns";
