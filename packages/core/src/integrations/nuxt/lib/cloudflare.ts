@@ -9,7 +9,9 @@ type Nitro = {
   options: Pick<
     NitroOptions,
     "dev" | "preset" | "alias" | "handlers" | "tasks" | "scheduledTasks" | "entry" | "virtual"
-  >;
+  > &
+    // Nitro 3 does not have it.
+    Partial<Pick<NitroOptions, "moduleSideEffects">>;
 };
 
 /** The CMS behind `/_tenon` and the jobs task: the config, or its local copy in `nuxt dev` on Cloudflare. */
@@ -52,6 +54,9 @@ export function setupCloudflare(nitro: Nitro, runtime: string, handlers: Handler
     options.virtual[DEV_EXPORTS] = object;
     return;
   }
+
+  // Nitro 2 drops an import without bindings from `node_modules`. `@better-auth/passkey` needs this one at startup.
+  options.moduleSideEffects?.push("reflect-metadata");
 
   // The entry keeps the preset's handler and adds the class.
   const entry = JSON.stringify(options.entry);
