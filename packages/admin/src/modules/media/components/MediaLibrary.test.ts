@@ -735,6 +735,24 @@ describe("picking", () => {
     expect(picked.value).toEqual(["new.jpg"]);
   });
 
+  it("adds every upload of a multi-file field to the picks", async () => {
+    const { picked } = await mount({ pick: { type: "file", many: true } });
+    await open("1.jpg");
+
+    await drag("drop", [jpg("x.jpg"), jpg("y.jpg")]);
+
+    expect(picked.value).toEqual(["1.jpg", "x.jpg", "y.jpg"]);
+  });
+
+  it("picks the last of several uploads for a single-file field", async () => {
+    const { picked } = await mount({ pick: { type: "file" } });
+    await open("1.jpg");
+
+    await drag("drop", [jpg("x.jpg"), jpg("y.jpg")]);
+
+    expect(picked.value).toEqual(["y.jpg"]);
+  });
+
   it("does not upload a dropped file that the field refuses", async () => {
     const { picked } = await mount({ pick: { type: "file", accept: ["application/pdf"] } });
 

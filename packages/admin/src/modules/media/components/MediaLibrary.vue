@@ -267,17 +267,24 @@ function choose(d: MediaRead) {
   anchor.value = d.id;
 }
 
+// One assignment for all files: the selection of a picker updates only when its parent renders again.
+function pickUploads(files: MediaRead[]) {
+  const ids = files.filter(allowed).map((file) => file.id);
+  if (!ids.length) return;
+  selected.value = many.value ? [...selected.value, ...ids] : ids.slice(-1);
+  anchor.value = ids.at(-1);
+}
+
 // New folders exist only until their first upload, so they go with it.
 const uploads = computed(() => can(schema.value.collections?.media, "create"));
 
 async function upload(files: Iterable<FileWithPath> | null | undefined) {
   if (!uploads.value) return;
   const uploaded = await uploadFiles(files, { folder: folder.value, rules: props.pick });
-  for (const doc of uploaded) {
-    docs.value = [doc, ...docs.value];
-    if (props.pick) choose(doc);
-  }
-  if (uploaded.length) await load();
+  if (!uploaded.length) return;
+  docs.value = [...uploaded, ...docs.value];
+  if (props.pick) pickUploads(uploaded);
+  await load();
 }
 </script>
 
