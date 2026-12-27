@@ -632,7 +632,7 @@ async function remove() {
         <Skeleton v-else-if="drafts && !failure" class="h-4 w-20" />
       </div>
     </template>
-    <template #actions="{ expanded, toggleExpand, stacked }">
+    <template #actions="{ stacked }">
       <PaneActionsSeparator v-if="languages" />
       <PreviewButtons
         v-if="collection.preview && !previewing && !isNew"
@@ -659,7 +659,7 @@ async function remove() {
         @structure="setStructure"
       />
       <PaneActionsSeparator v-if="!stacked" />
-      <PaneExpandButton :expanded="expanded" @toggle="toggleExpand" />
+      <PaneExpandButton />
       <slot name="actions" :stacked="stacked" />
       <Button
         v-if="closable"

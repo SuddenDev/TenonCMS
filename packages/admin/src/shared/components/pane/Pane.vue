@@ -39,18 +39,14 @@ const props = withDefaults(defineProps<PaneProps>(), {
 });
 const { t } = useI18n();
 const { forwardRef, currentElement } = useForwardExpose();
-const {
-  expanded,
-  toggleExpand,
-  collapsed,
-  hidden,
-  stacked,
-  toggle,
-  back,
-  width,
-  resize,
-  resetWidth,
-} = usePane(currentElement, props.min, props.max, props.collapsible, props.width, props.storageKey);
+const { expanded, collapsed, hidden, stacked, toggle, back, width, resize, resetWidth } = usePane(
+  currentElement,
+  props.min,
+  props.max,
+  props.collapsible,
+  props.width,
+  props.storageKey,
+);
 providePaneElement(currentElement);
 
 const style = computed(() =>
@@ -125,12 +121,7 @@ function startResize(e: PointerEvent) {
               </Button>
             </div>
           </slot>
-          <slot
-            name="actions"
-            :expanded="expanded"
-            :toggle-expand="toggleExpand"
-            :stacked="stacked"
-          />
+          <slot name="actions" :stacked="stacked" />
         </header>
       </slot>
       <ScrollArea

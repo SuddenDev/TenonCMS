@@ -167,7 +167,6 @@ export function usePane(
 
   return {
     expanded,
-    toggleExpand,
     collapsed,
     collapsible,
     hidden,

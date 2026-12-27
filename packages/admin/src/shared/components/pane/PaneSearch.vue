@@ -1,16 +1,13 @@
 <script lang="ts">
-import type { PrimitiveProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { Input } from "../ui/input";
 
-export interface PaneSearchProps extends PrimitiveProps {
+export interface PaneSearchProps {
   placeholder?: string;
   class?: HTMLAttributes["class"];
 }
 </script>
 <script setup lang="ts">
-import { reactivePick } from "@vueuse/core";
-import { Primitive, useForwardExpose, useForwardProps } from "reka-ui";
 import { useI18n } from "vue-i18n";
 import Icon from "@/shared/components/Icon.vue";
 import { cn } from "@/shared/utils";
@@ -19,18 +16,13 @@ import { Button } from "../ui/button";
 // A search input that stays at the top of the pane while the list scrolls. The default slot holds controls at its end.
 // It sticks only within its parent, so the parent MUST wrap the list as well. The pane's own content box is one screen
 // tall and does not grow with the list.
-const props = withDefaults(defineProps<PaneSearchProps>(), { as: "div" });
+const props = defineProps<PaneSearchProps>();
 const { t } = useI18n();
 const query = defineModel<string>({ default: "" });
-// Picks instead of omitting: the runtime props also hold `modelValue`, which MUST NOT reach the root.
-const forwarded = useForwardProps(reactivePick(props, "as", "asChild"));
-const { forwardRef } = useForwardExpose();
 </script>
 
 <template>
-  <Primitive
-    :ref="forwardRef"
-    v-bind="forwarded"
+  <div
     data-slot="pane-search"
     :class="
       cn(
@@ -60,5 +52,5 @@ const { forwardRef } = useForwardExpose();
       <Icon name="x" class="text-xs" />
     </Button>
     <slot />
-  </Primitive>
+  </div>
 </template>
