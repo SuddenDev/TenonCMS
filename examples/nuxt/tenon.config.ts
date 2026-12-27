@@ -1,3 +1,4 @@
+import { useRuntimeConfig } from "nuxt/server";
 import { defineCms } from "tenoncms";
 import { libsql } from "tenoncms/libsql";
 import { ExamplePlugin } from "tenoncms/plugins/example";

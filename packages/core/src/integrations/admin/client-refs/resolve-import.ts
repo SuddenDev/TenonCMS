@@ -1,8 +1,11 @@
 import type { Resolver } from "./types.ts";
 
-/** Imports that hold no `clientRef()` calls of the host: Node built-ins and the package's own entries. */
+/**
+ * Imports that hold no `clientRef()` calls of the host: Node built-ins, the package's own entries and Nuxt's. Nuxt
+ * fails a browser build that resolves `nuxt/server`, so the scan MUST NOT try.
+ */
 const LEAVES =
-  /^(node:|tenoncms\/(admin(?:\/|$)|client$|richtext$|preview(?:\/|$)|media\/)|tenoncms$)/;
+  /^(node:|nuxt\/|tenoncms\/(admin(?:\/|$)|client$|richtext$|preview(?:\/|$)|media\/)|tenoncms$)/;
 
 /**
  * Resolves an import to the file the scan MAY follow.

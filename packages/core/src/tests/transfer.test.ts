@@ -428,34 +428,39 @@ describe("full backup", () => {
     expect(next.statements).toHaveLength(3);
   });
 
-  it("moves users, API keys and content to the other kind of database and back", async () => {
-    const a = await withAdmin(relational());
-    await seed(a.cms);
-    await a.create(editor);
-    await a.client.apiKeys.create({
-      name: "CI",
-      permissions: { backup: ["read"] },
-      expiresIn: 86_400,
-    });
-    const revoked = await a.client.apiKeys.create({ name: "Old", permissions: {} });
-    await a.client.apiKeys.revoke(revoked.id);
-    const keysOf = async (env: typeof a) =>
-      (await env.client.apiKeys.list()).sort((x, y) => x.id.localeCompare(y.id));
-    const keys = await keysOf(a);
+  // It starts PGlite, which takes seconds on a CI runner.
+  it(
+    "moves users, API keys and content to the other kind of database and back",
+    { timeout: 20_000 },
+    async () => {
+      const a = await withAdmin(relational());
+      await seed(a.cms);
+      await a.create(editor);
+      await a.client.apiKeys.create({
+        name: "CI",
+        permissions: { backup: ["read"] },
+        expiresIn: 86_400,
+      });
+      const revoked = await a.client.apiKeys.create({ name: "Old", permissions: {} });
+      await a.client.apiKeys.revoke(revoked.id);
+      const keysOf = async (env: typeof a) =>
+        (await env.client.apiKeys.list()).sort((x, y) => x.id.localeCompare(y.id));
+      const keys = await keysOf(a);
 
-    let from = a;
-    for (const database of [otherDatabase(), testDatabase()]) {
-      const to = await withAdmin(relational(database));
-      await to.cms.import(await fullArchive(from.cms), { mode: "replace" });
+      let from = a;
+      for (const database of [otherDatabase(), testDatabase()]) {
+        const to = await withAdmin(relational(database));
+        await to.cms.import(await fullArchive(from.cms), { mode: "replace" });
 
-      expect(await to.cms.find("posts")).toEqual(await a.cms.find("posts"));
-      await to.client.signIn({ email: admin.email, password: admin.password });
-      expect(await keysOf(to)).toEqual(keys);
-      await to.client.signIn({ email: editor.email, password: editor.password });
-      expect(await to.client.getSession()).toMatchObject({ user: { role: "editor" } });
-      from = to;
-    }
-  });
+        expect(await to.cms.find("posts")).toEqual(await a.cms.find("posts"));
+        await to.client.signIn({ email: admin.email, password: admin.password });
+        expect(await keysOf(to)).toEqual(keys);
+        await to.client.signIn({ email: editor.email, password: editor.password });
+        expect(await to.client.getSession()).toMatchObject({ user: { role: "editor" } });
+        from = to;
+      }
+    },
+  );
 
   it("keeps the JSON and array fields of users on every kind of database", async () => {
     const auth = {

@@ -63,6 +63,7 @@ export function nitroPageCache(cms: object, store?: PageStore) {
           status: response.statusCode ?? 200,
           // An older Nuxt leaves the headers of the event out of the hook's, such as the ones of a route rule.
           headers: {
+            "content-type": res.getHeader("content-type"),
             "cache-control": res.getHeader("cache-control"),
             vary: res.getHeader("vary"),
             ...response.headers,
