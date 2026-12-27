@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useHead } from "@unhead/vue";
-import { computed, ref, watch } from "vue";
+import { computed, inject, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
@@ -33,7 +33,7 @@ import PublicationStatus from "@/modules/documents/components/PublicationStatus.
 import { useListLocale } from "@/modules/documents/composables/useListLocale";
 import { useNestedLabels } from "@/modules/documents/composables/useNestedLabels";
 import { useHasCustomOrder, useReorder } from "@/modules/documents/composables/useReorder";
-import { titleField } from "@/modules/documents/fields";
+import { changeViewKey, titleField } from "@/modules/documents/fields";
 import { levelQuery, levelWhere } from "@/modules/documents/nested";
 import { populateFor, relatedTitle } from "@/modules/documents/table/cells";
 import { allColumns } from "@/modules/documents/table/columns";
@@ -66,6 +66,8 @@ const router = useRouter();
 const { timeZone } = useTimeZone();
 const choices = useChoices();
 const columnLabel = useColumnLabel();
+
+const changeView = inject(changeViewKey, undefined);
 
 const collection = computed(() => schema.value.collections![props.name]!);
 const label = computed(() => text(collection.value.label) ?? props.name);
@@ -133,7 +135,7 @@ const { rows, total, loading, failure, selected, scheduled, load } = useTableRow
   }),
   (page) => update({ page }),
   () => hasOrder.value !== undefined,
-  () => tree.reload(),
+  (docs) => tree.prepare(docs),
 );
 const tree = useTableTree(
   props.name,
@@ -370,9 +372,16 @@ async function download(choice: ExportChoice) {
                 <Icon name="ellipsis" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" class="w-auto">
               <DropdownMenuItem data-testid="export-csv" @select="openExport">
                 <Icon name="download" />{{ t("table.exportCsv") }}…
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                v-if="changeView"
+                data-testid="switch-view"
+                @select="changeView('pane')"
+              >
+                <Icon name="columns-3" />{{ t("documents.paneView") }}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

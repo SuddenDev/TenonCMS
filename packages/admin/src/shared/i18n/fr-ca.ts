@@ -568,6 +568,8 @@ export default {
     },
   },
   documents: {
+    tableView: "Passer à la vue en tableau",
+    paneView: "Passer à la vue en volets",
     actions: "Actions du document",
     document: "Document",
     duplicate: "Dupliquer",

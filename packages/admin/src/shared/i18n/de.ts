@@ -563,6 +563,8 @@ export default {
     },
   },
   documents: {
+    tableView: "Zur Tabellenansicht wechseln",
+    paneView: "Zur Listenansicht wechseln",
     actions: "Dokumentaktionen",
     document: "Dokument",
     duplicate: "Duplizieren",

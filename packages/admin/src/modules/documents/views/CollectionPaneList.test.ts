@@ -7,6 +7,7 @@ import { client, schema } from "@/shared/api";
 import { i18n } from "@/shared/i18n";
 import { providePanes, useLocale } from "@/shared";
 import { pendingConfirm } from "@/shared/composables/useAction";
+import { type ChangeView, changeViewKey } from "@/modules/documents/fields";
 import CollectionPaneList from "./CollectionPaneList.vue";
 
 let app: App | undefined;
@@ -73,7 +74,7 @@ const OpenDocument = defineComponent({
   },
 });
 
-async function mount(path = "/content/collections/talks") {
+async function mount(path = "/content/collections/talks", changeView?: ChangeView) {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -93,6 +94,7 @@ async function mount(path = "/content/collections/talks") {
     },
   });
   app = createApp(View).use(i18n).use(router).use(createHead());
+  app.provide(changeViewKey, ref(changeView));
   app.mount(document.body.appendChild(document.createElement("div")));
   await settle();
 }
@@ -120,6 +122,27 @@ it("lists each chosen field on its own line with its label, a dash when it is em
   expect(q("pane-value-t1-kind").textContent).toBe("talk");
   expect(q("pane-value-t2-featured")).not.toBeNull();
   expect(q("pane-value-t3-kind").textContent).toBe("—");
+});
+
+it("switches to the table view where the collection allows it", async () => {
+  const change = vi.fn();
+  await mount("/content/collections/talks", change);
+
+  q("pane-options").click();
+  await settle();
+  q("switch-view").click();
+
+  expect(change).toHaveBeenCalledWith("table");
+});
+
+it("offers no switch in a collection with a fixed view", async () => {
+  await mount();
+
+  q("pane-options").click();
+  await settle();
+
+  expect(q("pane-sort-updatedAt")).not.toBeNull();
+  expect(q("switch-view")).toBeNull();
 });
 
 it("offers only the fields that fit one line of the detailed layout", async () => {

@@ -1,4 +1,4 @@
-import type { AdminDescriptor } from "../../admin/index.d.ts";
+import type { AdminDescriptor, AdminOptions } from "../../admin/index.d.ts";
 import type { Localization } from "../../cms/config/options.ts";
 import type { Caller } from "../../cms/runtime/types.ts";
 import { isObject } from "../condition.ts";
@@ -13,7 +13,7 @@ export type SchemaExtras = {
   site?: string;
   admin?: AdminDescriptor;
   /** The default `view` of collections: `admin.view`. */
-  view?: "pane" | "table";
+  view?: AdminOptions["view"];
   localization?: Localization;
   /** Whether the global `translations` holds the translations of `localization.translations`. */
   translations?: boolean;
@@ -42,7 +42,7 @@ export function schemaJson(
     media,
     site,
     admin,
-    view = "pane",
+    view = "default",
     localization,
     translations,
     roles,

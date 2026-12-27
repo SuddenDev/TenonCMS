@@ -10,6 +10,7 @@ import { linkedDeletion } from "@/shared/linked-deletion";
 import { i18n } from "@/shared/i18n";
 import { providePanes, useLocale } from "@/shared";
 import { registerOpenDoc } from "@/modules/documents/composables/useOpenDocs";
+import { type ChangeView, changeViewKey } from "@/modules/documents/fields";
 import CollectionTable from "./CollectionTable.vue";
 
 let app: App | undefined;
@@ -77,7 +78,7 @@ const confirmDelete = () =>
     .find((b) => b.textContent?.trim() === "Delete" && b.closest("[role=alertdialog]"))!
     .click();
 
-async function mount(path = "/c/orders") {
+async function mount(path = "/c/orders", changeView?: ChangeView) {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -95,6 +96,7 @@ async function mount(path = "/c/orders") {
     },
   });
   app = createApp(View).use(i18n).use(router).use(createHead());
+  app.provide(changeViewKey, ref(changeView));
   app.mount(document.body.appendChild(document.createElement("div")));
   await settle();
 }
@@ -544,6 +546,65 @@ it("keeps the expanded rows when the table opens again", async () => {
   await mount();
 
   expect(shownRows()).toEqual(["a", "a1", "a2", "b"]);
+});
+
+it("shows the page and its expanded levels at once when the table opens again", async () => {
+  nestedOrders();
+  await mount();
+  await click("nested-toggle-a");
+  await click("nested-toggle-a1");
+  app!.unmount();
+  document.body.innerHTML = "";
+
+  const base = find.getMockImplementation()!;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  find.mockImplementation((async (name: string, read: Read) => {
+    if (read.where.parent === "a1") await held;
+    return base(name, read as never);
+  }) as never);
+  await mount();
+  expect(shownRows()).toEqual([]);
+
+  release();
+  await settle();
+  expect(shownRows()).toEqual(["a", "a1", "a11", "a2", "b"]);
+});
+
+it("shows the page when an expanded level fails to load", async () => {
+  nestedOrders();
+  sessionStorage.setItem("tenon-table-open:orders", JSON.stringify(["a"]));
+  const base = find.getMockImplementation()!;
+  find.mockImplementation((async (name: string, read: Read) => {
+    if (read.where.parent === "a") throw new Error("Offline");
+    return base(name, read as never);
+  }) as never);
+
+  await mount();
+
+  expect(shownRows()).toEqual(["a", "b"]);
+  expect(q("nested-failed-a").textContent).toContain("Offline");
+});
+
+it("switches to the pane view where the collection allows it", async () => {
+  const change = vi.fn();
+  await mount("/c/orders", change);
+
+  q("table-options").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  await click("table-options");
+  await click("switch-view");
+
+  expect(change).toHaveBeenCalledWith("pane");
+});
+
+it("offers no switch in a collection with a fixed view", async () => {
+  await mount();
+
+  q("table-options").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  await click("table-options");
+
+  expect(q("export-csv")).not.toBeNull();
+  expect(q("switch-view")).toBeNull();
 });
 
 it("reserves the space of the button only when a row has nested documents", async () => {

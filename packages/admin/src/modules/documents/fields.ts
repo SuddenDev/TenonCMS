@@ -118,3 +118,10 @@ export function normalize(
  */
 export const tableBackKey: InjectionKey<Readonly<Ref<RouteLocationRaw | undefined>>> =
   Symbol("tableBack");
+
+/** Shows the collection in the other view and remembers it in this browser. */
+export type ChangeView = (view: "pane" | "table") => void;
+
+/** Provided by the collection view. `undefined` when the collection fixes its view, and on a small screen. */
+export const changeViewKey: InjectionKey<Readonly<Ref<ChangeView | undefined>>> =
+  Symbol("changeView");

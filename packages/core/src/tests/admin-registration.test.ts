@@ -132,10 +132,22 @@ describe("table view", () => {
     expect(collections?.tags).toMatchObject({ view: "table", columns: ["name", "createdAt"] });
   });
 
-  it("defaults to the pane view", async () => {
+  it("lets a collection allow both views when the admin fixes one", async () => {
+    const { client } = setup(
+      defineCms({
+        ...base,
+        admin: { view: "table" },
+        collections: { posts: { ...base.collections.posts, view: "default" } },
+      }),
+    );
+    await client.signUp(admin);
+    expect((await client.getSchema()).collections?.posts).toMatchObject({ view: "default" });
+  });
+
+  it("lets editors pick the view without an option", async () => {
     const { client } = setup(defineCms(base));
     await client.signUp(admin);
-    expect((await client.getSchema()).collections?.posts).toMatchObject({ view: "pane" });
+    expect((await client.getSchema()).collections?.posts).toMatchObject({ view: "default" });
   });
 
   it.each([

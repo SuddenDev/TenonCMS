@@ -32,10 +32,10 @@ export type Collection<F extends Fields = Fields> = Layout & {
   /** Field shown in the admin list view. Defaults to the first field. */
   titleField?: string;
   /**
-   * How the admin lists the documents: `"pane"` or `"table"`. Default: `admin.view` of `defineCms()`. `/schema` sends
-   * the resolved value.
+   * How the admin lists the documents: `"pane"`, `"table"`, or `"default"`, which starts with panes and lets each
+   * editor switch. Default: `admin.view` of `defineCms()`. `/schema` sends the resolved value.
    */
-  view?: "pane" | "table";
+  view?: "pane" | "table" | "default";
   /**
    * The columns the admin's table shows by default: top-level field keys, `createdAt` and `updatedAt`. Rich text,
    * blocks, arrays, groups and joins cannot be columns. Default: the title field and `updatedAt`. `/schema` sends the

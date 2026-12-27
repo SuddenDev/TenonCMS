@@ -540,6 +540,8 @@ export default {
     },
   },
   documents: {
+    tableView: "Switch to table view",
+    paneView: "Switch to pane view",
     actions: "Document actions",
     document: "Document",
     duplicate: "Duplicate",

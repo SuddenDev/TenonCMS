@@ -43,7 +43,7 @@ import { levelQuery, levelWhere, parentIdOf } from "@/modules/documents/nested";
 import LevelCrumbs from "@/modules/documents/components/LevelCrumbs.vue";
 import LevelScope from "@/modules/documents/components/LevelScope.vue";
 import NestedCount from "@/modules/documents/components/NestedCount.vue";
-import { titleField } from "@/modules/documents/fields";
+import { changeViewKey, titleField } from "@/modules/documents/fields";
 import { populatedFiles, populateFor } from "@/modules/documents/table/cells";
 import type { Job } from "../../../../../core/src/jobs/types";
 import type { TableColumn } from "@/modules/documents/table/columns";
@@ -119,6 +119,7 @@ const title = computed(() => {
   return props.path.at(-1)!.title || t(props.loading ? "common.loading" : "common.untitled");
 });
 const isActive = (id: string) => id === props.openId || (id === props.nextId && !everyLevel.value);
+const changeView = inject(changeViewKey, undefined);
 const nestedLabels = useNestedLabels(() => collection.value);
 const { counts, refresh: refreshCounts } = useNestedCounts(
   name,
@@ -453,6 +454,12 @@ async function duplicate(row: Row) {
           >
             {{ columnLabel(c) }}
           </DropdownMenuCheckboxItem>
+        </template>
+        <template v-if="changeView">
+          <DropdownMenuSeparator />
+          <DropdownMenuItem data-testid="switch-view" @select="changeView('table')">
+            <Icon name="table" />{{ t("documents.tableView") }}
+          </DropdownMenuItem>
         </template>
       </PaneMenuOptions>
     </template>

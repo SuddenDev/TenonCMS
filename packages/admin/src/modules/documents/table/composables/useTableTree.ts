@@ -24,7 +24,8 @@ const CHUNK = 50;
  * nested in it, loaded in chunks, to any depth. The browser tab remembers the expanded rows. `read`: the order,
  * `populate` and language of every level. `flat()`: the table lists matches of every level, so nothing expands.
  *
- * `reload()` MUST run after each load of `top`. It reads the levels on show again, as far as they were loaded.
+ * `prepare(docs)` MUST run before `docs` become `top`. It reads the expanded levels in them again, as far as they were
+ * loaded, and counts their nested documents. The function it returns puts these levels on show.
  */
 export function useTableTree(
   name: string,
@@ -51,7 +52,7 @@ export function useTableTree(
 
     function add(list: Doc[], level: number, parent?: string) {
       for (const doc of list) {
-        // While levels load one after another, a moved document MAY be in two of them.
+        // The levels load in separate requests, so a moved document MAY be in two of them.
         if (places.has(doc.id)) continue;
         docs.push(doc);
         places.set(doc.id, { level, parent });
@@ -73,44 +74,60 @@ export function useTableTree(
   });
   const rows = computed(() => tree.value.docs);
 
-  function put(parent: string, level: Level) {
-    levels.value = new Map(levels.value).set(parent, level);
-  }
-  const countRows = () => void refresh(rows.value.map((d) => d.id));
-
   const loaded = (parent: string) => levels.value.get(parent)?.docs ?? [];
   // A level loads from its start each time, so its parts always fit together. A newer load of the same level wins.
   const loads = new Map<string, number>();
-  async function load(parent: string, limit: number): Promise<void> {
+  type Found = Map<string, { level: Level; at: number }>;
+
+  /** Reads the level of `parent` and the expanded levels in it into `found`. A failure is part of the level. */
+  async function readLevel(parent: string, limit: number, found: Found): Promise<void> {
     const at = (loads.get(parent) ?? 0) + 1;
     loads.set(parent, at);
     try {
       // One more than it shows tells whether there is a rest.
-      const found = (await client.find(name, {
+      const docs = (await client.find(name, {
         ...read(),
         where: levelWhere(collection().nested, parent),
         limit: limit + 1,
       } as never)) as Doc[];
-      if (loads.get(parent) !== at) return;
-
-      const docs = found.slice(0, limit);
-      put(parent, { docs, more: found.length > limit });
-      countRows();
-      await loadOpen(docs);
+      const level = { docs: docs.slice(0, limit), more: docs.length > limit };
+      found.set(parent, { level, at });
+      await readOpen(level.docs, found);
     } catch (e) {
-      if (loads.get(parent) !== at) return;
-      put(parent, { docs: loaded(parent), more: false, failure: (e as Error).message });
+      const failure = (e as Error).message;
+      found.set(parent, { level: { docs: loaded(parent), more: false, failure }, at });
     }
   }
+  const readAgain = (id: string, found: Found) =>
+    readLevel(id, Math.max(loaded(id).length, CHUNK), found);
+  const readOpen = (docs: Doc[], found: Found) =>
+    Promise.all(docs.filter((d) => isOpen(d.id)).map((d) => readAgain(d.id, found)));
 
-  const again = (id: string) => load(id, Math.max(loaded(id).length, CHUNK));
-  const loadOpen = (docs: Doc[]) =>
-    Promise.all(docs.filter((d) => isOpen(d.id)).map((d) => again(d.id)));
-
-  function reload() {
-    countRows();
-    void loadOpen(top.value);
+  /** Counts `docs` and the documents in `found`, so the rows and their buttons show at once. */
+  const count = (docs: Doc[], found: Found) =>
+    refresh([
+      ...new Set([...docs, ...[...found.values()].flatMap((f) => f.level.docs)].map((d) => d.id)),
+    ]);
+  function show(found: Found) {
+    const next = new Map(levels.value);
+    for (const [parent, { level, at }] of found)
+      if (loads.get(parent) === at) next.set(parent, level);
+    levels.value = next;
   }
+
+  async function prepare(docs: Doc[]): Promise<() => void> {
+    const found: Found = new Map();
+    await readOpen(docs, found);
+    await count(docs, found);
+    return () => show(found);
+  }
+  async function load(parent: string, limit: number) {
+    const found: Found = new Map();
+    await readLevel(parent, limit, found);
+    await count(rows.value, found);
+    show(found);
+  }
+  const again = (id: string) => load(id, Math.max(loaded(id).length, CHUNK));
 
   function expand(id: string) {
     if (!open.value.includes(id)) open.value = [...open.value, id];
@@ -129,7 +146,10 @@ export function useTableTree(
     if (!parent) return top;
     return computed({
       get: () => loaded(parent),
-      set: (docs) => put(parent, { ...levels.value.get(parent)!, docs }),
+      set: (docs) => {
+        const level = { ...levels.value.get(parent)!, docs };
+        levels.value = new Map(levels.value).set(parent, level);
+      },
     });
   }
 
@@ -143,7 +163,7 @@ export function useTableTree(
     toggle,
     more: (id: string) => void load(id, loaded(id).length + CHUNK),
     retry: (id: string) => void again(id),
-    reload,
+    prepare,
     siblings,
     parentOf: (doc: Doc) => tree.value.places.get(doc.id)?.parent,
     /** The document has nested ones that the table does not show. */
