@@ -391,6 +391,9 @@ export default {
     preparing: "En préparation…",
     uploading: "Téléversement {percent} %",
     importing: "Importation…",
+    leave: "Quitter cette page",
+    leaveText:
+      "L'importation est en cours et se poursuit. Gardez cet onglet ouvert jusqu'à ce qu'un message indique qu'elle est terminée.",
     restoreAction: "Importer",
     confirmTitle: "Importer ce fichier ?",
     confirm: {

@@ -371,6 +371,9 @@ export default {
     preparing: "Preparing…",
     uploading: "Uploading… {percent} %",
     importing: "Importing…",
+    leave: "Leave this page",
+    leaveText:
+      "The import is still running and goes on. Keep this browser tab open until a message says that it is done.",
     restoreAction: "Import",
     confirmTitle: "Import this file?",
     confirm: {
