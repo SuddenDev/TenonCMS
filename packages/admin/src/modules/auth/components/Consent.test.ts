@@ -114,3 +114,12 @@ it("tells a user whose role has no agent tools, without an approve button", asyn
   expect(one(root, "consent-approve")).toBeNull();
   expect(client.oauth.answer).not.toHaveBeenCalled();
 });
+
+it("offers no answer when the session cannot be read", async () => {
+  // The page asks before the admin around it, which needs its own answer.
+  vi.mocked(client.getSession).mockRejectedValueOnce(new CmsError(500, {}));
+  const { root, router } = await render(`/consent?${LOCAL}`);
+  await vi.waitFor(() => expect(one(root, "consent-invalid")).not.toBeNull());
+  expect(one(root, "consent-approve")).toBeNull();
+  expect(router.currentRoute.value.path).toBe("/consent");
+});
