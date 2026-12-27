@@ -75,6 +75,11 @@ describe("nested option", () => {
       { nested: { parent: "parent" }, fields: { parent: { ...parent, required: true } } },
       /parent field "events.parent" MUST NOT be required/,
     ],
+    ...[1, 2.5, Infinity, "3"].map((maxDepth): [string, object, RegExp] => [
+      `a maxDepth of ${maxDepth}`,
+      { nested: { parent: "parent", maxDepth }, fields: { parent } },
+      /"events" MUST set nested.maxDepth to a whole number of 2 or more/,
+    ]),
   ])("throws at startup for %s", (_, events, message) => {
     expect(define(events)).toThrow(message);
   });
@@ -92,6 +97,13 @@ describe("nested option", () => {
     const { collections } = pagesPreset();
     expect(collections.pages).toMatchObject({
       nested: { parent: "parent", itemLabels: { singular: { en: "subpage" } } },
+    });
+  });
+
+  it("keeps the preset's parent field and labels next to a maxDepth", () => {
+    const { collections } = pagesPreset({ nested: { maxDepth: 3 } });
+    expect(collections.pages).toMatchObject({
+      nested: { parent: "parent", maxDepth: 3, itemLabels: { singular: { en: "subpage" } } },
     });
   });
 });
@@ -879,5 +891,100 @@ describe("a parent with nested documents", () => {
 
     await cms.update("sections", other.id, { title: "Andere" }, de);
     expect((await move())!.parent).toBe(other.id);
+  });
+});
+
+describe("maxDepth", () => {
+  const de = { locale: "de" };
+  const draft = { draft: true };
+  const refused = { errors: { parent: "Only 3 levels are allowed" } };
+  const limited = (extra: object = {}, fallback = true) =>
+    sections({ nested: { parent: "parent", maxDepth: 3 }, ...extra }, fallback).cms;
+
+  // One document per title, each inside the one before it.
+  async function chain(cms: LocalApi, titles: string[], options: object = {}) {
+    const ids: string[] = [];
+    for (const title of titles)
+      ids.push((await cms.create("sections", { title, parent: ids.at(-1) ?? null }, options)).id);
+    return ids;
+  }
+
+  it("is sent in /schema", async () => {
+    const { client } = setup(limited() as never);
+    await client.signUp(admin);
+
+    const { collections } = await client.getSchema();
+    expect(collections).toMatchObject({ sections: { nested: { maxDepth: 3 } } });
+  });
+
+  it.each([
+    ["saved", {}],
+    ["drafted", draft],
+  ])("refuses a new document below the last level that is %s", async (_, options) => {
+    const cms = limited();
+    const ids = await chain(cms, ["A", "B", "C"], options);
+
+    await expect(
+      cms.create("sections", { title: "D", parent: ids[2] }, options),
+    ).rejects.toMatchObject(refused);
+    expect(await cms.withDrafts().count("sections")).toBe(3);
+  });
+
+  it.each([
+    ["saved", {}],
+    ["drafted", draft],
+  ])("counts the nested documents of a move that is %s", async (_, options) => {
+    const cms = limited();
+    const [a, b] = await chain(cms, ["A", "B"]);
+    const [x, y] = await chain(cms, ["X", "Y"]);
+
+    await expect(cms.update("sections", x!, { parent: b }, options)).rejects.toMatchObject(refused);
+    expect((await cms.update("sections", x!, { parent: a }, options))!.parent).toBe(a);
+    expect((await cms.update("sections", y!, { parent: null }, options))!.parent).toBeNull();
+  });
+
+  it("refuses a publish that makes the site too deep while a move out is still a draft", async () => {
+    const cms = limited();
+    const [, , c] = await chain(cms, ["A", "B", "C"]);
+    const d = await cms.create("sections", { title: "D" });
+    await cms.update("sections", c!, { parent: null }, draft);
+    await cms.update("sections", d.id, { parent: c }, draft);
+
+    await expect(cms.publish("sections", d.id)).rejects.toMatchObject(refused);
+
+    await cms.publish("sections", c!);
+    expect((await cms.publish("sections", d.id))!.parent).toBe(c);
+  });
+
+  it("counts the levels of the language of the write", async () => {
+    const cms = limited({}, false);
+    const [a, , c] = await chain(cms, ["A", "B", "C"]);
+    await cms.update("sections", a!, { title: "A" }, de);
+    await cms.update("sections", c!, { title: "C", parent: a }, de);
+    const d = await cms.create("sections", { title: "D" });
+
+    await expect(cms.update("sections", d.id, { parent: c })).rejects.toMatchObject(refused);
+    const saved = await cms.update("sections", d.id, { title: "D", parent: c }, de);
+    expect(saved!.parent).toBe(c);
+  });
+
+  it("keeps documents that are too deep already editable, and lets them move up", async () => {
+    const { database } = testDb();
+    const open = (maxDepth?: number) =>
+      defineCms({
+        ...base,
+        collections: {
+          sections: { nested: { parent: "parent", maxDepth }, fields: sectionFields },
+        },
+        database,
+      } as never) as unknown as LocalApi;
+    const ids = await chain(open(), ["A", "B", "C", "D"]);
+    const cms = open(3);
+
+    expect((await cms.update("sections", ids[3]!, { title: "D!" }))!.title).toBe("D!");
+    expect((await cms.update("sections", ids[3]!, { parent: ids[1] }))!.parent).toBe(ids[1]);
+    await expect(cms.update("sections", ids[3]!, { parent: ids[2] })).rejects.toMatchObject(
+      refused,
+    );
   });
 });

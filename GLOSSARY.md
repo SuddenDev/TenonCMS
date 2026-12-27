@@ -22,7 +22,7 @@ An instance manages documents, globals and media. The same content can have publ
 
 **Nested collection**: A collection whose documents can sit inside another document of it, their parent (the `nested` option). In each locale, a published document needs a published parent, and a draft needs a parent with a version. A document with nested documents cannot be deleted.
 
-**Level**: The documents of a nested collection with the same parent, or without one: the top level. A localized document can sit in a different level per locale.
+**Level**: The documents of a nested collection with the same parent, or without one: the top level. It counts as level 1 for `nested.maxDepth`. A localized document can sit in a different level per locale.
 
 **Content version**: A string that changes with every change of published content: a publish, an unpublish, a delete, a reorder or a media change. A draft save keeps it. A cache of rendered pages puts it into its key.
 
