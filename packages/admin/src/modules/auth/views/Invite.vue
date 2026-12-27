@@ -11,9 +11,9 @@ import { text } from "@/shared/i18n";
 import { sessionKey } from "@/shared/options";
 import { useAuthStatus } from "../composables/useAuthStatus";
 import { passkeysSupported } from "../passkey";
-import AuthCard from "./AuthCard.vue";
-import PasswordInput from "./PasswordInput.vue";
-import SignInStep from "./SignInStep.vue";
+import AuthCard from "../components/AuthCard.vue";
+import PasswordInput from "../components/PasswordInput.vue";
+import SignInStep from "../components/SignInStep.vue";
 
 const route = useRoute();
 const router = useRouter();

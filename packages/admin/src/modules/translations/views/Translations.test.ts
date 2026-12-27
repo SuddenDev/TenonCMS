@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { client, type Session } from "@/shared/api";
 import { useAdminLocale } from "@/shared/i18n";
 import { usePerspective } from "@/shared/composables/usePerspective";
-import { cleanup, fill, render, loadViews } from "@/modules/auth/components/render";
+import { cleanup, fill, render, loadViews } from "@/tests/render";
 
 beforeAll(loadViews);
 

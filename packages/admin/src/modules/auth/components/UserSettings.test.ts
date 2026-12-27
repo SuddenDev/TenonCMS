@@ -5,7 +5,7 @@ import { client, CmsError, schema, type Session } from "@/shared/api";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { i18n, useAdminLocale } from "@/shared/i18n";
 import { sessionKey } from "@/shared/options";
-import { cleanup as cleanupAdmin, render, loadViews } from "./render";
+import { cleanup as cleanupAdmin, render, loadViews } from "@/tests/render";
 import UserSettings from "./UserSettings.vue";
 
 beforeAll(loadViews);

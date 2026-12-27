@@ -7,7 +7,7 @@ import { RouterView } from "vue-router";
 import { client, CmsError } from "@/shared/api";
 import PageTitle from "@/shared/components/navigation/PageTitle.vue";
 import { tenonKey, pageDataKey, registryKey, sessionKey } from "@/shared/options";
-import { loadViews } from "@/modules/auth/components/render";
+import { loadViews } from "@/tests/render";
 import { addAdminPages, createAdminRouter } from "./router";
 
 beforeAll(loadViews);

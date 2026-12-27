@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { client, CmsError } from "@/shared/api";
 import { Button } from "@/shared/components/ui/button";
-import AuthCard from "./AuthCard.vue";
+import AuthCard from "../components/AuthCard.vue";
 
 const route = useRoute();
 const router = useRouter();

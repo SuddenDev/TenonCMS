@@ -10,9 +10,9 @@ import { Input } from "@/shared/components/ui/input";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/components/ui/field";
 import { useAuthStatus } from "../composables/useAuthStatus";
 import { passkeysSupported } from "../passkey";
-import AuthCard from "./AuthCard.vue";
-import PasswordInput from "./PasswordInput.vue";
-import SignInStep from "./SignInStep.vue";
+import AuthCard from "../components/AuthCard.vue";
+import PasswordInput from "../components/PasswordInput.vue";
+import SignInStep from "../components/SignInStep.vue";
 
 const { load } = inject(sessionKey)!;
 const route = useRoute();

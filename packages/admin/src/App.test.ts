@@ -3,7 +3,7 @@ import { createHead } from "@unhead/vue/client";
 import { createApp, type App } from "vue";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import AppRoot from "@/App.vue";
-import { loadViews } from "@/modules/auth/components/render";
+import { loadViews } from "@/tests/render";
 import { createAdminRouter } from "@/router";
 import { client, CmsError } from "@/shared/api";
 import { i18n } from "@/shared/i18n";

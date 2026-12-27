@@ -2,7 +2,7 @@
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { client, CmsError } from "@/shared/api";
 import { i18n } from "@/shared/i18n";
-import { cleanup, loadViews, render } from "./render";
+import { cleanup, loadViews, render } from "@/tests/render";
 
 beforeAll(loadViews);
 

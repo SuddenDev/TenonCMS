@@ -6,8 +6,8 @@ import { RouterLink, useRoute, useRouter } from "vue-router";
 import { client, CmsError } from "@/shared/api";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
-import AuthCard from "./AuthCard.vue";
-import PasswordInput from "./PasswordInput.vue";
+import AuthCard from "../components/AuthCard.vue";
+import PasswordInput from "../components/PasswordInput.vue";
 
 const route = useRoute();
 const router = useRouter();

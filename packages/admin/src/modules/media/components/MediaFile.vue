@@ -9,7 +9,7 @@ import { client, CmsError, schema, type MediaRead } from "@/shared/api";
 import { fileIcon, formatSize, mediaDownload } from "@/modules/media/media";
 import Icon from "@/shared/components/Icon.vue";
 import { SheetHeader, SheetTitle, SheetFooter } from "@/shared/components/ui/sheet";
-import MediaDeleteDialog from "../components/dialogs/MediaDeleteDialog.vue";
+import MediaDeleteDialog from "./dialogs/MediaDeleteDialog.vue";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Button } from "@/shared/components/ui/button";

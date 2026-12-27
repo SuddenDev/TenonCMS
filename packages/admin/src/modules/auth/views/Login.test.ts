@@ -3,7 +3,7 @@ import { nextTick } from "vue";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { client, CmsError } from "@/shared/api";
 import { i18n } from "@/shared/i18n";
-import { cleanup, fill, render, submit, loadViews } from "./render";
+import { cleanup, fill, render, submit, loadViews } from "@/tests/render";
 
 beforeAll(loadViews);
 

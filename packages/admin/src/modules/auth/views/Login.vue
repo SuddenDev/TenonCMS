@@ -20,8 +20,8 @@ import { PinInput, PinInputSlot } from "@/shared/components/ui/pin-input";
 import { adminUrl } from "@/modules/users/users";
 import { useAuthStatus } from "../composables/useAuthStatus";
 import { cancelled, passkeysSupported, signInWithPasskey } from "../passkey";
-import AuthCard from "./AuthCard.vue";
-import PasswordInput from "./PasswordInput.vue";
+import AuthCard from "../components/AuthCard.vue";
+import PasswordInput from "../components/PasswordInput.vue";
 
 type EmailMethod = "emailOtp" | "magicLink";
 

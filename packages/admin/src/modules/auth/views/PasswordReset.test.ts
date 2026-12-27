@@ -9,7 +9,7 @@ import {
   render as renderAdmin,
   submit as submitForm,
   loadViews,
-} from "./render";
+} from "@/tests/render";
 
 beforeAll(loadViews);
 

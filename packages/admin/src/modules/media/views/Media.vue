@@ -7,7 +7,7 @@ import { useRoute, useRouter } from "vue-router";
 import { client, CmsError, schema } from "@/shared/api";
 import MediaLibrary from "@/modules/media/components/MediaLibrary.vue";
 import MediaRenameDialog from "../components/dialogs/MediaRenameDialog.vue";
-import MediaFile from "./MediaFile.vue";
+import MediaFile from "../components/MediaFile.vue";
 import { Sheet, SheetContent } from "@/shared/components/ui/sheet";
 import { Progress } from "@/shared/components/ui/progress";
 import {

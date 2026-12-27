@@ -13,7 +13,7 @@ let root: HTMLElement | undefined;
  * against the time limit of a test.
  */
 export async function loadViews() {
-  const views = import.meta.glob(["@/modules/*/views/*.vue", "@/modules/auth/components/*.vue"]);
+  const views = import.meta.glob("@/modules/*/views/*.vue");
   await Promise.all(Object.values(views).map((load) => load()));
 }
 

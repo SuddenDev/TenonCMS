@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { client, type Session } from "@/shared/api";
 import { useAdminLocale } from "@/shared/i18n";
 import { nextTick } from "vue";
-import { cleanup, fill, render, submit, loadViews } from "@/modules/auth/components/render";
+import { cleanup, fill, render, submit, loadViews } from "@/tests/render";
 
 beforeAll(loadViews);
 

@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { client, CmsError, type Session } from "@/shared/api";
 import { i18n } from "@/shared/i18n";
 import { addPasskey, passkeysSupported } from "../passkey";
-import { cleanup, fill, render, submit, loadViews } from "./render";
+import { cleanup, fill, render, submit, loadViews } from "@/tests/render";
 
 beforeAll(loadViews);
 
