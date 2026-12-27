@@ -205,6 +205,7 @@ const joins = computed(() =>
   ),
 );
 const joined = ref<Record<string, Record<string, any>[]>>({});
+const joinFailure = ref("");
 const label = (collection: string, d: Record<string, any>) => {
   const c = schema.value.collections?.[collection];
   return String((c && d[titleField(c)]) || d.id);
@@ -260,9 +261,16 @@ async function load() {
 
   if (joins.value.length) {
     const populate = Object.fromEntries(joins.value.map((j) => [j.key, true]));
-    client.findById(props.name, id, { populate, ...tr.read() }).then((j) => {
-      if (at === loads) joined.value = j;
-    });
+    client.findById(props.name, id, { populate, ...tr.read() }).then(
+      (j) => {
+        if (at !== loads) return;
+        joined.value = j;
+        joinFailure.value = "";
+      },
+      (e) => {
+        if (at === loads) joinFailure.value = (e as Error).message;
+      },
+    );
   }
 }
 load();
@@ -710,7 +718,7 @@ async function remove() {
                 </Button>
               </li>
               <li v-if="!joined[j.key]?.length" class="text-muted-foreground px-3 py-2 text-sm">
-                {{ t("documents.nothingLinked") }}
+                {{ joinFailure || t("documents.nothingLinked") }}
               </li>
             </ul>
           </section>

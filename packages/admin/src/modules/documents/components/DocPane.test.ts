@@ -1388,6 +1388,20 @@ it("says that nothing is linked for an empty join", async () => {
   expect(document.body.textContent).toContain("Nothing linked.");
 });
 
+it("opens the document and says why its joined documents did not load", async () => {
+  withJoins([]);
+  const answer = vi.mocked(client.findById).getMockImplementation()!;
+  vi.mocked(client.findById).mockImplementation((async (...args: Parameters<typeof answer>) => {
+    if ((args[2] as any)?.populate) throw new Error("Join is broken");
+    return answer(...args);
+  }) as never);
+  await mount("/content/collections/talks/t2");
+
+  expect(titleInput().value).toBe("t2");
+  expect(document.body.textContent).toContain("Join is broken");
+  expect(document.body.textContent).not.toContain("Nothing linked.");
+});
+
 it("keeps the joined documents on a save, without another request", async () => {
   withJoins([{ id: "s1", name: "Morning" }]);
   const update = vi
