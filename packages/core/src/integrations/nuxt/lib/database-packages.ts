@@ -1,5 +1,21 @@
 import { createRequire, findPackageJSON } from "node:module";
 
+const { resolve } = createRequire(import.meta.url);
+
+/**
+ * The installed database packages that Nitro 3 MUST NOT bundle, for its `traceDeps`. Bundled, PGlite misses the files
+ * next to its module, and `@libsql/client/web` loads the native `libsql`. Nitro warns about one that is missing.
+ */
+export function databasePackages() {
+  return ["@electric-sql/pglite", "@libsql/client"].filter((name) => {
+    try {
+      return resolve(name);
+    } catch {
+      return false;
+    }
+  });
+}
+
 /**
  * Paths of the installed libsql native binaries, for Nitro's `traceInclude`. libsql loads them with a dynamic
  * require, which Nitro's file tracer cannot follow.
@@ -9,7 +25,7 @@ import { createRequire, findPackageJSON } from "node:module";
 export function libsqlBinaries() {
   let client: string;
   try {
-    client = createRequire(import.meta.url).resolve("@libsql/client");
+    client = resolve("@libsql/client");
   } catch {
     return [];
   }

@@ -1,15 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ref, type Ref } from "vue";
 
-const mocks = vi.hoisted(() => ({ app: {}, event: undefined as object | undefined }));
+const mocks = vi.hoisted(() => ({
+  app: {},
+  event: undefined as object | undefined,
+  requestFetch: undefined as typeof fetch | undefined,
+}));
 const state = new Map<string, Ref>();
 
 // Like Nuxt, whose `useAsyncData` runs the read again for a key it already read in the same render.
 vi.mock("#app", () => ({
-  createError: (input: { statusCode: number; message: string }) =>
+  createError: (input: { status: number; message: string }) =>
     Object.assign(new Error(input.message), input, { __nuxt_error: true }),
   useNuxtApp: () => mocks.app,
   useRequestEvent: () => mocks.event,
+  useRequestFetch: () => ({ native: mocks.requestFetch }),
   useRoute: () => ({ path: "/" }),
   useState: (key: string, init?: () => unknown) => {
     if (!state.has(key)) state.set(key, ref(init?.()));
@@ -51,6 +56,17 @@ it("calls the CMS once for equal reads of one server render", async () => {
   mocks.event = { fetch, headers: new Headers() };
 
   await Promise.all([useTenon().getGlobal("site" as never), useTenon().getGlobal("site" as never)]);
+  const { data } = await useTenon().getGlobal("site" as never);
+
+  expect(sent).toEqual(["/_tenon/globals/site"]);
+  expect(data.value).toEqual({ name: "Site" });
+});
+
+it("reads in-process on Nitro 3, whose event has no `fetch`", async () => {
+  const { sent, fetch } = recording();
+  mocks.event = { headers: new Headers() };
+  mocks.requestFetch = fetch as typeof globalThis.fetch;
+
   const { data } = await useTenon().getGlobal("site" as never);
 
   expect(sent).toEqual(["/_tenon/globals/site"]);
@@ -137,7 +153,7 @@ describe("a read that the API refuses", () => {
   it.each([401, 403])("throws a Nuxt error with the status %i", async (status) => {
     mocks.event = answering(status, JSON.stringify({ message: "Refused" }));
 
-    const expected = { __nuxt_error: true, statusCode: status, message: "Refused" };
+    const expected = { __nuxt_error: true, status, message: "Refused" };
     await expect(useTenon().getGlobal("site" as never)).rejects.toMatchObject(expected);
     await expect(useTenon().count("posts" as never)).rejects.toMatchObject(expected);
   });

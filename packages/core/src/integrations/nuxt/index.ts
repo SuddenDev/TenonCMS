@@ -21,7 +21,8 @@ import { bytesImports } from "../bytes-imports.ts";
 import type { AdapterOptions } from "../admin/types.ts";
 import { configResolver, readAdminPath } from "../admin/read-admin-path.ts";
 import { setupAdmin } from "./lib/setup-admin.ts";
-import { libsqlBinaries } from "./lib/libsql.ts";
+import { handlersFolder } from "./lib/handlers-folder.ts";
+import { databasePackages, libsqlBinaries } from "./lib/database-packages.ts";
 import { onDemandChunks } from "./lib/on-demand-chunks.ts";
 import { SERVER_CMS, setupCloudflare } from "./lib/cloudflare.ts";
 import { setupPageCache } from "./lib/page-cache.ts";
@@ -47,6 +48,8 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
   async setup(options, nuxt) {
     const resolver = createResolver(import.meta.url);
     const runtime = resolver.resolve("./runtime");
+    const folder = handlersFolder(nuxt);
+    const handlers = `${runtime}/${folder}`;
     if (nuxt.options.dev)
       nuxt.hook("listen", (_server, listener: { url: string }) => {
         process.env.__TENON_DEV_ORIGIN = new URL(listener.url).origin;
@@ -77,7 +80,7 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
       "tenoncms > @tiptap/core",
       "tenoncms > @tiptap/static-renderer/pm/html-string",
     ];
-    addServerHandler({ route: `${API_BASE}/**`, handler: `${runtime}/server/handler` });
+    addServerHandler({ route: `${API_BASE}/**`, handler: `${handlers}/handler` });
 
     // Nitro registers module handlers after the host's `server/routes`, so the same route here would win. The
     // host's own route, `public/` file or SEO module wins instead.
@@ -90,10 +93,10 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
       resolve(nuxt.options.rootDir, nuxt.options.dir.public),
       [resolve(nuxt.options.serverDir, "routes")],
     );
-    for (const route of routes) addServerHandler({ route, handler: `${runtime}/server/handler` });
+    for (const route of routes) addServerHandler({ route, handler: `${handlers}/handler` });
 
     // The admin page, a second client entry in the host's Vite build.
-    if (path) setupAdmin(nuxt, path, runtime);
+    if (path) setupAdmin(nuxt, path, runtime, folder);
     // Nitro's Rollup bundles the config, Vite the host's pages. Both MUST see the path the routes use.
     nuxt.options.vite.define = { ...nuxt.options.vite.define, ...admin.define };
 
@@ -104,6 +107,20 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
     addVitePlugin(
       clientReferences(options.entry!, nuxt.options.rootDir) as Parameters<typeof addVitePlugin>[0],
     );
+
+    // The imports of `tenon.config.ts`, which only Nitro bundles. Nuxt 5 builds Nitro with Vite, whose own handling of
+    // images runs before the plugins of `nitro:config`. `addVitePlugin()` leaves that environment out.
+    const configImports = [
+      clientModules({ root: nuxt.options.rootDir, server: true }),
+      bytesImports(),
+    ];
+    nuxt.options.vite.plugins = [
+      ...(nuxt.options.vite.plugins ?? []),
+      ...configImports.map((plugin) => ({
+        ...plugin,
+        applyToEnvironment: ({ name }: { name: string }) => name === "nitro",
+      })),
+    ];
 
     addImports([
       ...["useTenon", "useTenonSeo", "useLocale", "useAlternates", "useLivePreview"].map(
@@ -124,7 +141,7 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
     const { plugin, unlink } = onDemandChunks(resolver.resolve("../.."));
     addVitePlugin(plugin as Parameters<typeof addVitePlugin>[0], { server: false });
     nuxt.hook("build:manifest", unlink);
-    addServerHandler({ middleware: true, handler: `${runtime}/server/site` });
+    addServerHandler({ middleware: true, handler: `${handlers}/site` });
 
     // Types `createClient()` from `tenoncms/client` without a type argument.
     addTypeTemplate(
@@ -139,10 +156,7 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
       config.replace = { ...config.replace, ...admin.define };
       config.rollupConfig ??= {};
       config.rollupConfig.plugins = [
-        clientModules({ root: nuxt.options.rootDir, server: true }) as NonNullable<
-          typeof config.rollupConfig.plugins
-        >[number],
-        bytesImports() as NonNullable<typeof config.rollupConfig.plugins>[number],
+        ...(configImports as NonNullable<typeof config.rollupConfig.plugins>[number][]),
         ...(config.rollupConfig.plugins ?? []),
       ];
       config.externals ??= {};
@@ -150,6 +164,9 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
         ...(config.externals.traceInclude ?? []),
         ...libsqlBinaries(),
       ];
+      // The option of Nitro 3. Nitro 2 does not know it.
+      const nitro3 = config as { traceDeps?: (string | RegExp)[] };
+      nitro3.traceDeps = [...(nitro3.traceDeps ?? []), ...databasePackages()];
 
       if (options.jobs === false) return;
       config.experimental = { ...config.experimental, tasks: true };
@@ -163,10 +180,10 @@ const tenonCms: NuxtModule<AdapterOptions> = defineNuxtModule<AdapterOptions>({
     // The preset is known only now: Nitro reads it from the config, the environment or the CI provider.
     nuxt.hook("nitro:init", (nitro) => {
       const { preset } = nitro.options;
-      setupPageCache(nitro, `${runtime}/server`, nuxt.options.buildId);
-      if (preset.startsWith("cloudflare")) setupCloudflare(nitro, `${runtime}/server`);
+      setupPageCache(nitro, runtime, folder, nuxt.options.buildId);
+      if (preset.startsWith("cloudflare")) setupCloudflare(nitro, runtime, folder);
       // Nitro 2 makes no Vercel Cron Job of a scheduled task, so the jobs would never run there.
-      else if (options.jobs !== false && preset.startsWith("vercel"))
+      else if (folder === "server" && options.jobs !== false && preset.startsWith("vercel"))
         useLogger("tenoncms").warn(
           "Jobs do not run on Vercel: Nitro 2 has no Vercel cron. Set `tenonCms: { jobs: false }` and call the clock route: https://tenoncms.com/docs/core/operations/jobs/clock#the-clock-route",
         );
