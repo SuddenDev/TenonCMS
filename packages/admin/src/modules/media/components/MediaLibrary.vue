@@ -60,7 +60,7 @@ const renameName = computed(() =>
 const newFolderOpen = ref(false);
 const newFolderError = ref("");
 const dropTarget = ref<HTMLElement>();
-const fileHandler = useFileHandler({ onFilesReady: upload });
+const fileHandler = useFileHandler(upload);
 const { error: fileError, openFileDialog, openDirectoryDialog } = fileHandler;
 const { isOverDropZone, isReading, error: dropError } = useDropZone(dropTarget, fileHandler);
 const view = useStorage<"grid" | "list">("tenon-media-view", "grid", undefined, {
