@@ -7,6 +7,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/shared/components/ui/field";
 import { schema } from "@/shared/api";
+import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { sessionKey } from "@/shared/options";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
 import RoleSelect from "../components/RoleSelect.vue";
@@ -16,6 +17,7 @@ import { rows } from "../status";
 import * as api from "../users";
 
 const { t, locale } = useI18n();
+const { formatDate } = useTimeZone();
 const route = useRoute();
 const router = useRouter();
 const session = inject(sessionKey)!;
@@ -74,7 +76,7 @@ async function confirm() {
             <dt class="text-muted-foreground">{{ t("users.status") }}</dt>
             <dd><UserStatus :status="row.status" /></dd>
             <dt class="text-muted-foreground">{{ t("users.date") }}</dt>
-            <dd>{{ new Date(row.date).toLocaleDateString(locale) }}</dd>
+            <dd data-testid="user-date">{{ formatDate(row.date, locale) }}</dd>
           </dl>
         </FieldGroup>
       </CardContent>

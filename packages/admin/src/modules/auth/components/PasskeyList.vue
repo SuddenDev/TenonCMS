@@ -12,9 +12,11 @@ import {
   ItemGroup,
   ItemTitle,
 } from "@/shared/components/ui/item";
+import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { addPasskey, cancelled, listPasskeys, removePasskey, type Passkey } from "../passkey";
 
 const { t, locale } = useI18n();
+const { formatDate } = useTimeZone();
 const passkeys = ref<Passkey[]>([]);
 const name = ref("");
 const error = ref("");
@@ -47,14 +49,13 @@ const remove = (p: Passkey) => {
   run(() => removePasskey(p.id));
 };
 
-const date = (iso: string) =>
-  new Date(iso).toLocaleDateString(locale.value, { dateStyle: "medium" });
+const date = (iso: string) => formatDate(iso, locale.value);
 </script>
 
 <template>
   <div class="grid gap-3">
     <ItemGroup v-if="passkeys.length" class="gap-2">
-      <Item v-for="p in passkeys" :key="p.id" variant="outline" size="sm">
+      <Item v-for="p in passkeys" :key="p.id" variant="outline" size="sm" data-testid="passkey-row">
         <ItemContent>
           <ItemTitle>{{ p.name || t("auth.passkey") }}</ItemTitle>
           <ItemDescription>{{ t("auth.addedOn", { date: date(p.createdAt) }) }}</ItemDescription>

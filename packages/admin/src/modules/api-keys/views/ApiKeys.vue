@@ -8,11 +8,13 @@ import type { ApiKey, NewApiKey } from "../../../../../core/src/client";
 import { client } from "@/shared/api";
 import { Icon, Pane, PaneMenu, PaneMenuItem, PaneMenuSkeleton } from "@/shared";
 import { Button } from "@/shared/components/ui/button";
+import { useTimeZone } from "@/shared/composables/useTimeZone";
 import KeyDialog from "../components/KeyDialog.vue";
 import KeyStatus from "../components/KeyStatus.vue";
 import { apiKeysKey, grantsLabel, keyStatus } from "../api-keys";
 
 const { t, locale } = useI18n();
+const { formatDate } = useTimeZone();
 const route = useRoute();
 useHead({ title: () => t("nav.apiKeys") });
 
@@ -39,9 +41,10 @@ provide(apiKeysKey, { keys, loading, load, showKey });
 const to = (key: ApiKey) => `/api-keys/${key.id}`;
 function expiry(key: ApiKey) {
   if (!key.expiresAt) return t("apiKeys.noExpiry");
-  const at = new Date(key.expiresAt);
-  const date = at.toLocaleDateString(locale.value);
-  return t(at.getTime() < Date.now() ? "apiKeys.expired" : "apiKeys.expiresOn", { date });
+  const date = formatDate(key.expiresAt, locale.value);
+  return t(Date.parse(key.expiresAt) < Date.now() ? "apiKeys.expired" : "apiKeys.expiresOn", {
+    date,
+  });
 }
 const subtitle = (key: ApiKey) => `${grantsLabel(key.permissions)} · ${expiry(key)}`;
 </script>
@@ -64,6 +67,7 @@ const subtitle = (key: ApiKey) => `${grantsLabel(key.permissions)} · ${expiry(k
           :label="key.name ?? `${key.start}…`"
           :subtitle="subtitle(key)"
           :active="route.path === to(key)"
+          data-testid="api-key-item"
         >
           <template #end><KeyStatus :status="keyStatus(key)" compact /></template>
         </PaneMenuItem>

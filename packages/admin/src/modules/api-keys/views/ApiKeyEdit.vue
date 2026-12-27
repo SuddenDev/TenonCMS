@@ -8,11 +8,13 @@ import ConfirmDialog from "@/modules/users/components/ConfirmDialog.vue";
 import UserPane from "@/modules/users/components/UserPane.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
+import { useTimeZone } from "@/shared/composables/useTimeZone";
 import KeyStatus from "../components/KeyStatus.vue";
 import PermissionGrid from "../components/PermissionGrid.vue";
 import { apiKeysKey, gridGroups, keyStatus } from "../api-keys";
 
 const { t, locale } = useI18n();
+const { formatDate } = useTimeZone();
 const route = useRoute();
 const router = useRouter();
 const ctx = inject(apiKeysKey)!;
@@ -20,8 +22,7 @@ const ctx = inject(apiKeysKey)!;
 const key = computed(() => ctx.keys.value.find((k) => k.id === String(route.params.id)));
 const label = computed(() => key.value?.name ?? `${key.value?.start}…`);
 const groups = gridGroups();
-const date = (iso: string | null, empty: string) =>
-  iso ? new Date(iso).toLocaleDateString(locale.value) : empty;
+const date = (iso: string | null, empty: string) => (iso ? formatDate(iso, locale.value) : empty);
 
 const rollOpen = ref(false);
 const revokeOpen = ref(false);
@@ -54,11 +55,13 @@ async function run(action: "roll" | "revoke" | "delete") {
           <dt class="text-muted-foreground">{{ t("apiKeys.start") }}</dt>
           <dd class="font-mono">{{ key.start }}…</dd>
           <dt class="text-muted-foreground">{{ t("apiKeys.created") }}</dt>
-          <dd>{{ date(key.createdAt, "") }}</dd>
+          <dd data-testid="api-key-created">{{ date(key.createdAt, "") }}</dd>
           <dt class="text-muted-foreground">{{ t("apiKeys.lastUsed") }}</dt>
-          <dd>{{ date(key.lastUsedAt, t("apiKeys.neverUsed")) }}</dd>
+          <dd data-testid="api-key-last-used">
+            {{ date(key.lastUsedAt, t("apiKeys.neverUsed")) }}
+          </dd>
           <dt class="text-muted-foreground">{{ t("apiKeys.expires") }}</dt>
-          <dd>{{ date(key.expiresAt, t("apiKeys.never")) }}</dd>
+          <dd data-testid="api-key-expires">{{ date(key.expiresAt, t("apiKeys.never")) }}</dd>
         </dl>
       </CardContent>
     </Card>

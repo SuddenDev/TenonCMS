@@ -213,3 +213,35 @@ it("stays on the user and shows the error when removing fails", async () => {
   expect(router.currentRoute.value.path).toBe("/users/u3");
   expect(one("user-remove")).not.toBeNull();
 });
+
+function inKiritimati() {
+  vi.mocked(client.getSession).mockResolvedValue({
+    user: { id: "u1", name: "Ada", role: "admin", timezone: "Pacific/Kiritimati" },
+  } as unknown as Session);
+}
+
+it("shows the day a user joined in the reader's time zone and language", async () => {
+  withEve(async () => {});
+  inKiritimati();
+  await render("/users/u3");
+  await vi.waitFor(() => expect(one("user-date")?.textContent).toBe("Oct 2, 2026"));
+  useAdminLocale().locale.value = "de";
+  await vi.waitFor(() => expect(one("user-date")?.textContent).toBe("02.10.2026"));
+});
+
+it("shows the days of an invite in the reader's time zone and language", async () => {
+  signIn("admin");
+  inKiritimati();
+  vi.mocked(client.invites.list).mockResolvedValue([
+    {
+      ...invite,
+      createdAt: "2026-10-24T12:00:00.000Z",
+      expiresAt: "2026-10-31T12:00:00.000Z",
+    },
+  ]);
+  await render("/users/invites/i1");
+  await vi.waitFor(() => expect(one("invite-created")?.textContent).toBe("Oct 25, 2026"));
+  expect(one("invite-expires")?.textContent).toBe("Nov 1, 2026");
+  useAdminLocale().locale.value = "de";
+  await vi.waitFor(() => expect(one("invite-expires")?.textContent).toBe("01.11.2026"));
+});

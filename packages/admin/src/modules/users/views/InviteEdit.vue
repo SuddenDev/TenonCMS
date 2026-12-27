@@ -6,6 +6,7 @@ import { toast } from "vue-sonner";
 import { client, schema } from "@/shared/api";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
+import { useTimeZone } from "@/shared/composables/useTimeZone";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
 import UserPane from "../components/UserPane.vue";
 import UserStatus from "../components/UserStatus.vue";
@@ -13,6 +14,7 @@ import { rows } from "../status";
 import { adminUrl, roleLabel, sendingInvite, usersKey } from "../users";
 
 const { t, locale } = useI18n();
+const { formatDate } = useTimeZone();
 const route = useRoute();
 const router = useRouter();
 const ctx = inject(usersKey)!;
@@ -20,7 +22,7 @@ const ctx = inject(usersKey)!;
 const invite = computed(() => ctx.invites.value.find((i) => i.id === String(route.params.id)));
 const row = computed(() => invite.value && rows([], [invite.value])[0]);
 const role = computed(() => (invite.value ? roleLabel(invite.value.role) : ""));
-const date = (iso: string) => new Date(iso).toLocaleDateString(locale.value);
+const date = (iso: string) => formatDate(iso, locale.value);
 
 /** With email, the invite is sent. Without, or when sending failed, the admin copies the link. */
 async function resend() {
@@ -60,9 +62,9 @@ async function revoke() {
           <dt class="text-muted-foreground">{{ t("users.status") }}</dt>
           <dd><UserStatus :status="row.status" /></dd>
           <dt class="text-muted-foreground">{{ t("users.invited") }}</dt>
-          <dd>{{ date(invite.createdAt) }}</dd>
+          <dd data-testid="invite-created">{{ date(invite.createdAt) }}</dd>
           <dt class="text-muted-foreground">{{ t("users.expires") }}</dt>
-          <dd>{{ date(invite.expiresAt) }}</dd>
+          <dd data-testid="invite-expires">{{ date(invite.expiresAt) }}</dd>
         </dl>
       </CardContent>
     </Card>

@@ -17,9 +17,11 @@ import {
 import { NativeSelect, NativeSelectOption } from "@/shared/components/ui/native-select";
 import { Switch } from "@/shared/components/ui/switch";
 import KeyDialog from "@/modules/api-keys/components/KeyDialog.vue";
+import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { useAgentList } from "../composables/useAgentList";
 
 const { t, locale } = useI18n();
+const { formatDate } = useTimeZone();
 const {
   items: tokens,
   admin,
@@ -49,8 +51,7 @@ const revoke = (token: AgentToken) => {
   run(() => client.agentTokens.revoke(token.id));
 };
 
-const date = (iso: string) =>
-  new Date(iso).toLocaleDateString(locale.value, { dateStyle: "medium" });
+const date = (iso: string) => formatDate(iso, locale.value);
 
 function details(token: AgentToken) {
   const expired = Date.parse(token.expiresAt) < Date.now();
