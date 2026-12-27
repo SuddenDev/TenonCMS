@@ -14,7 +14,7 @@ import { usePerspective } from "@/shared/composables/usePerspective";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { reloadKey, tableBackKey } from "@/modules/documents/context";
 import { holdDoc } from "@/modules/documents/composables/useOpenDocs";
-import { parentsChanged } from "@/modules/documents/composables/useParentGate";
+import { parentsChanged } from "@/modules/documents/levels/composables/useParentGate";
 import DocPane from "./DocPane.vue";
 
 vi.mock("vue-sonner", () => ({ toast: vi.fn() }));

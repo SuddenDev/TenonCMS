@@ -10,14 +10,17 @@ import { Pane } from "@/shared/components/pane";
 import DragMarker from "@/shared/components/DragMarker.vue";
 import { useStacked } from "@/shared/composables/usePanes";
 import { reloadKey } from "@/modules/documents/context";
-import LevelPane from "@/modules/documents/components/LevelPane.vue";
+import LevelPane from "@/modules/documents/levels/components/LevelPane.vue";
 import { useKeptPane } from "@/modules/documents/composables/useKeptPane";
-import { type LevelStep, useLevelChain } from "@/modules/documents/composables/useLevelChain";
-import { levelDragKey, useLevelDrag } from "@/modules/documents/composables/useLevelDrag";
+import {
+  type LevelStep,
+  useLevelChain,
+} from "@/modules/documents/levels/composables/useLevelChain";
+import { levelDragKey, useLevelDrag } from "@/modules/documents/levels/composables/useLevelDrag";
 import { useListLocale } from "@/modules/documents/composables/useListLocale";
 import { useHasCustomOrder } from "@/modules/documents/composables/useReorder";
 import { useScheduledByDoc } from "@/modules/documents/composables/useScheduledByDoc";
-import { levelOf, levelQuery, levelRoute } from "@/modules/documents/nested";
+import { levelOf, levelQuery, levelRoute } from "@/modules/documents/levels/nested";
 
 const { t } = useI18n();
 const route = useRoute();

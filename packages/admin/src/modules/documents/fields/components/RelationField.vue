@@ -2,7 +2,7 @@
 import { computed, inject } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRelationTargets } from "@/modules/documents/fields/composables/useRelationTargets";
-import { useParentMove } from "@/modules/documents/composables/useParentMove";
+import { useParentMove } from "@/modules/documents/levels/composables/useParentMove";
 import { openRefKey } from "@/modules/documents/context";
 import type { FieldProps } from "../types";
 import FieldFrame from "./FieldFrame.vue";

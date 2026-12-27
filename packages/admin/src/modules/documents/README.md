@@ -4,7 +4,7 @@ The admin views of a collection: the pane list, the table, the document editor a
 
 ## Follow a list
 
-`views/CollectionList.vue` → `views/CollectionPaneList.vue` or `views/CollectionTable.vue` → `views/CollectionDocument.vue`
+`views/CollectionList.vue` → `levels/components/CollectionPaneList.vue` or `table/components/CollectionTable.vue` → `table/components/CollectionDocument.vue`
 
 `CollectionList.vue` picks the layout. A collection with `view: "table"` in `/schema` gets the table when the screen is at least `sm` wide (`useMediaQuery`). With `view: "default"`, the editor picks: the pane list at first, then the view stored per collection in `localStorage` (`tenon-collection-view:<name>`). Every other case gets the pane list, which is the only layout on a phone. `changeViewKey` gives both lists the function behind **Switch to table view** and **Switch to pane view** in their menus. It is `undefined` when the collection fixes its view and on a phone. A switch closes the open document first. It provides `tableBackKey`: the table route with the current query, without `ref`. `DocPane.vue` reads it for the breadcrumb (`DocCrumbs.vue`), which also links the documents above the open one (`useLevelChain()`) and folds them into a menu with more than four crumbs, and keeps the query when it replaces the route after a first save or a duplicate. `useKeptPane()` keeps the open document mounted while the route changes inside the same collection.
 
@@ -12,7 +12,7 @@ The pane list loads 50 documents at a time. The next 50 load while the skeleton 
 
 ## Browse a nested collection
 
-`views/CollectionPaneList.vue` → `composables/useLevelChain.ts` → `components/LevelPane.vue` → `client.find()`, `client.countNested()`
+`levels/components/CollectionPaneList.vue` → `levels/composables/useLevelChain.ts` → `levels/components/LevelPane.vue` → `client.find()`, `client.countNested()`
 
 `CollectionPaneList.vue` shows one `LevelPane.vue` per open level, then the open document. A collection without `nested` has one pane. The route query holds the deepest open level: `?parent=<id>` for the nested documents of a document, none for the top level (`levelOf()`, `levelQuery()`). A document with nested documents opens as `/<id>?parent=<id>`, so their pane sits next to it. Any other document opens with the level it sits in. On a phone every document does, so Back leads to the list it was picked from, and a button in the row with the count opens the nested documents. The address alone gives the panes, so a reload, the back button and a link restore them.
 
@@ -30,7 +30,7 @@ A document of a nested collection waits for its parent, as `requireParent()` in 
 
 ## Follow a table load
 
-`views/CollectionTable.vue` → `useTableState()` (`table/url-state.ts`) → `table/query.ts` → `useTableRows()` → `client.find()` and `client.count()`
+`table/components/CollectionTable.vue` → `useTableState()` (`table/url-state.ts`) → `table/query.ts` → `useTableRows()` → `client.find()` and `client.count()`
 
 The route query is the state: `sort`, `q`, `page` and repeated `f=key:op:value` filters. `useTableState()` holds it. `readState()` drops what the columns cannot do, `writeState()` keeps foreign keys such as `ref`. `buildQuery()` maps the state to `where`, `sort`, `limit` and `offset`. The title search uses `contains`, a day filter becomes a range in the browser's time zone and the Status column maps to `publishedAt` and, for unpublished changes, `hasDraft`. The default sort is `-updatedAt`. `useTableRows()` loads the page and the count. A newer request wins, and an empty last page moves to the last page with rows. `useTableColumns()` holds the visible columns, in order, per collection in `localStorage` (`tenon-table-columns:<name>`), for the table and the pane list. `columns.ts` lists the columns that fit a cell and starts from the collection's `columns`. `DataTable.vue` moves a column by drag and drop or with Alt and an arrow key and emits the new order. The page size is stored for all tables (`tenon-table-page-size`, `usePageSize()`).
 
@@ -69,25 +69,25 @@ Bulk publish, unpublish and delete (`useBulkActions()`) send one request to `POS
 | Path                                                                | Responsibility                                                                                |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `views/CollectionList.vue`                                          | Chooses the table or the pane list.                                                           |
-| `views/CollectionTable.vue`                                         | Toolbar, table, pagination, bulk bar and row menu.                                            |
-| `views/CollectionPaneList.vue`                                      | The list next to the open document: filters, fields and thumbnails.                           |
-| `views/CollectionDocument.vue`                                      | The document pane inside the table layout.                                                    |
+| `table/components/CollectionTable.vue`                              | Toolbar, table, pagination, bulk bar and row menu.                                            |
+| `levels/components/CollectionPaneList.vue`                          | The list next to the open document: filters, fields and thumbnails.                           |
+| `table/components/CollectionDocument.vue`                           | The document pane inside the table layout.                                                    |
 | `composables/useListLocale.ts`                                      | The language a list reads, and whether a document has a version in it.                        |
 | `composables/useScheduledByDoc.ts`                                  | The scheduled jobs of a list, by document id.                                                 |
 | `composables/useReorder.ts`                                         | Whether a collection has a custom order, and moving a document of a loaded list in it.        |
 | `nested.ts`                                                         | The deepest open level in the route query, its `where`, and the route to a level's list.      |
-| `composables/useNestedCounts.ts`                                    | The nested documents of each listed document, by id.                                          |
-| `composables/useNestedLabels.ts`                                    | The texts about nested documents, with the collection's `itemLabels`.                         |
-| `composables/useLevelChain.ts`                                      | The documents from the top level down to the open level, one pane each.                       |
-| `composables/useParentMove.ts`                                      | The confirmation before a move to another parent, and the refusal of one that does not fit.   |
-| `composables/useTreeMove.ts`                                        | Another parent for a document from a list, and the publish after it.                          |
-| `composables/useLevelDrag.ts`                                       | Moving rows inside a pane, to another pane and into a row.                                    |
+| `levels/composables/useNestedCounts.ts`                             | The nested documents of each listed document, by id.                                          |
+| `levels/composables/useNestedLabels.ts`                             | The texts about nested documents, with the collection's `itemLabels`.                         |
+| `levels/composables/useLevelChain.ts`                               | The documents from the top level down to the open level, one pane each.                       |
+| `levels/composables/useParentMove.ts`                               | The confirmation before a move to another parent, and the refusal of one that does not fit.   |
+| `levels/composables/useTreeMove.ts`                                 | Another parent for a document from a list, and the publish after it.                          |
+| `levels/composables/useLevelDrag.ts`                                | Moving rows inside a pane, to another pane and into a row.                                    |
 | `composables/useOpenDocs.ts`                                        | The open forms, which a write from a list holds.                                              |
-| `composables/useParentGate.ts`                                      | What a document waits for: its parent's version in the language, or its publish.              |
-| `composables/useLevelFollow.ts`                                     | The panes follow the open document, with a toast when a save moves it.                        |
-| `components/LevelPane.vue`                                          | The list of one level, or of a collection that is not nested.                                 |
-| `components/NestedCount.vue`                                        | The number of nested documents of a row, for both lists.                                      |
-| `components/LevelCrumbs.vue`, `LevelScope.vue`                      | The breadcrumbs of a level on a phone, and what a search in the first pane covers.            |
+| `levels/composables/useParentGate.ts`                               | What a document waits for: its parent's version in the language, or its publish.              |
+| `levels/composables/useLevelFollow.ts`                              | The panes follow the open document, with a toast when a save moves it.                        |
+| `levels/components/LevelPane.vue`                                   | The list of one level, or of a collection that is not nested.                                 |
+| `levels/components/NestedCount.vue`                                 | The number of nested documents of a row, for both lists.                                      |
+| `levels/components/LevelCrumbs.vue`, `LevelScope.vue`               | The breadcrumbs of a level on a phone, and what a search in the first pane covers.            |
 | `components/NestedItemsNotice.vue`                                  | The notice in a document whose nested documents no pane lists, with a link to them.           |
 | `components/ParentNotice.vue`                                       | The notice in a document whose parent has to be saved or published first.                     |
 | `table/filters.ts`                                                  | Filter comparisons per column kind, and `putFilter()`.                                        |

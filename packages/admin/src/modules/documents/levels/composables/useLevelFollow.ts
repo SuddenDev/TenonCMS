@@ -7,7 +7,7 @@ import { CONTENT } from "@/shared/options";
 import { useStacked } from "@/shared/composables/usePanes";
 import { titleField } from "@/modules/documents/fields/fields";
 import { tableBackKey } from "@/modules/documents/context";
-import { levelOf, levelQuery } from "@/modules/documents/nested";
+import { levelOf, levelQuery } from "@/modules/documents/levels/nested";
 
 /**
  * Keeps the panes of a nested collection on the document the route opens. `follow(id, parent, count, moved)` opens the

@@ -29,14 +29,14 @@ import { Input } from "@/shared/components/ui/input";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { TableCell, TableRow } from "@/shared/components/ui/table";
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
-import NestedCount from "@/modules/documents/components/NestedCount.vue";
+import NestedCount from "@/modules/documents/levels/components/NestedCount.vue";
 import PublicationStatus from "@/modules/documents/components/PublicationStatus.vue";
 import { useListLocale } from "@/modules/documents/composables/useListLocale";
-import { useNestedLabels } from "@/modules/documents/composables/useNestedLabels";
+import { useNestedLabels } from "@/modules/documents/levels/composables/useNestedLabels";
 import { useHasCustomOrder, useReorder } from "@/modules/documents/composables/useReorder";
 import { titleField } from "@/modules/documents/fields/fields";
 import { changeViewKey } from "@/modules/documents/context";
-import { canNest, levelQuery, levelWhere } from "@/modules/documents/nested";
+import { canNest, levelQuery, levelWhere } from "@/modules/documents/levels/nested";
 import { populateFor, relatedTitle } from "@/modules/documents/table/cells";
 import { allColumns } from "@/modules/documents/table/columns";
 import type { ExportChoice } from "@/modules/documents/table/export";
@@ -57,7 +57,7 @@ import { useTableColumns } from "@/modules/documents/table/composables/useTableC
 import { useTableRows } from "@/modules/documents/table/composables/useTableRows";
 import { useTableState } from "@/modules/documents/table/composables/useTableState";
 import { useTableTree } from "@/modules/documents/table/composables/useTableTree";
-import { useTreeMove } from "@/modules/documents/composables/useTreeMove";
+import { useTreeMove } from "@/modules/documents/levels/composables/useTreeMove";
 
 type Doc = Record<string, any>;
 

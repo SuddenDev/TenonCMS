@@ -6,8 +6,8 @@ import { client, CmsError } from "@/shared/api";
 import { usePerspective } from "@/shared/composables/usePerspective";
 import { localeLabel } from "@/shared/locale";
 import { holdDoc } from "@/modules/documents/composables/useOpenDocs";
-import { parentsChanged } from "@/modules/documents/composables/useParentGate";
-import { useMoveQuestion } from "@/modules/documents/composables/useParentMove";
+import { parentsChanged } from "@/modules/documents/levels/composables/useParentGate";
+import { useMoveQuestion } from "@/modules/documents/levels/composables/useParentMove";
 
 type Doc = Record<string, any>;
 type Named = { id: string; title: string };

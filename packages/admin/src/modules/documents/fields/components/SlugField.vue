@@ -3,7 +3,7 @@ import { computed, inject, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { slugify, SLUG_PATTERN } from "@/shared/api";
 import { useRelationTargets } from "@/modules/documents/fields/composables/useRelationTargets";
-import { useParentMove } from "@/modules/documents/composables/useParentMove";
+import { useParentMove } from "@/modules/documents/levels/composables/useParentMove";
 import { ownerKey } from "@/modules/documents/context";
 import type { FieldProps } from "../types";
 import FieldFrame from "./FieldFrame.vue";

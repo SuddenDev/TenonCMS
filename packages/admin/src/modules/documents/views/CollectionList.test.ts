@@ -28,9 +28,9 @@ const stub = vi.hoisted(() => async (id: string) => {
     }),
   };
 });
-vi.mock("./CollectionPaneList.vue", () => stub("pane-list"));
-vi.mock("./CollectionTable.vue", () => stub("table"));
-vi.mock("./CollectionDocument.vue", () => stub("document"));
+vi.mock("../levels/components/CollectionPaneList.vue", () => stub("pane-list"));
+vi.mock("../table/components/CollectionTable.vue", () => stub("table"));
+vi.mock("../table/components/CollectionDocument.vue", () => stub("document"));
 
 let app: App | undefined;
 afterEach(() => {

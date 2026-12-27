@@ -1,8 +1,8 @@
 import { computed, type InjectionKey, nextTick, onScopeDispose } from "vue";
 import type { Collection } from "@core/schema";
 import { inView, scrollerOf, usePointerDrag } from "@/shared/composables/usePointerDrag";
-import type { LevelStep } from "@/modules/documents/composables/useLevelChain";
-import { useTreeMove } from "@/modules/documents/composables/useTreeMove";
+import type { LevelStep } from "@/modules/documents/levels/composables/useLevelChain";
+import { useTreeMove } from "@/modules/documents/levels/composables/useTreeMove";
 
 type Doc = Record<string, any>;
 type Row = { id: string; title: string; doc: Doc };

@@ -6,8 +6,8 @@ import { useLocale } from "@/shared/composables/useLocale";
 import { askConfirm } from "@/shared/composables/useAction";
 import { localeLabel } from "@/shared/locale";
 import { ownerKey } from "@/modules/documents/context";
-import { parentIdOf } from "@/modules/documents/nested";
-import { readParentState } from "@/modules/documents/composables/useParentGate";
+import { parentIdOf } from "@/modules/documents/levels/nested";
+import { readParentState } from "@/modules/documents/levels/composables/useParentGate";
 
 type Doc = Record<string, any>;
 type Titles = { from?: string; to?: string };

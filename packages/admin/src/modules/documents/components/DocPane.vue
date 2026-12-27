@@ -36,14 +36,23 @@ import PreviewButtons from "@/modules/documents/components/PreviewButtons.vue";
 import { useSchedules } from "@/modules/documents/composables/useSchedules";
 import { registerOpenDoc } from "@/modules/documents/composables/useOpenDocs";
 import { useUnsavedGuard } from "@/modules/documents/composables/useUnsavedGuard";
-import { useLevelChain } from "@/modules/documents/composables/useLevelChain";
-import { useLevelFollow } from "@/modules/documents/composables/useLevelFollow";
-import { useNestedCounts } from "@/modules/documents/composables/useNestedCounts";
-import { parentsChanged, useParentGate } from "@/modules/documents/composables/useParentGate";
-import { useNestedLabels } from "@/modules/documents/composables/useNestedLabels";
+import { useLevelChain } from "@/modules/documents/levels/composables/useLevelChain";
+import { useLevelFollow } from "@/modules/documents/levels/composables/useLevelFollow";
+import { useNestedCounts } from "@/modules/documents/levels/composables/useNestedCounts";
+import {
+  parentsChanged,
+  useParentGate,
+} from "@/modules/documents/levels/composables/useParentGate";
+import { useNestedLabels } from "@/modules/documents/levels/composables/useNestedLabels";
 import { useListLocale } from "@/modules/documents/composables/useListLocale";
 import { writeState } from "@/modules/documents/table/url-state";
-import { canNest, levelOf, levelQuery, levelRoute, parentIdOf } from "@/modules/documents/nested";
+import {
+  canNest,
+  levelOf,
+  levelQuery,
+  levelRoute,
+  parentIdOf,
+} from "@/modules/documents/levels/nested";
 import { Pane } from "@/shared/components/pane";
 import { useLocale } from "@/shared/composables/useLocale";
 import { usePerspective } from "@/shared/composables/usePerspective";

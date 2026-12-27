@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import type { LevelStep } from "@/modules/documents/composables/useLevelChain";
+import type { LevelStep } from "@/modules/documents/levels/composables/useLevelChain";
 import {
   Breadcrumb,
   BreadcrumbEllipsis,

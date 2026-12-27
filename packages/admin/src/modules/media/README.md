@@ -29,7 +29,7 @@ The view binds the folder to the route and opens `MediaFile.vue` in a sheet thro
 | `composables/useFileHandler.ts`                       | File dialogs, filtering and callback state.                                                 |
 | `composables/useDropZone.ts`                          | File and directory drops, drag feedback and read errors.                                    |
 | `views/Media.vue`                                     | Folder routing, detail sheet, and "Create missing previews" without an image provider.      |
-| `views/MediaFile.vue`                                 | File metadata, preview, save and deletion.                                                  |
+| `components/MediaFile.vue`                            | File metadata, preview, save and deletion.                                                  |
 | `components/MediaLibrary.vue`                         | Library loading, navigation, views, selection, shortcuts, uploads and renames.              |
 | `components/MediaField.vue`                           | Field value, drag and arrow-key reordering, upload input and picker dialog.                 |
 | `components/MediaActions.vue`                         | Batch moves and deletes, progress and partial failures.                                     |

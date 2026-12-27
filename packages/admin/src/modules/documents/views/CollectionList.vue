@@ -5,9 +5,9 @@ import { useRoute, useRouter } from "vue-router";
 import { schema } from "@/shared/api";
 import { CONTENT } from "@/shared/options";
 import { type ChangeView, changeViewKey, tableBackKey } from "@/modules/documents/context";
-import CollectionDocument from "./CollectionDocument.vue";
-import CollectionPaneList from "./CollectionPaneList.vue";
-import CollectionTable from "./CollectionTable.vue";
+import CollectionDocument from "../table/components/CollectionDocument.vue";
+import CollectionPaneList from "../levels/components/CollectionPaneList.vue";
+import CollectionTable from "../table/components/CollectionTable.vue";
 
 // A collection with `view: "table"` shows its table, one with `view: "default"` the view the editor picked last in this
 // browser, panes at first. A small screen keeps the pane list, which fits next to nothing but works with one pane at a
