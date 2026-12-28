@@ -4,16 +4,7 @@ import { useI18n } from "vue-i18n";
 import { client, errorMessage } from "@/shared/api";
 import { structureChanges } from "@/modules/documents/sync-structure";
 import type { AppliedStructure } from "@core/content/writes/sync-structure";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/components/ui/alert-dialog";
+import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
 import { Button } from "@/shared/components/ui/button";
 import { useBusy } from "@/shared/composables/useBusy";
 
@@ -66,17 +57,12 @@ const apply = () =>
       {{ t("structure.apply") }}
     </Button>
     <p v-if="error" class="text-destructive text-sm" role="alert">{{ error }}</p>
-    <AlertDialog v-model:open="open">
-      <AlertDialogContent v-if="pending">
-        <AlertDialogHeader>
-          <AlertDialogTitle>{{ t("structure.applyConfirm", { name: label }) }}</AlertDialogTitle>
-          <AlertDialogDescription>{{ description }}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{{ t("common.cancel") }}</AlertDialogCancel>
-          <AlertDialogAction @click="apply">{{ t("structure.applyAction") }}</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      v-model:open="open"
+      :title="t('structure.applyConfirm', { name: label })"
+      :text="description"
+      :action="t('structure.applyAction')"
+      @confirm="apply"
+    />
   </div>
 </template>

@@ -3,16 +3,7 @@ import { computed, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { localeLabel } from "@/shared/locale";
 import Icon from "@/shared/components/Icon.vue";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/components/ui/alert-dialog";
+import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
 import { Button } from "@/shared/components/ui/button";
 import {
   DropdownMenu,
@@ -250,22 +241,13 @@ async function chooseStructure(sync: SyncChoice) {
       </DropdownMenuGroup>
     </DropdownMenuContent>
   </DropdownMenu>
-  <AlertDialog v-model:open="open">
-    <AlertDialogContent v-if="text">
-      <AlertDialogHeader>
-        <AlertDialogTitle>{{ text.title }}</AlertDialogTitle>
-        <AlertDialogDescription>{{ text.description }}</AlertDialogDescription>
-      </AlertDialogHeader>
-      <AlertDialogFooter>
-        <AlertDialogCancel>{{ t("common.cancel") }}</AlertDialogCancel>
-        <AlertDialogAction
-          :variant="text.destructive ? 'destructive' : 'default'"
-          data-testid="doc-action-confirm"
-          @click="confirm"
-        >
-          {{ text.action }}
-        </AlertDialogAction>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialog>
+  <ConfirmDialog
+    v-model:open="open"
+    :title="text?.title ?? ''"
+    :text="text?.description ?? ''"
+    :action="text?.action ?? ''"
+    :destructive="text?.destructive"
+    test-id="doc-action-confirm"
+    @confirm="confirm"
+  />
 </template>

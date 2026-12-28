@@ -24,16 +24,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/shared/components/ui/collapsible";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/components/ui/alert-dialog";
+import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
 import NoTexts from "../components/NoTexts.vue";
 import { TRANSLATIONS, matchesQuery, textOf, textsWhere, translationsKey } from "../translations";
 import { useBusy } from "@/shared/composables/useBusy";
@@ -381,22 +372,14 @@ const discard = () => run(() => client.discardGlobal(TRANSLATIONS, { all: true }
           </Button>
         </div>
       </footer>
-      <AlertDialog v-model:open="discarding">
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{{ t("locales.discardTitle") }}</AlertDialogTitle>
-            <AlertDialogDescription>{{
-              t("locales.discardDrafts", { names: draftNames }, drafted.length)
-            }}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{{ t("common.cancel") }}</AlertDialogCancel>
-            <AlertDialogAction data-testid="translations-discard-confirm" @click="discard">
-              {{ t("locales.discard") }}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        v-model:open="discarding"
+        :title="t('locales.discardTitle')"
+        :text="t('locales.discardDrafts', { names: draftNames }, drafted.length)"
+        :action="t('locales.discard')"
+        test-id="translations-discard-confirm"
+        @confirm="discard"
+      />
     </template>
   </Pane>
 </template>
