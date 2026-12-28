@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, inject, ref, watch } from "vue";
+import { computed, defineAsyncComponent, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import Icon from "@/shared/components/Icon.vue";
 import { useTheme } from "@/shared/composables/useTheme";
 import { adminLocaleNames, useAdminLocale } from "@/shared/i18n";
-import { sessionKey } from "@/shared/options";
+import { injectSession } from "@/shared/options";
 import { loadAuthStatus } from "@/modules/auth/composables/useAuthStatus";
 import { passkeysSupported } from "@/modules/auth/passkey";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/components/ui/avatar";
@@ -24,7 +24,7 @@ import {
 } from "@/shared/components/ui/dropdown-menu";
 
 const { t } = useI18n();
-const { user, signOut } = inject(sessionKey)!;
+const { user, signOut } = injectSession();
 const theme = useTheme();
 const settings = ref(false);
 const recovery = ref(false);

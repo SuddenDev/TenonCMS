@@ -4,6 +4,7 @@ import { inView, scrollerOf, usePointerDrag } from "@/shared/composables/usePoin
 import type { LevelStep } from "@/modules/documents/levels/composables/useLevelChain";
 import { useTreeMove } from "@/modules/documents/levels/composables/useTreeMove";
 import type { Doc } from "@/modules/documents/fields/fields";
+import { requireInject } from "@/shared/utils";
 
 type Row = { id: string; title: string; doc: Doc };
 
@@ -41,6 +42,7 @@ type LevelPlace = {
 
 export type LevelDrag = ReturnType<typeof useLevelDrag>;
 export const levelDragKey: InjectionKey<LevelDrag> = Symbol("level-drag");
+export const injectLevelDrag = () => requireInject(levelDragKey, "the level drag");
 
 /**
  * Moves the rows of the panes of a collection by drag and drop, or with Alt and an arrow key: inside a pane, and in a

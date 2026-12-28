@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ago, formatDateTime, moveItem } from "./utils";
+import { createApp, type InjectionKey } from "vue";
+import { ago, formatDateTime, moveItem, requireInject } from "./utils";
 
 describe("ago", () => {
   it("formats in the given language", () => {
@@ -35,5 +36,20 @@ describe("moveItem", () => {
     expect(moveItem(["a", "b"], 0, 2)).toEqual(["a", "b"]);
     expect(moveItem(["a", "b"], 0, -1)).toEqual(["a", "b"]);
     expect(moveItem(["a", "b"], 5, 0)).toEqual(["a", "b"]);
+  });
+});
+
+describe("requireInject", () => {
+  const key: InjectionKey<number> = Symbol("count");
+
+  it("returns the provided value, also a falsy one", () => {
+    const app = createApp({});
+    app.provide(key, 0);
+    expect(app.runWithContext(() => requireInject(key, "the count"))).toBe(0);
+  });
+
+  it("names the missing value when nothing provides it", () => {
+    const app = createApp({});
+    expect(() => app.runWithContext(() => requireInject(key, "the count"))).toThrow("the count");
   });
 });

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useHead } from "@unhead/vue";
-import { computed, inject, onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import type { Text } from "@core/admin/index.d.ts";
@@ -8,7 +8,7 @@ import { client, CmsError, errorMessage, fieldErrors } from "@/shared/api";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { text } from "@/shared/i18n";
-import { sessionKey } from "@/shared/options";
+import { injectSession } from "@/shared/options";
 import { useAuthStatus } from "../composables/useAuthStatus";
 import { passkeysSupported } from "../passkey";
 import AuthCard from "../components/AuthCard.vue";
@@ -17,7 +17,7 @@ import SignInStep from "../components/SignInStep.vue";
 
 const route = useRoute();
 const router = useRouter();
-const session = inject(sessionKey)!;
+const session = injectSession();
 const { t } = useI18n();
 const status = useAuthStatus();
 // Read once: the address loses the token after the account exists.

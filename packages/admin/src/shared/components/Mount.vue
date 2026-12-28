@@ -5,7 +5,7 @@ import type { ClientRef, Mount, MountHandle } from "@core/admin/index.d.ts";
 import { lazyMount, loadClientRef } from "@core/admin/browser/lazy-mount.ts";
 import { Button } from "@/shared/components/ui/button";
 import type { ExtensionData } from "@/shared/composables/useExtensionData";
-import { tenonKey, registryKey } from "@/shared/options";
+import { injectTenon, registryKey } from "@/shared/options";
 
 // `loader`: the server data of the registration. The first mount waits for the browser code and the data.
 // The context gets `data` and a `reload` of this extension only. Without a loader, `data` is undefined.
@@ -18,7 +18,7 @@ const props = defineProps<{
 const { t, locale } = useI18n();
 const el = useTemplateRef("el");
 const registry = inject(registryKey, {});
-const tenon = inject(tenonKey)!;
+const tenon = injectTenon();
 let handle: MountHandle<unknown> | undefined;
 // The mount function ran, or the browser code failed to load.
 const started = ref(false);

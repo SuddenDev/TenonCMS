@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useHead } from "@unhead/vue";
-import { computed, inject, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute } from "vue-router";
 import { client, schema, type Fields, errorMessage } from "@/shared/api";
@@ -26,13 +26,19 @@ import {
 } from "@/shared/components/ui/collapsible";
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
 import NoTexts from "../components/NoTexts.vue";
-import { TRANSLATIONS, matchesQuery, textOf, textsWhere, translationsKey } from "../translations";
+import {
+  TRANSLATIONS,
+  matchesQuery,
+  textOf,
+  textsWhere,
+  injectTranslations,
+} from "../translations";
 import { useBusy } from "@/shared/composables/useBusy";
 
 type Filter = "all" | "missing" | "changed";
 
 const { t, locale: uiLocale } = useI18n();
-const state = inject(translationsKey)!;
+const state = injectTranslations();
 const locale = String(useRoute().params.locale);
 const locales = computed(() => schema.value.localization?.locales ?? []);
 const defaultLocale = computed(() => schema.value.localization?.defaultLocale ?? "");

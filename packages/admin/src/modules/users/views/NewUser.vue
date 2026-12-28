@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { inject, ref } from "vue";
+import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
@@ -12,13 +12,13 @@ import { Input } from "@/shared/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import RoleSelect from "../components/RoleSelect.vue";
 import DetailPane from "@/shared/components/pane/DetailPane.vue";
-import { createUser, sendingInvite, usersKey } from "../users";
+import { createUser, sendingInvite, injectUsers } from "../users";
 import { adminUrl } from "@/shared/options";
 import { useBusy } from "@/shared/composables/useBusy";
 
 const { t } = useI18n();
 const router = useRouter();
-const ctx = inject(usersKey)!;
+const ctx = injectUsers();
 
 // `invite`: the user chooses a name and password from a link. `create`: the admin sets both.
 const mode = ref<"invite" | "create">("invite");

@@ -38,7 +38,10 @@ import { useReorder } from "@/modules/documents/composables/useReorder";
 import { useNestedCounts } from "@/modules/documents/levels/composables/useNestedCounts";
 import { useNestedLabels } from "@/modules/documents/levels/composables/useNestedLabels";
 import type { LevelStep } from "@/modules/documents/levels/composables/useLevelChain";
-import { type DragLevel, levelDragKey } from "@/modules/documents/levels/composables/useLevelDrag";
+import {
+  type DragLevel,
+  injectLevelDrag,
+} from "@/modules/documents/levels/composables/useLevelDrag";
 import { canNest, levelQuery, levelWhere, parentIdOf } from "@/modules/documents/levels/nested";
 import LevelCrumbs from "@/modules/documents/levels/components/LevelCrumbs.vue";
 import LevelScope from "@/modules/documents/levels/components/LevelScope.vue";
@@ -350,7 +353,7 @@ async function move(from: number, to: number) {
   if ((await reorder(from, to, shown)) && shown) picked.value = undefined;
 }
 const pane = useTemplateRef("pane");
-const levelDrag = inject(levelDragKey)!;
+const levelDrag = injectLevelDrag();
 const level: DragLevel = {
   path: () => props.path,
   pane: () => pane.value?.$el,

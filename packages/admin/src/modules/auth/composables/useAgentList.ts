@@ -1,5 +1,5 @@
-import { computed, inject, onMounted, ref, shallowRef } from "vue";
-import { sessionKey } from "@/shared/options";
+import { computed, onMounted, ref, shallowRef } from "vue";
+import { injectSession } from "@/shared/options";
 import { useBusy } from "@/shared/composables/useBusy";
 
 /**
@@ -8,7 +8,7 @@ import { useBusy } from "@/shared/composables/useBusy";
  * each action.
  */
 export function useAgentList<T>(list: (options: { all: boolean }) => Promise<T[]>) {
-  const { user } = inject(sessionKey)!;
+  const { user } = injectSession();
   const admin = computed(() => user.value?.role === "admin");
   const items = shallowRef<T[]>([]);
   const everyUser = ref(false);

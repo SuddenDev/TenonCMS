@@ -15,6 +15,7 @@ import {
   newItem,
   removeItemAt,
 } from "@/modules/documents/fields/items";
+import { requireInject } from "@/shared/utils";
 
 // `path` is the item's dot path in the form, like `content.0.children.2`.
 type Dragged = { path: string; item: Item; field: ListField };
@@ -192,7 +193,7 @@ export function useItemTree(top: () => Top) {
 }
 
 /** The tree that a nested list or an item dialog belongs to. */
-export const injectItemTree = () => inject(itemTreeKey)!;
+export const injectItemTree = () => requireInject(itemTreeKey, "the item tree");
 
 /**
  * Drop handling of one list. A row takes the drop before or after it by the half the pointer is over. The rest of the

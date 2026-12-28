@@ -2,6 +2,7 @@ import type { InjectionKey, Ref, ShallowRef } from "vue";
 import type { StoredTranslations } from "@core/translations/types";
 import type { useLock } from "@/modules/documents/composables/useLock";
 import { CONTENT } from "@/shared/options";
+import { requireInject } from "@/shared/utils";
 
 /** The saved texts of one language by group and key. `null`: nothing saved. `""`: the editor cleared the field. */
 export type Texts = Record<string, Record<string, string | null>>;
@@ -21,6 +22,7 @@ export type TranslationsState = {
 };
 
 export const translationsKey: InjectionKey<TranslationsState> = Symbol("translations");
+export const injectTranslations = () => requireInject(translationsKey, "the translations");
 
 export const TRANSLATIONS = "translations";
 export const STRUCTURE = "tenon:structure";

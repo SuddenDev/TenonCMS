@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
@@ -11,7 +11,7 @@ import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
 import DetailPane from "@/shared/components/pane/DetailPane.vue";
 import UserStatus from "../components/UserStatus.vue";
 import { rows } from "../status";
-import { roleLabel, sendingInvite, usersKey } from "../users";
+import { roleLabel, sendingInvite, injectUsers } from "../users";
 import { adminUrl } from "@/shared/options";
 import { formatDate } from "@/shared/utils";
 
@@ -19,7 +19,7 @@ const { t, locale } = useI18n();
 const { timeZone } = useTimeZone();
 const route = useRoute();
 const router = useRouter();
-const ctx = inject(usersKey)!;
+const ctx = injectUsers();
 
 const invite = computed(() => ctx.invites.value.find((i) => i.id === String(route.params.id)));
 const row = computed(() => invite.value && rows([], [invite.value])[0]);

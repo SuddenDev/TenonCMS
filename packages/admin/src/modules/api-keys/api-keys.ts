@@ -3,6 +3,7 @@ import type { ApiKey, ApiKeyOp, ApiKeyPermissions, NewApiKey } from "@core/clien
 import { apiKeyTargets } from "@core/api-keys/types";
 import { schema } from "@/shared/api";
 import { i18n, text } from "@/shared/i18n";
+import { requireInject } from "@/shared/utils";
 
 const { t } = i18n.global;
 
@@ -15,6 +16,7 @@ export type ApiKeysContext = {
   showKey(key: NewApiKey): void;
 };
 export const apiKeysKey: InjectionKey<ApiKeysContext> = Symbol("api-keys");
+export const injectApiKeys = () => requireInject(apiKeysKey, "the API keys");
 
 /** The lifetimes a new key can get, in days. `0` never expires. */
 export const EXPIRY_DAYS = [0, 30, 90, 365] as const;

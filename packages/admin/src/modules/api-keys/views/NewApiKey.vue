@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { inject, ref } from "vue";
+import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import type { ApiKeyPermissions } from "@core/client";
@@ -11,12 +11,12 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/compon
 import { Input } from "@/shared/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/shared/components/ui/native-select";
 import PermissionGrid from "../components/PermissionGrid.vue";
-import { EXPIRY_DAYS, apiKeysKey, gridGroups } from "../api-keys";
+import { EXPIRY_DAYS, injectApiKeys, gridGroups } from "../api-keys";
 import { useBusy } from "@/shared/composables/useBusy";
 
 const { t } = useI18n();
 const router = useRouter();
-const ctx = inject(apiKeysKey)!;
+const ctx = injectApiKeys();
 
 const groups = gridGroups();
 const name = ref("");

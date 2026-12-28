@@ -4,6 +4,7 @@ import type { Router } from "vue-router";
 import type { Session } from "./api";
 import type { AdminDescriptor, TenonContext, PageDescriptor } from "@core/admin/index.d.ts";
 import type { ExtensionData } from "./composables/useExtensionData";
+import { requireInject } from "@/shared/utils";
 
 export const registryKey = Symbol() as InjectionKey<ClientRegistry>;
 /** Applies the registrations of the signed-in admin: branding and the routes of the custom pages. */
@@ -60,3 +61,9 @@ export function globalPath(name: string, global?: { nav?: { display?: string } }
 /** The absolute URL of an admin page, so links in emails work under a custom admin path. */
 export const adminUrl = (router: Router, path: string) =>
   new URL(router.resolve(path).href, location.origin).href;
+
+/** The session of the signed-in user, from `App.vue`. */
+export const injectSession = () => requireInject(sessionKey, "the session");
+
+/** The context of the host's components, from `mountAdmin()`. */
+export const injectTenon = () => requireInject(tenonKey, "the tenon context");

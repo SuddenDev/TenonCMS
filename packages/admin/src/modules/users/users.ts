@@ -3,6 +3,7 @@ import type { Invite, InviteResult } from "@core/client";
 import { CmsError, client, schema } from "@/shared/api";
 import { text } from "@/shared/i18n";
 import type { AdminUser } from "./status";
+import { requireInject } from "@/shared/utils";
 
 /** What the Users list shares with its panes. */
 export type UsersContext = {
@@ -14,6 +15,7 @@ export type UsersContext = {
   showLink(result: InviteResult, failed: boolean): void;
 };
 export const usersKey: InjectionKey<UsersContext> = Symbol("users");
+export const injectUsers = () => requireInject(usersKey, "the users");
 
 /** The label of a role in the admin language, else the role name. */
 export const roleLabel = (name: string) =>

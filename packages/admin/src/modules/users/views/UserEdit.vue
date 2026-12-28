@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/shared/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/shared/components/ui/field";
 import { schema, errorMessage } from "@/shared/api";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
-import { adminUrl, sessionKey } from "@/shared/options";
+import { adminUrl, injectSession } from "@/shared/options";
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
 import RoleSelect from "../components/RoleSelect.vue";
 import DetailPane from "@/shared/components/pane/DetailPane.vue";
@@ -21,7 +21,7 @@ const { t, locale } = useI18n();
 const { timeZone } = useTimeZone();
 const route = useRoute();
 const router = useRouter();
-const session = inject(sessionKey)!;
+const session = injectSession();
 const ctx = inject(api.usersKey)!;
 
 const row = computed(() => rows(ctx.users.value, []).find((r) => r.id === String(route.params.id)));

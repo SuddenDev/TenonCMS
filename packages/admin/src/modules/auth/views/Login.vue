@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { useHead } from "@unhead/vue";
-import { computed, inject, nextTick, onUnmounted, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 import { client, CmsError, errorMessage } from "@/shared/api";
-import { adminUrl, sessionKey } from "@/shared/options";
+import { adminUrl, injectSession } from "@/shared/options";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -39,7 +39,7 @@ const errors: Record<string, string> = {
   TOO_MANY_ATTEMPTS: "auth.emailCode.tooManyAttempts",
 };
 
-const { load } = inject(sessionKey)!;
+const { load } = injectSession();
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();

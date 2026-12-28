@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
@@ -11,14 +11,14 @@ import { Card, CardContent } from "@/shared/components/ui/card";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import KeyStatus from "../components/KeyStatus.vue";
 import PermissionGrid from "../components/PermissionGrid.vue";
-import { apiKeysKey, gridGroups, keyStatus } from "../api-keys";
+import { injectApiKeys, gridGroups, keyStatus } from "../api-keys";
 import { formatDate } from "@/shared/utils";
 
 const { t, locale } = useI18n();
 const { timeZone } = useTimeZone();
 const route = useRoute();
 const router = useRouter();
-const ctx = inject(apiKeysKey)!;
+const ctx = injectApiKeys();
 
 const key = computed(() => ctx.keys.value.find((k) => k.id === String(route.params.id)));
 const label = computed(() => key.value?.name ?? `${key.value?.start}…`);

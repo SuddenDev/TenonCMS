@@ -1,3 +1,5 @@
+import { inject, type InjectionKey } from "vue";
+
 export { cn } from "cn";
 
 const units: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -47,4 +49,15 @@ export function moveItem<T>(list: T[], from: number, to: number): T[] {
   if (from === to || !(from in out) || to < 0 || to >= out.length) return out;
   out.splice(to, 0, ...out.splice(from, 1));
   return out;
+}
+
+/**
+ * Reads a value that a component above provides.
+ * @param what Names the value in the error, e.g. `the session`.
+ * @throws When no component above provides it.
+ */
+export function requireInject<T>(key: InjectionKey<T>, what: string): T {
+  const value = inject(key);
+  if (value === undefined) throw new Error(`No component above provides ${what}.`);
+  return value;
 }

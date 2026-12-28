@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, inject, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import { schema } from "@/shared/api";
-import { sessionKey } from "@/shared/options";
+import { injectSession } from "@/shared/options";
 import { adminLocaleNames, useAdminLocale } from "@/shared/i18n";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import TimezoneSelect from "./TimezoneSelect.vue";
@@ -41,7 +41,7 @@ const props = defineProps<{
   /** Opened by a recovery link: starts on Security, with a hint to add a way to sign in. */
   recovery?: boolean;
 }>();
-const { user } = inject(sessionKey)!;
+const { user } = injectSession();
 const { t } = useI18n();
 const { locale, locales } = useAdminLocale();
 const { preferred } = useTimeZone();

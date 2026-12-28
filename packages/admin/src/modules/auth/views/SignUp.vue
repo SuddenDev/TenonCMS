@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { useHead } from "@unhead/vue";
-import { computed, inject, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { client } from "@/shared/api";
-import { sessionKey } from "@/shared/options";
+import { injectSession } from "@/shared/options";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/components/ui/field";
@@ -15,7 +15,7 @@ import PasswordInput from "../components/PasswordInput.vue";
 import SignInStep from "../components/SignInStep.vue";
 import { useBusy } from "@/shared/composables/useBusy";
 
-const { load } = inject(sessionKey)!;
+const { load } = injectSession();
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();

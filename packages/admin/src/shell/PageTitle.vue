@@ -7,14 +7,14 @@ import AppBreadcrumbs from "@/shell/AppBreadcrumbs.vue";
 import Mount from "@/shared/components/Mount.vue";
 import { useBreadcrumbs } from "@/shared/composables/useBreadcrumbs";
 import { i18n } from "@/shared/i18n";
-import { tenonKey, pageDataKey, registryKey } from "@/shared/options";
+import { injectTenon, pageDataKey, registryKey } from "@/shared/options";
 
 // `true`: the title as text, `false`: nothing, a string: this text, an array: these breadcrumbs, a `clientRef`:
 // a callback that returns HTML or breadcrumbs.
 const props = defineProps<{ value: boolean | string | Crumb[] | ClientRef<PageHeader<any>> }>();
 const route = useRoute();
 const trail = useBreadcrumbs();
-const tenon = inject(tenonKey)!;
+const tenon = injectTenon();
 const registry = inject(registryKey, {});
 const pageData = inject(pageDataKey, undefined);
 
