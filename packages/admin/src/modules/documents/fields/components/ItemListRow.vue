@@ -19,13 +19,11 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import FieldInput from "./FieldInput.vue";
 import FieldLayout from "./FieldLayout.vue";
+import ItemMoveMenu from "./ItemMoveMenu.vue";
 import ItemOutlineDialog from "./ItemOutlineDialog.vue";
 
 const props = defineProps<{
@@ -72,11 +70,6 @@ watch(
     el.$el.scrollIntoView({ block: "start", behavior: "smooth" });
   },
   { flush: "post" },
-);
-
-// Computed only once the "Move to" menu renders.
-const targets = computed(() =>
-  tree.targets({ path: props.path, item: props.item, field: props.field }),
 );
 </script>
 
@@ -150,24 +143,7 @@ const targets = computed(() =>
           <DropdownMenuItem :disabled="last" @select="emit('move', 1)">
             <Icon name="arrow-down" />{{ t("common.moveDown") }}
           </DropdownMenuItem>
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              <Icon name="corner-down-right" />{{ t("items.moveTo") }}
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent class="max-h-80 overflow-y-auto">
-              <DropdownMenuItem
-                v-for="target in targets"
-                :key="target.path"
-                :style="{ paddingLeft: `${0.5 + target.depth * 0.75}rem` }"
-                @select="tree.moveTo(path, target.path, target.index)"
-              >
-                <span class="truncate">{{ targetName(target) }}</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem v-if="!targets.length" disabled>
-                {{ t("items.noTargets") }}
-              </DropdownMenuItem>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
+          <ItemMoveMenu :item="item" :field="field" :path="path" :name="targetName" />
           <DropdownMenuItem :disabled="full" @select="emit('duplicate')">
             <Icon name="copy" />{{ t("items.duplicate") }}
           </DropdownMenuItem>

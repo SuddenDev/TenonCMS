@@ -21,8 +21,9 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
+import ItemMoveMenu from "./ItemMoveMenu.vue";
 
-// The menu of a tree row. "Move to" is the keyboard path for drag and drop.
+// The menu of a tree row.
 const props = defineProps<{
   item: Item;
   field: ListField;
@@ -38,10 +39,6 @@ const { listName, treeItemName } = useItemNames();
 const lists = computed(() => nestedLists(props.field, props.item, props.path));
 const isFull = (list: { field: ListField; items: Item[] }) =>
   list.field.maxRows !== undefined && list.items.length >= list.field.maxRows;
-// Computed only once the "Move to" menu renders.
-const targets = computed(() =>
-  tree.targets({ path: props.path, item: props.item, field: props.field }),
-);
 // Like a row, a target's owner is named by its title or its link's title, like "About › Children".
 const targetName = (target: MoveTarget) => {
   const list = listName(target.field, target.key);
@@ -97,24 +94,7 @@ function remove() {
       <DropdownMenuItem :disabled="full" @select="tree.duplicate(path, item, field)">
         <Icon name="copy" />{{ t("items.duplicate") }}
       </DropdownMenuItem>
-      <DropdownMenuSub>
-        <DropdownMenuSubTrigger>
-          <Icon name="corner-down-right" />{{ t("items.moveTo") }}
-        </DropdownMenuSubTrigger>
-        <DropdownMenuSubContent class="max-h-80 overflow-y-auto">
-          <DropdownMenuItem
-            v-for="target in targets"
-            :key="target.path"
-            :style="{ paddingLeft: `${0.5 + target.depth * 0.75}rem` }"
-            @select="tree.moveTo(path, target.path, target.index)"
-          >
-            <span class="truncate">{{ targetName(target) }}</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem v-if="!targets.length" disabled>
-            {{ t("items.noTargets") }}
-          </DropdownMenuItem>
-        </DropdownMenuSubContent>
-      </DropdownMenuSub>
+      <ItemMoveMenu :item="item" :field="field" :path="path" :name="targetName" />
       <DropdownMenuSeparator />
       <DropdownMenuItem variant="destructive" @select="remove">
         <Icon name="trash" />{{ t("common.delete") }}
