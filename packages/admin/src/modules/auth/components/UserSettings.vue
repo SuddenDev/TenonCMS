@@ -2,7 +2,7 @@
 import { computed, inject, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
-import { schema, errorMessage } from "@/shared/api";
+import { schema } from "@/shared/api";
 import { sessionKey } from "@/shared/options";
 import { adminLocaleNames, useAdminLocale } from "@/shared/i18n";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
@@ -34,6 +34,7 @@ import AgentTokenList from "./AgentTokenList.vue";
 import ConnectedAgentList from "./ConnectedAgentList.vue";
 import PasskeyList from "./PasskeyList.vue";
 import PasswordForm from "./PasswordForm.vue";
+import { useBusy } from "@/shared/composables/useBusy";
 
 const open = defineModel<boolean>("open", { default: false });
 const props = defineProps<{
@@ -58,8 +59,7 @@ const recoveryHint = computed(() => {
   return undefined;
 });
 const form = ref({ name: "", language: locale.value, timezone: null as string | null });
-const error = ref("");
-const busy = ref(false);
+const { busy, error, run } = useBusy();
 
 // Immediate, because a recovery link mounts the dialog already open.
 watch(
@@ -73,21 +73,16 @@ watch(
 );
 
 async function save() {
-  if (busy.value || !user.value) return;
-  busy.value = true;
-  error.value = "";
-  try {
+  const current = user.value;
+  if (!current) return;
+  await run(async () => {
     await updateUser(form.value);
     // The user first, so the language watcher of `useSession()` finds nothing left to save.
-    Object.assign(user.value, form.value);
+    Object.assign(current, form.value);
     locale.value = form.value.language;
     preferred.value = form.value.timezone;
     toast.success(t("account.saved"));
-  } catch (e) {
-    error.value = errorMessage(e);
-  } finally {
-    busy.value = false;
-  }
+  });
 }
 </script>
 

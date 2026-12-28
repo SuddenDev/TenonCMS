@@ -6,6 +6,7 @@ import { useRoute, useRouter } from "vue-router";
 import { client, CmsError, errorMessage } from "@/shared/api";
 import { Button } from "@/shared/components/ui/button";
 import AuthCard from "../components/AuthCard.vue";
+import { useBusy } from "@/shared/composables/useBusy";
 
 const route = useRoute();
 const router = useRouter();
@@ -13,8 +14,10 @@ const { t } = useI18n();
 const userCode = typeof route.query.user_code === "string" ? route.query.user_code : "";
 const state = ref<"loading" | "ready" | "approved" | "denied" | "invalid">("loading");
 const email = ref("");
-const busy = ref(false);
-const error = ref("");
+const { busy, error, run } = useBusy((e) => {
+  const body = e instanceof CmsError ? (e.body as { error_description?: string }) : undefined;
+  return body?.error_description ?? errorMessage(e);
+});
 
 useHead({ title: () => t("auth.device.title") });
 
@@ -35,20 +38,11 @@ onMounted(async () => {
   }
 });
 
-async function answer(approve: boolean) {
-  if (busy.value) return;
-  busy.value = true;
-  error.value = "";
-  try {
+const answer = (approve: boolean) =>
+  run(async () => {
     await (approve ? client.device.approve(userCode) : client.device.deny(userCode));
     state.value = approve ? "approved" : "denied";
-  } catch (e) {
-    const body = e instanceof CmsError ? (e.body as { error_description?: string }) : undefined;
-    error.value = body?.error_description ?? errorMessage(e);
-  } finally {
-    busy.value = false;
-  }
-}
+  });
 
 const description = computed(() =>
   state.value === "ready" ? t("auth.device.description", { email: email.value }) : "",

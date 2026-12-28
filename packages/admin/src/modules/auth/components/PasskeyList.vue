@@ -15,27 +15,19 @@ import {
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { addPasskey, cancelled, listPasskeys, removePasskey, type Passkey } from "../passkey";
 import { errorMessage } from "@/shared/api";
+import { useBusy } from "@/shared/composables/useBusy";
 
 const { t, locale } = useI18n();
 const { formatDate } = useTimeZone();
 const passkeys = ref<Passkey[]>([]);
 const name = ref("");
-const error = ref("");
-const busy = ref(false);
+const { busy, error, run: runOne } = useBusy((e) => (cancelled(e) ? "" : errorMessage(e)));
 
-async function run(action: () => Promise<unknown>) {
-  if (busy.value) return;
-  busy.value = true;
-  error.value = "";
-  try {
+const run = (action: () => Promise<unknown>) =>
+  runOne(async () => {
     await action();
     passkeys.value = await listPasskeys();
-  } catch (e) {
-    if (!cancelled(e)) error.value = errorMessage(e);
-  } finally {
-    busy.value = false;
-  }
-}
+  });
 
 onMounted(() => run(async () => {}));
 

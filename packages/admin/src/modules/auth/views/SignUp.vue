@@ -3,7 +3,7 @@ import { useHead } from "@unhead/vue";
 import { computed, inject, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import { client, errorMessage } from "@/shared/api";
+import { client } from "@/shared/api";
 import { sessionKey } from "@/shared/options";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -13,6 +13,7 @@ import { passkeysSupported } from "../passkey";
 import AuthCard from "../components/AuthCard.vue";
 import PasswordInput from "../components/PasswordInput.vue";
 import SignInStep from "../components/SignInStep.vue";
+import { useBusy } from "@/shared/composables/useBusy";
 
 const { load } = inject(sessionKey)!;
 const route = useRoute();
@@ -22,8 +23,7 @@ const status = useAuthStatus();
 const setup = computed(() => !!status.value?.setup);
 const title = computed(() => t(setup.value ? "auth.createFirstAdmin" : "auth.signUp"));
 const form = ref({ name: "", email: "", password: "" });
-const error = ref("");
-const busy = ref(false);
+const { busy, error, run } = useBusy();
 const passkeyStep = ref(false);
 
 useHead({ title });
@@ -33,11 +33,8 @@ watch(status, (s) => {
 });
 
 // The session reload sends the new user on (App.vue), so the passkey step comes before it.
-async function submit() {
-  if (busy.value) return;
-  busy.value = true;
-  error.value = "";
-  try {
+const submit = () =>
+  run(async () => {
     const withPassword = status.value!.password;
     const { name, email } = form.value;
     if (withPassword) await client.signUp(form.value);
@@ -45,12 +42,7 @@ async function submit() {
     // Without a password, a passkey is how the user signs in next time.
     if (!withPassword && status.value!.passkeys && passkeysSupported()) passkeyStep.value = true;
     else await load();
-  } catch (e) {
-    error.value = errorMessage(e);
-  } finally {
-    busy.value = false;
-  }
-}
+  });
 </script>
 
 <template>

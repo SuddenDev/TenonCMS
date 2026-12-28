@@ -21,6 +21,7 @@ import { useAuthStatus } from "../composables/useAuthStatus";
 import { cancelled, passkeysSupported, signInWithPasskey } from "../passkey";
 import AuthCard from "../components/AuthCard.vue";
 import PasswordInput from "../components/PasswordInput.vue";
+import { useBusy } from "@/shared/composables/useBusy";
 
 type EmailMethod = "emailOtp" | "magicLink";
 
@@ -49,8 +50,11 @@ const code = ref<string[]>([]);
 // `undefined` asks for the email, `choose` offers every method, `password` only the remembered one, an email method
 // waits for its email.
 const step = ref<"choose" | "password" | EmailMethod>();
-const error = ref("");
-const busy = ref(false);
+const { busy, error, run } = useBusy((e) => {
+  if (cancelled(e)) return "";
+  const key = e instanceof CmsError ? errors[e.body?.code as string] : undefined;
+  return key ? t(key) : errorMessage(e);
+});
 const passkeys = computed(() => !!status.value?.passkeys && passkeysSupported());
 const emailMethods = computed(() =>
   (["emailOtp", "magicLink"] as const).filter((m) => status.value?.[m]),
@@ -85,21 +89,6 @@ if (typeof route.query.error === "string") {
     route.query.error === "INVALID_TOKEN" ? "auth.emailLink.invalid" : "auth.emailLink.failed",
   );
   void router.replace({ query: { ...route.query, error: undefined } });
-}
-
-async function run(action: () => Promise<unknown>) {
-  if (busy.value) return;
-  busy.value = true;
-  error.value = "";
-  try {
-    await action();
-  } catch (e) {
-    if (cancelled(e)) return;
-    const key = e instanceof CmsError ? errors[e.body?.code as string] : undefined;
-    error.value = key ? t(key) : errorMessage(e);
-  } finally {
-    busy.value = false;
-  }
 }
 
 // The session reload sends the admin on (App.vue).

@@ -6,36 +6,27 @@ import { Button } from "@/shared/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/components/ui/field";
 import { changePassword, hasPassword, setPassword } from "../account";
 import PasswordInput from "./PasswordInput.vue";
-import { errorMessage } from "@/shared/api";
+import { useBusy } from "@/shared/composables/useBusy";
 
 const { t } = useI18n();
 // `undefined` while loading.
 const existing = ref<boolean>();
 const current = ref("");
 const next = ref("");
-const error = ref("");
-const busy = ref(false);
+const { busy, error, run } = useBusy();
 
 onMounted(async () => {
   existing.value = await hasPassword().catch(() => true);
 });
 
-async function submit() {
-  if (busy.value) return;
-  busy.value = true;
-  error.value = "";
-  try {
+const submit = () =>
+  run(async () => {
     if (existing.value) await changePassword(current.value, next.value);
     else await setPassword(next.value);
     toast.success(t(existing.value ? "account.passwordChanged" : "account.passwordSet"));
     existing.value = true;
     current.value = next.value = "";
-  } catch (e) {
-    error.value = errorMessage(e);
-  } finally {
-    busy.value = false;
-  }
-}
+  });
 </script>
 
 <template>

@@ -14,7 +14,7 @@ import {
   ItemTitle,
 } from "@/shared/components/ui/item";
 import DocForm from "./DocForm.vue";
-import { errorMessage } from "@/shared/api";
+import { useBusy } from "@/shared/composables/useBusy";
 
 // The history of a document or global in the active language. A version opens in the form, read-only, with the
 // fields it changed against the version before it marked.
@@ -37,8 +37,7 @@ const groups = computed(() => groupByTime(versions.value));
 const open = ref<VersionWithData>();
 // `undefined` for the first version, which has nothing to compare with.
 const changed = ref<string[]>();
-const busy = ref(false);
-const error = ref("");
+const { busy, error, run } = useBusy();
 
 const dot =
   "size-2 shrink-0 rounded-full data-[status=published]:bg-emerald-500 data-[status=draft]:bg-amber-500 data-[status=unpublished]:bg-muted-foreground";
@@ -50,32 +49,20 @@ const byline = (v: Version) =>
     ago: ago(v.updatedAt, locale.value),
   });
 
-async function attempt(action: () => Promise<void>) {
-  busy.value = true;
-  error.value = "";
-  try {
-    await action();
-  } catch (e) {
-    error.value = errorMessage(e);
-  } finally {
-    busy.value = false;
-  }
-}
-
-attempt(async () => {
+run(async () => {
   versions.value = await props.list();
 });
 
 // The list is newest first, so the version before is the next entry.
 const show = (id: string) =>
-  attempt(async () => {
+  run(async () => {
     const before = versions.value[versions.value.findIndex((v) => v.id === id) + 1];
     const [version, previous] = await Promise.all([props.get(id), before && props.get(before.id)]);
     changed.value = previous && changedKeys(props.fields, previous.data, version.data);
     open.value = version;
   });
 
-const restore = () => attempt(() => props.restore(open.value!.id));
+const restore = () => run(() => props.restore(open.value!.id));
 </script>
 
 <template>

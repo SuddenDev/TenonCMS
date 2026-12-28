@@ -3,7 +3,7 @@ import { inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
-import { client, schema, errorMessage } from "@/shared/api";
+import { client, schema } from "@/shared/api";
 import PasswordInput from "@/modules/auth/components/PasswordInput.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
@@ -14,6 +14,7 @@ import RoleSelect from "../components/RoleSelect.vue";
 import DetailPane from "@/shared/components/pane/DetailPane.vue";
 import { createUser, sendingInvite, usersKey } from "../users";
 import { adminUrl } from "@/shared/options";
+import { useBusy } from "@/shared/composables/useBusy";
 
 const { t } = useI18n();
 const router = useRouter();
@@ -25,8 +26,7 @@ const email = ref("");
 const name = ref("");
 const password = ref("");
 const role = ref("editor");
-const error = ref("");
-const busy = ref(false);
+const { busy, error, run } = useBusy();
 
 async function invite() {
   const body = { email: email.value, role: role.value, url: adminUrl(router, "/invite") };
@@ -49,18 +49,7 @@ async function create() {
   toast.success(t("users.created", { name: user.name }));
 }
 
-async function submit() {
-  if (busy.value) return;
-  busy.value = true;
-  error.value = "";
-  try {
-    await (mode.value === "invite" ? invite() : create());
-  } catch (e) {
-    error.value = errorMessage(e);
-  } finally {
-    busy.value = false;
-  }
-}
+const submit = () => run(() => (mode.value === "invite" ? invite() : create()));
 </script>
 
 <template>

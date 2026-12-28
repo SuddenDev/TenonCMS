@@ -6,6 +6,7 @@ import { useRoute, useRouter } from "vue-router";
 import { client, CmsError, errorMessage } from "@/shared/api";
 import { Button } from "@/shared/components/ui/button";
 import AuthCard from "../components/AuthCard.vue";
+import { useBusy } from "@/shared/composables/useBusy";
 
 const route = useRoute();
 const router = useRouter();
@@ -17,8 +18,10 @@ const redirect = typeof route.query.redirect_uri === "string" ? route.query.redi
 const state = ref<"loading" | "ready" | "approved" | "denied" | "invalid" | "forbidden">("loading");
 const name = ref("");
 const user = ref({ email: "", role: "" });
-const busy = ref(false);
-const error = ref("");
+const { busy, error, run } = useBusy((e) => {
+  const body = e instanceof CmsError ? (e.body as { error_description?: string }) : undefined;
+  return body?.error_description ?? errorMessage(e);
+});
 
 useHead({ title: () => t("auth.consent.title") });
 
@@ -51,21 +54,12 @@ onMounted(async () => {
   }
 });
 
-async function answer(accept: boolean) {
-  if (busy.value) return;
-  busy.value = true;
-  error.value = "";
-  try {
+const answer = (accept: boolean) =>
+  run(async () => {
     const { url } = await client.oauth.answer(accept, query);
     state.value = accept ? "approved" : "denied";
     window.location.assign(url);
-  } catch (e) {
-    const body = e instanceof CmsError ? (e.body as { error_description?: string }) : undefined;
-    error.value = body?.error_description ?? errorMessage(e);
-  } finally {
-    busy.value = false;
-  }
-}
+  });
 
 const description = computed(() =>
   state.value === "ready"

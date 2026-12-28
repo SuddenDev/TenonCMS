@@ -15,6 +15,7 @@ import {
   AlertDialogTitle,
 } from "@/shared/components/ui/alert-dialog";
 import { Button } from "@/shared/components/ui/button";
+import { useBusy } from "@/shared/composables/useBusy";
 
 // On Content structure: makes every document of collection `name` follow its saved setting, after a dry run that the
 // dialog shows. Globals have one document, so their switch is enough.
@@ -24,8 +25,7 @@ const i18n = useI18n();
 const { t } = i18n;
 
 const open = ref(false);
-const busy = ref(false);
-const error = ref("");
+const { busy, error, run } = useBusy();
 const pending = shallowRef<AppliedStructure>();
 const description = computed(() => {
   const p = pending.value;
@@ -46,17 +46,11 @@ async function ask() {
   }
 }
 
-async function apply() {
-  busy.value = true;
-  try {
+const apply = () =>
+  run(async () => {
     await client.applySyncStructure(props.name);
     emit("applied");
-  } catch (e) {
-    error.value = errorMessage(e);
-  } finally {
-    busy.value = false;
-  }
-}
+  });
 </script>
 
 <template>

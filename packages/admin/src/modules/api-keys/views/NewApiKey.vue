@@ -3,7 +3,7 @@ import { inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import type { ApiKeyPermissions } from "@core/client";
-import { client, errorMessage } from "@/shared/api";
+import { client } from "@/shared/api";
 import DetailPane from "@/shared/components/pane/DetailPane.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
@@ -12,6 +12,7 @@ import { Input } from "@/shared/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/shared/components/ui/native-select";
 import PermissionGrid from "../components/PermissionGrid.vue";
 import { EXPIRY_DAYS, apiKeysKey, gridGroups } from "../api-keys";
+import { useBusy } from "@/shared/composables/useBusy";
 
 const { t } = useI18n();
 const router = useRouter();
@@ -21,14 +22,10 @@ const groups = gridGroups();
 const name = ref("");
 const permissions = ref<ApiKeyPermissions>({});
 const days = ref<(typeof EXPIRY_DAYS)[number]>(90);
-const error = ref("");
-const busy = ref(false);
+const { busy, error, run } = useBusy();
 
-async function submit() {
-  if (busy.value) return;
-  busy.value = true;
-  error.value = "";
-  try {
+const submit = () =>
+  run(async () => {
     const key = await client.apiKeys.create({
       name: name.value,
       permissions: permissions.value,
@@ -37,12 +34,7 @@ async function submit() {
     await ctx.load();
     await router.push(`/api-keys/${key.id}`);
     ctx.showKey(key);
-  } catch (e) {
-    error.value = errorMessage(e);
-  } finally {
-    busy.value = false;
-  }
-}
+  });
 </script>
 
 <template>

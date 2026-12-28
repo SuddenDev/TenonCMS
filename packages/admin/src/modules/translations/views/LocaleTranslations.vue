@@ -36,6 +36,7 @@ import {
 } from "@/shared/components/ui/alert-dialog";
 import NoTexts from "../components/NoTexts.vue";
 import { TRANSLATIONS, matchesQuery, textOf, textsWhere, translationsKey } from "../translations";
+import { useBusy } from "@/shared/composables/useBusy";
 
 type Filter = "all" | "missing" | "changed";
 
@@ -146,24 +147,16 @@ const draftNames = computed(() =>
     drafted.value.map((l) => localeLabel(l, uiLocale.value)),
   ),
 );
-const busy = ref(false);
-const error = ref("");
+const { busy, error, run: runOne } = useBusy();
 const discarding = ref(false);
 
-async function run(action: () => Promise<unknown>) {
-  busy.value = true;
-  error.value = "";
-  try {
+const run = (action: () => Promise<unknown>) =>
+  runOne(async () => {
     await autosave.flush();
     if (autosave.error.value) return;
     await action();
     await state.load();
-  } catch (e) {
-    error.value = errorMessage(e);
-  } finally {
-    busy.value = false;
-  }
-}
+  });
 const publish = () => run(() => client.publishGlobal(TRANSLATIONS, { all: true }));
 const discard = () => run(() => client.discardGlobal(TRANSLATIONS, { all: true }));
 </script>

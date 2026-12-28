@@ -23,6 +23,7 @@ import {
 } from "@/shared/components/ui/dialog";
 import { Label } from "@/shared/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/shared/components/ui/radio-group";
+import { useBusy } from "@/shared/composables/useBusy";
 
 // `locales`: the languages of a localized entry. Each selected one gets its own schedule. Without them, there is one.
 // `activeLocale`: the language that is selected when the dialog opens.
@@ -59,8 +60,10 @@ const actions = {
 const action = ref<ScheduleAction>("publish");
 const at = ref<string | null>(null);
 const picked = ref<string[]>([]);
-const error = ref("");
-const busy = ref(false);
+const { busy, error, run } = useBusy((e) => {
+  const errors = e instanceof CmsError ? e.body?.errors : undefined;
+  return errors?.at ?? errors?.[""] ?? errorMessage(e);
+});
 
 // The scheduled publish of the active language has its own card. The list shows the other jobs.
 const current = computed(() => props.schedules.publishJob.value);
@@ -108,32 +111,20 @@ async function submit() {
   )
     return;
 
-  busy.value = true;
-  try {
-    await props.schedules.schedule(action.value, at.value, chosen.value);
+  const when = at.value;
+  await run(async () => {
+    await props.schedules.schedule(action.value, when, chosen.value);
     open.value = false;
-  } catch (e) {
-    const errors = e instanceof CmsError ? e.body?.errors : undefined;
-    error.value = errors?.at ?? errors?.[""] ?? errorMessage(e);
-  } finally {
-    busy.value = false;
-    // A failure MAY come after some languages were scheduled or ran.
-    emit("changed", past);
-  }
+  });
+  // A failure MAY come after some languages were scheduled or ran.
+  emit("changed", past);
 }
 
-async function cancel(id: string) {
-  error.value = "";
-  busy.value = true;
-  try {
+const cancel = (id: string) =>
+  run(async () => {
     await props.schedules.cancel(id);
     emit("changed", false);
-  } catch (e) {
-    error.value = errorMessage(e);
-  } finally {
-    busy.value = false;
-  }
-}
+  });
 
 const date = (job: Job) => formatDateTime(job.runAt, locale.value, timeZone.value);
 const style = (job: Job) => actions[scheduledAction(job) ?? "publish"];
