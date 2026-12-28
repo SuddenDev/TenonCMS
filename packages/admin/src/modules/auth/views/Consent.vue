@@ -3,7 +3,7 @@ import { useHead } from "@unhead/vue";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
-import { client, CmsError } from "@/shared/api";
+import { client, CmsError, errorMessage } from "@/shared/api";
 import { Button } from "@/shared/components/ui/button";
 import AuthCard from "../components/AuthCard.vue";
 
@@ -61,7 +61,7 @@ async function answer(accept: boolean) {
     window.location.assign(url);
   } catch (e) {
     const body = e instanceof CmsError ? (e.body as { error_description?: string }) : undefined;
-    error.value = body?.error_description ?? (e as Error).message;
+    error.value = body?.error_description ?? errorMessage(e);
   } finally {
     busy.value = false;
   }

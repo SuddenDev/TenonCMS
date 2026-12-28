@@ -1,5 +1,5 @@
 import { ref } from "vue";
-import { client, type Perspective } from "@/shared/api";
+import { client, type Perspective, errorMessage } from "@/shared/api";
 import { useLocale } from "./useLocale";
 
 const switching = ref(false);
@@ -26,7 +26,7 @@ export function usePerspective() {
       await client.preview.enter(p);
       location.reload();
     } catch (e) {
-      error.value = (e as Error).message;
+      error.value = errorMessage(e);
     } finally {
       switching.value = false;
     }

@@ -4,7 +4,7 @@ import { computed, inject, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import { can, canAll } from "@/shared/access";
-import { client, schema } from "@/shared/api";
+import { client, schema, errorMessage } from "@/shared/api";
 import { text } from "@/shared/i18n";
 import { CONTENT } from "@/shared/options";
 import { ago } from "@/shared/utils";
@@ -252,7 +252,7 @@ async function loadDocs(offset: number, limit: number) {
     void refreshCounts(docs.value.map((d) => d.id as string));
     failure.value = "";
   } catch (e) {
-    if (at === loads) failure.value = (e as Error).message;
+    if (at === loads) failure.value = errorMessage(e);
   } finally {
     if (at === loads) {
       busy.value = false;
@@ -405,7 +405,7 @@ async function duplicate(row: Row) {
     void reload();
     emit("open", created.id, levelOfRow(row));
   } catch (e) {
-    toast.error((e as Error).message);
+    toast.error(errorMessage(e));
   }
 }
 </script>

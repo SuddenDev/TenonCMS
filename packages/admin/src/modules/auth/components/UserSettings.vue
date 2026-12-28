@@ -2,7 +2,7 @@
 import { computed, inject, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
-import { schema } from "@/shared/api";
+import { schema, errorMessage } from "@/shared/api";
 import { sessionKey } from "@/shared/options";
 import { adminLocaleNames, useAdminLocale } from "@/shared/i18n";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
@@ -84,7 +84,7 @@ async function save() {
     preferred.value = form.value.timezone;
     toast.success(t("account.saved"));
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   } finally {
     busy.value = false;
   }

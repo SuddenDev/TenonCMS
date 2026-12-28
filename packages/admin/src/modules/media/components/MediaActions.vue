@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
-import { client, CmsError, type MediaRead } from "@/shared/api";
+import { client, type MediaRead, errorMessage, fieldErrors } from "@/shared/api";
 import { DeletionCancelled, withLinkedDeletion } from "@/shared/linked-deletion";
 import MediaBottomBar from "./MediaBottomBar.vue";
 import MediaDeleteDialog from "./dialogs/MediaDeleteDialog.vue";
@@ -90,10 +90,7 @@ async function run(action: "move" | "delete") {
       } catch (error) {
         if (error instanceof DeletionCancelled) break;
         toast.error(roots.length ? `${file.folder}/${file.filename}` : file.filename, {
-          description:
-            error instanceof CmsError && error.body?.errors
-              ? Object.values(error.body.errors).join("; ")
-              : (error as Error).message,
+          description: fieldErrors(error).join("; ") || errorMessage(error),
         });
       } finally {
         job.value.done++;

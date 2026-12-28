@@ -5,7 +5,7 @@ import { CONTENT, globalPath } from "@/shared/options";
 import { useHead } from "@unhead/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { client, CmsError, schema, type MediaRead } from "@/shared/api";
+import { client, CmsError, schema, type MediaRead, errorMessage } from "@/shared/api";
 import { fileIcon, formatSize, mediaDownload } from "@/modules/media/media";
 import Icon from "@/shared/components/Icon.vue";
 import { SheetHeader, SheetTitle, SheetFooter } from "@/shared/components/ui/sheet";
@@ -43,12 +43,12 @@ client
     (d) => show(d as MediaRead),
     (e) =>
       (error.value =
-        e instanceof CmsError && e.status === 404 ? t("media.notFound") : (e as Error).message),
+        e instanceof CmsError && e.status === 404 ? t("media.notFound") : errorMessage(e)),
   )
   .finally(() => (loading.value = false));
 client.media.folders().then(
   (f) => (folders.value = f),
-  (e) => (error.value = (e as Error).message),
+  (e) => (error.value = errorMessage(e)),
 );
 
 async function save() {
@@ -63,7 +63,7 @@ async function save() {
     emit("saved");
   } catch (e) {
     errors.value = (e instanceof CmsError && e.body?.errors) || {};
-    error.value = errors.value[""] ?? (e as Error).message;
+    error.value = errors.value[""] ?? errorMessage(e);
   } finally {
     busy.value = false;
   }
@@ -81,7 +81,7 @@ async function remove() {
     if (e instanceof DeletionCancelled) return;
 
     if (e instanceof CmsError && e.status === 409) references.value = e.body.references;
-    else error.value = (e as Error).message;
+    else error.value = errorMessage(e);
   } finally {
     busy.value = false;
   }
@@ -92,7 +92,7 @@ async function copy() {
     await navigator.clipboard.writeText(new URL(doc.value!.url, location.href).href);
     copied.value = true;
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   }
 }
 

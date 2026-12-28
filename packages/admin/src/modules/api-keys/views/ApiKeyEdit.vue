@@ -3,7 +3,7 @@ import { computed, inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
-import { client } from "@/shared/api";
+import { client, errorMessage } from "@/shared/api";
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
 import DetailPane from "@/shared/components/pane/DetailPane.vue";
 import { Button } from "@/shared/components/ui/button";
@@ -32,7 +32,7 @@ async function run(action: "roll" | "revoke" | "delete") {
     const rolled = await client.apiKeys[action](key.value!.id);
     if (rolled) ctx.showKey(rolled);
   } catch (e) {
-    return toast.error((e as Error).message);
+    return toast.error(errorMessage(e));
   }
   await ctx.load().catch(() => {});
   if (action === "delete") await router.push("/api-keys");

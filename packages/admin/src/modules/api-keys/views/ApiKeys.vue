@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { toast } from "vue-sonner";
 import type { ApiKey, NewApiKey } from "@core/client";
-import { client } from "@/shared/api";
+import { client, errorMessage } from "@/shared/api";
 import { Pane, PaneMenu, PaneMenuItem, PaneMenuSkeleton } from "@/shared/components/pane";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
@@ -27,7 +27,7 @@ async function load() {
 }
 onMounted(() =>
   load()
-    .catch((e: Error) => toast.error(e.message))
+    .catch((e) => toast.error(errorMessage(e)))
     .finally(() => (loading.value = false)),
 );
 

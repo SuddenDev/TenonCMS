@@ -2,7 +2,7 @@ import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import type { Collection } from "@core/schema";
 import { can } from "@/shared/access";
-import { client, CmsError } from "@/shared/api";
+import { client, CmsError, errorMessage, fieldErrors } from "@/shared/api";
 import { usePerspective } from "@/shared/composables/usePerspective";
 import { localeLabel } from "@/shared/locale";
 import { holdDoc } from "@/modules/documents/composables/useOpenDocs";
@@ -133,7 +133,4 @@ export function useTreeMove(name: string, collection: () => Collection, reload: 
 }
 
 // Core names the reason at the parent field, and the message alone only says that the data is invalid.
-function messageOf(e: unknown) {
-  const reasons = e instanceof CmsError ? Object.values(e.body?.errors ?? {}) : [];
-  return String(reasons[0] ?? (e as Error).message);
-}
+const messageOf = (e: unknown) => fieldErrors(e)[0] ?? errorMessage(e);

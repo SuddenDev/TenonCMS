@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave } from "vue-router";
 import { toast } from "vue-sonner";
 import { type ImportMode, readArchiveManifest } from "@core/transfer/format";
-import { client, CmsError, schema } from "@/shared/api";
+import { client, CmsError, schema, errorMessage } from "@/shared/api";
 import { text } from "@/shared/i18n";
 import { useLocale } from "@/shared/composables/useLocale";
 import { allColumns } from "@/modules/documents/table/columns";
@@ -39,7 +39,7 @@ async function download() {
   try {
     window.location.assign(await client.exportLink({ media: hasMedia.value && withMedia.value }));
   } catch (e) {
-    toast.error((e as Error).message);
+    toast.error(errorMessage(e));
   } finally {
     exporting.value = false;
   }
@@ -71,7 +71,7 @@ async function downloadCsv() {
       separator: separator.value,
     });
   } catch (e) {
-    toast.error((e as Error).message);
+    toast.error(errorMessage(e));
   }
 }
 
@@ -106,7 +106,7 @@ async function review() {
     unknown.value = check?.unknown ?? [];
     confirming.value = true;
   } catch (e) {
-    toast.error((e as Error).message);
+    toast.error(errorMessage(e));
   }
 }
 
@@ -139,7 +139,7 @@ async function restore() {
   } catch (e) {
     finish(
       true,
-      e instanceof CmsError && e.status === 413 ? t("backup.tooLarge") : (e as Error).message,
+      e instanceof CmsError && e.status === 413 ? t("backup.tooLarge") : errorMessage(e),
     );
   } finally {
     window.removeEventListener("beforeunload", holdTab);

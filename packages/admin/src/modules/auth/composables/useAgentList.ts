@@ -1,5 +1,6 @@
 import { computed, inject, onMounted, ref, shallowRef } from "vue";
 import { sessionKey } from "@/shared/options";
+import { errorMessage } from "@/shared/api";
 
 /**
  * The rows of an agent list, whether an admin sees every user's rows, and the error of the last action. Loads the
@@ -22,7 +23,7 @@ export function useAgentList<T>(list: (options: { all: boolean }) => Promise<T[]
       await action();
       items.value = await list({ all: everyUser.value });
     } catch (e) {
-      error.value = (e as Error).message;
+      error.value = errorMessage(e);
     } finally {
       busy.value = false;
     }

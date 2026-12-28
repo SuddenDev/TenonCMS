@@ -3,7 +3,7 @@ import { useHead } from "@unhead/vue";
 import { computed, inject, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import { client } from "@/shared/api";
+import { client, errorMessage } from "@/shared/api";
 import { sessionKey } from "@/shared/options";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -46,7 +46,7 @@ async function submit() {
     if (!withPassword && status.value!.passkeys && passkeysSupported()) passkeyStep.value = true;
     else await load();
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   } finally {
     busy.value = false;
   }

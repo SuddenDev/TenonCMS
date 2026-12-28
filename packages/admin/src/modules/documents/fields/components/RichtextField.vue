@@ -5,7 +5,7 @@ import { Editor, EditorContent } from "@tiptap/vue-3";
 import { getSchema, type Extensions } from "@tiptap/core";
 import type { Schema } from "@tiptap/pm/model";
 import { useI18n } from "vue-i18n";
-import { schema, client } from "@/shared/api";
+import { schema, client, errorMessage } from "@/shared/api";
 import { text } from "@/shared/i18n";
 import { registryKey } from "@/shared/options";
 import { Button } from "@/shared/components/ui/button";
@@ -135,7 +135,7 @@ onMounted(async () => {
       },
     });
   } catch (e) {
-    failure.value = (e as Error).message;
+    failure.value = errorMessage(e);
   } finally {
     if (!disposed) busy.value = false;
   }
@@ -168,7 +168,7 @@ watch(
       referenceSignature = "";
       refreshReferences();
     } catch (error) {
-      failure.value = (error as Error).message;
+      failure.value = errorMessage(error);
       e.setEditable(false);
     }
   },
@@ -211,7 +211,7 @@ async function refreshReferences() {
   } catch (error) {
     if (!disposed && request === referenceRequest) {
       referenceSignature = "";
-      operationError.value = (error as Error).message;
+      operationError.value = errorMessage(error);
     }
   }
 }
@@ -347,7 +347,7 @@ async function insertImage() {
       .run();
     imageOpen.value = false;
   } catch (e) {
-    operationError.value = (e as Error).message;
+    operationError.value = errorMessage(e);
   }
 }
 

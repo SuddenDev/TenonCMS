@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { CmsError } from "@/shared/api";
+import { CmsError, errorMessage } from "@/shared/api";
 import { scheduledAction } from "@/modules/documents/schedules";
 import type { Job } from "@core/jobs/types";
 import type { ScheduleAction } from "@core/schedule/types";
@@ -114,7 +114,7 @@ async function submit() {
     open.value = false;
   } catch (e) {
     const errors = e instanceof CmsError ? e.body?.errors : undefined;
-    error.value = errors?.at ?? errors?.[""] ?? (e as Error).message;
+    error.value = errors?.at ?? errors?.[""] ?? errorMessage(e);
   } finally {
     busy.value = false;
     // A failure MAY come after some languages were scheduled or ran.
@@ -129,7 +129,7 @@ async function cancel(id: string) {
     await props.schedules.cancel(id);
     emit("changed", false);
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   } finally {
     busy.value = false;
   }

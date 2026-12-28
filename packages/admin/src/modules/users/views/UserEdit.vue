@@ -6,7 +6,7 @@ import { toast } from "vue-sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/shared/components/ui/field";
-import { schema } from "@/shared/api";
+import { schema, errorMessage } from "@/shared/api";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { adminUrl, sessionKey } from "@/shared/options";
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
@@ -38,7 +38,7 @@ async function run(action: () => Promise<unknown>, success?: string) {
     if (success) toast.success(success);
   } catch (e) {
     done = false;
-    toast.error((e as Error).message);
+    toast.error(errorMessage(e));
   }
   await ctx.load().catch(() => {});
   return done;

@@ -4,7 +4,7 @@ import { useHead } from "@unhead/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
-import { client, CmsError, schema } from "@/shared/api";
+import { client, schema, errorMessage, fieldErrors } from "@/shared/api";
 import MediaLibrary from "@/modules/media/components/MediaLibrary.vue";
 import MediaRenameDialog from "../components/dialogs/MediaRenameDialog.vue";
 import MediaFile from "../components/MediaFile.vue";
@@ -63,7 +63,7 @@ async function createPreviews() {
       job.value.done++;
     }
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   }
 }
 
@@ -88,9 +88,7 @@ async function rename(to: string) {
       renameError.value = `${t("media.notMoved")} ${result.failed.map((file) => `${file.id}: ${file.message}`).join("; ")}`;
     else renameOpen.value = false;
   } catch (e) {
-    renameError.value =
-      (e instanceof CmsError && e.body?.errors && Object.values(e.body.errors).join("; ")) ||
-      (e as Error).message;
+    renameError.value = fieldErrors(e).join("; ") || errorMessage(e);
   } finally {
     renameBusy.value = false;
   }

@@ -4,7 +4,7 @@ import { computed, provide, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { text } from "@/shared/i18n";
 import { useRoute } from "vue-router";
-import { client, schema, type Data, type Fields } from "@/shared/api";
+import { client, schema, type Data, type Fields, errorMessage } from "@/shared/api";
 import { can } from "@/shared/access";
 import { ownerKey } from "@/modules/documents/context";
 import DocForm from "@/modules/documents/components/DocForm.vue";
@@ -113,7 +113,7 @@ async function load() {
   } catch (e) {
     if (at !== loads) return;
     if (doc.value) throw e;
-    failure.value = (e as Error).message;
+    failure.value = errorMessage(e);
     return;
   }
 
@@ -185,7 +185,7 @@ async function translate(action: () => Promise<void>) {
     await action();
     emit("saved");
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   }
 }
 

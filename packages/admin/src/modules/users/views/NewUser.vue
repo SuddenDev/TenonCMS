@@ -3,7 +3,7 @@ import { inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
-import { client, schema } from "@/shared/api";
+import { client, schema, errorMessage } from "@/shared/api";
 import PasswordInput from "@/modules/auth/components/PasswordInput.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
@@ -56,7 +56,7 @@ async function submit() {
   try {
     await (mode.value === "invite" ? invite() : create());
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   } finally {
     busy.value = false;
   }

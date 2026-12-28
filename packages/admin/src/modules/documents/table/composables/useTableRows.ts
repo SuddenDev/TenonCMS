@@ -1,6 +1,6 @@
 import { ref, shallowRef, watch } from "vue";
 import type { Collection } from "@core/schema";
-import { client } from "@/shared/api";
+import { client, errorMessage } from "@/shared/api";
 import { useScheduledByDoc } from "@/modules/documents/composables/useScheduledByDoc";
 
 type Doc = Record<string, any>;
@@ -55,7 +55,7 @@ export function useTableRows(
       total.value = matching;
       failure.value = "";
     } catch (e) {
-      if (at === loads) failure.value = (e as Error).message;
+      if (at === loads) failure.value = errorMessage(e);
     } finally {
       if (at === loads) loading.value = false;
     }

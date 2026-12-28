@@ -14,6 +14,7 @@ import {
   ItemTitle,
 } from "@/shared/components/ui/item";
 import DocForm from "./DocForm.vue";
+import { errorMessage } from "@/shared/api";
 
 // The history of a document or global in the active language. A version opens in the form, read-only, with the
 // fields it changed against the version before it marked.
@@ -55,7 +56,7 @@ async function attempt(action: () => Promise<void>) {
   try {
     await action();
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   } finally {
     busy.value = false;
   }

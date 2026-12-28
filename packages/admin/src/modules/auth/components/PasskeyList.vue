@@ -14,6 +14,7 @@ import {
 } from "@/shared/components/ui/item";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { addPasskey, cancelled, listPasskeys, removePasskey, type Passkey } from "../passkey";
+import { errorMessage } from "@/shared/api";
 
 const { t, locale } = useI18n();
 const { formatDate } = useTimeZone();
@@ -30,7 +31,7 @@ async function run(action: () => Promise<unknown>) {
     await action();
     passkeys.value = await listPasskeys();
   } catch (e) {
-    if (!cancelled(e)) error.value = (e as Error).message;
+    if (!cancelled(e)) error.value = errorMessage(e);
   } finally {
     busy.value = false;
   }

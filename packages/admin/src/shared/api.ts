@@ -1,6 +1,6 @@
 import type { AdminDescriptor } from "@core/admin/index.d.ts";
 import { ref } from "vue";
-import { createClient } from "@core/client";
+import { CmsError, createClient } from "@core/client";
 import type { Schema } from "@core/schema";
 import type { RichtextOutput } from "@core/richtext/config/output";
 import type { Role } from "@core/users/roles";
@@ -32,6 +32,18 @@ export const client: typeof http = {
   findById: (name, id, options) => http.findById(name, id, asJson(options)) as never,
   getGlobal: (name, options) => http.getGlobal(name, asJson(options)) as never,
 };
+
+/** The message of a thrown value. */
+export const errorMessage = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+/**
+ * The messages of a `400` for invalid data, one per field.
+ * @returns An empty list for every other error.
+ */
+export function fieldErrors(e: unknown): string[] {
+  const errors: unknown = e instanceof CmsError ? e.body?.errors : undefined;
+  return errors && typeof errors === "object" ? Object.values(errors).map(String) : [];
+}
 
 export const schema = ref<
   Schema & {

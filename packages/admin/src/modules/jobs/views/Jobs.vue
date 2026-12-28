@@ -5,7 +5,7 @@ import { computed, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import type { CronEntry, Job, JobStatus } from "@core/jobs/types";
-import { client, schema } from "@/shared/api";
+import { client, schema, errorMessage } from "@/shared/api";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/shared/components/ui/native-select";
@@ -48,7 +48,7 @@ async function load() {
       if (at === loads) jobs.value = list;
     }
   } catch (e) {
-    if (at === loads) toast.error((e as Error).message);
+    if (at === loads) toast.error(errorMessage(e));
   }
 }
 watch([tab, task], () => {
@@ -70,7 +70,7 @@ async function act(action: JobAction, job: Job) {
   try {
     await run[action](job.id);
   } catch (e) {
-    toast.error((e as Error).message);
+    toast.error(errorMessage(e));
   } finally {
     busy.value = "";
     await load();

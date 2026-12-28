@@ -1,7 +1,7 @@
 import { useStorage } from "@vueuse/core";
 import { computed, type Ref, shallowRef } from "vue";
 import type { Collection } from "@core/schema";
-import { client } from "@/shared/api";
+import { client, errorMessage } from "@/shared/api";
 import { useNestedCounts } from "@/modules/documents/levels/composables/useNestedCounts";
 import { levelWhere } from "@/modules/documents/levels/nested";
 
@@ -94,7 +94,7 @@ export function useTableTree(
       found.set(parent, { level, at });
       await readOpen(level.docs, found);
     } catch (e) {
-      const failure = (e as Error).message;
+      const failure = errorMessage(e);
       found.set(parent, { level: { docs: loaded(parent), more: false, failure }, at });
     }
   }

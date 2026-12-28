@@ -3,7 +3,7 @@ import { inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import type { ApiKeyPermissions } from "@core/client";
-import { client } from "@/shared/api";
+import { client, errorMessage } from "@/shared/api";
 import DetailPane from "@/shared/components/pane/DetailPane.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
@@ -38,7 +38,7 @@ async function submit() {
     await router.push(`/api-keys/${key.id}`);
     ctx.showKey(key);
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   } finally {
     busy.value = false;
   }

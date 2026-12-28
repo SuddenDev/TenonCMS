@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 import { can, canAll } from "@/shared/access";
-import { client, schema } from "@/shared/api";
+import { client, schema, errorMessage } from "@/shared/api";
 import { text } from "@/shared/i18n";
 import { CONTENT } from "@/shared/options";
 import { Pane } from "@/shared/components/pane";
@@ -235,7 +235,7 @@ async function duplicate(doc: Doc) {
     const created = await client.duplicate(props.name, doc.id);
     await router.push(docTo(created.id));
   } catch (e) {
-    toast.error((e as Error).message);
+    toast.error(errorMessage(e));
   }
 }
 
@@ -302,7 +302,7 @@ async function download(choice: ExportChoice) {
     });
     exportOpen.value = false;
   } catch (e) {
-    toast.error((e as Error).message);
+    toast.error(errorMessage(e));
   }
 }
 </script>

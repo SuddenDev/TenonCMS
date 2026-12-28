@@ -4,7 +4,7 @@ import { computed, inject, nextTick, onUnmounted, ref, useTemplateRef, watch } f
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
-import { client, CmsError } from "@/shared/api";
+import { client, CmsError, errorMessage } from "@/shared/api";
 import { adminUrl, sessionKey } from "@/shared/options";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
@@ -96,7 +96,7 @@ async function run(action: () => Promise<unknown>) {
   } catch (e) {
     if (cancelled(e)) return;
     const key = e instanceof CmsError ? errors[e.body?.code as string] : undefined;
-    error.value = key ? t(key) : (e as Error).message;
+    error.value = key ? t(key) : errorMessage(e);
   } finally {
     busy.value = false;
   }
@@ -174,7 +174,7 @@ watch(passkeys, async (on) => {
   if (!on || !(await PublicKeyCredential.isConditionalMediationAvailable?.()) || unmounted) return;
   const abort = new AbortController();
   const done = signInWithPasskey({ conditional: true, signal: abort.signal }).then(load, (e) => {
-    if (!cancelled(e)) error.value = (e as Error).message;
+    if (!cancelled(e)) error.value = errorMessage(e);
   });
   autofill = { abort, done };
 });

@@ -7,7 +7,7 @@ import { computed, inject, nextTick, provide, ref, useTemplateRef, watch } from 
 import { useI18n } from "vue-i18n";
 import { text } from "@/shared/i18n";
 import { useRoute, useRouter } from "vue-router";
-import { client, CmsError, schema, type Data, type Fields } from "@/shared/api";
+import { client, CmsError, schema, type Data, type Fields, errorMessage } from "@/shared/api";
 import { askConfirm } from "@/shared/composables/useAction";
 import { can } from "@/shared/access";
 import { titleField } from "@/modules/documents/fields/fields";
@@ -277,7 +277,7 @@ async function load() {
   } catch (e) {
     if (at !== loads) return;
     if (doc.value) throw e;
-    failure.value = (e as Error).message;
+    failure.value = errorMessage(e);
     return;
   }
 
@@ -293,7 +293,7 @@ async function load() {
         joinFailure.value = "";
       },
       (e) => {
-        if (at === loads) joinFailure.value = (e as Error).message;
+        if (at === loads) joinFailure.value = errorMessage(e);
       },
     );
   }
@@ -404,7 +404,7 @@ registerOpenDoc({
       // The panes follow the new parent before the hold ends, so the list's toast stays the only one.
       await nextTick();
     } catch (e) {
-      error.value = (e as Error).message;
+      error.value = errorMessage(e);
     } finally {
       held.value--;
     }
@@ -550,7 +550,7 @@ async function translate(action: () => Promise<boolean | void>) {
   } catch (e) {
     if (e instanceof DeletionCancelled) return;
 
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   }
 }
 
@@ -563,7 +563,7 @@ async function duplicate() {
     reload();
     await router.push(docPath(created.id));
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   }
 }
 
@@ -604,7 +604,7 @@ async function remove() {
   } catch (e) {
     if (e instanceof DeletionCancelled) return;
 
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
     return;
   }
 

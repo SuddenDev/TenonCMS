@@ -7,6 +7,7 @@ import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import WithTooltip from "@/shared/components/WithTooltip.vue";
 import { safeUrl } from "@/shared/site-url";
+import { errorMessage } from "@/shared/api";
 
 // `editor`: the document's route in the visual editor.
 // `url`: resolves the page's URL. It runs after pending edits are saved.
@@ -29,7 +30,7 @@ async function openPreview() {
     tab.location.href = url;
   } catch (e) {
     tab.close();
-    toast.error((e as Error).message);
+    toast.error(errorMessage(e));
   } finally {
     opening.value = false;
   }

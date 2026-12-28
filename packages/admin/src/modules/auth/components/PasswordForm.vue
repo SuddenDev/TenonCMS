@@ -6,6 +6,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/components/ui/field";
 import { changePassword, hasPassword, setPassword } from "../account";
 import PasswordInput from "./PasswordInput.vue";
+import { errorMessage } from "@/shared/api";
 
 const { t } = useI18n();
 // `undefined` while loading.
@@ -30,7 +31,7 @@ async function submit() {
     existing.value = true;
     current.value = next.value = "";
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   } finally {
     busy.value = false;
   }

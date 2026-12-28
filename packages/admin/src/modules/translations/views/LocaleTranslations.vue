@@ -3,7 +3,7 @@ import { useHead } from "@unhead/vue";
 import { computed, inject, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute } from "vue-router";
-import { client, schema, type Fields } from "@/shared/api";
+import { client, schema, type Fields, errorMessage } from "@/shared/api";
 import { can } from "@/shared/access";
 import { text } from "@/shared/i18n";
 import { localeLabel } from "@/shared/locale";
@@ -159,7 +159,7 @@ async function run(action: () => Promise<unknown>) {
     await action();
     await state.load();
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   } finally {
     busy.value = false;
   }
@@ -357,7 +357,7 @@ const discard = () => run(() => client.discardGlobal(TRANSLATIONS, { all: true }
         >
           <template v-if="error">{{ error }}</template>
           <template v-else-if="autosave.error.value">{{
-            (autosave.error.value as Error).message
+            errorMessage(autosave.error.value)
           }}</template>
           <template v-else-if="autosave.saving.value">{{ t("documents.saving") }}</template>
           <template v-else-if="drafted.length">{{

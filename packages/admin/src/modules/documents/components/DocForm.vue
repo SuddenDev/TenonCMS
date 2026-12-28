@@ -4,7 +4,14 @@ import { computed, provide, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import { defineShortcuts } from "@/shared/composables/defineShortcuts";
-import { CmsError, type Data, type Field, type Fields, type Layout } from "@/shared/api";
+import {
+  CmsError,
+  type Data,
+  type Field,
+  type Fields,
+  type Layout,
+  errorMessage,
+} from "@/shared/api";
 import { onLocaleFlush } from "@/shared/composables/useLocale";
 import { active, normalize } from "@/modules/documents/fields/fields";
 import { structureKey } from "@/modules/documents/context";
@@ -159,8 +166,7 @@ async function attempt(action: () => Promise<void>) {
 
     errors.value = (e instanceof CmsError && e.body?.errors) || {};
     const fieldErrors = Object.keys(errors.value).some((key) => key !== "");
-    error.value =
-      errors.value[""] ?? (fieldErrors ? t("documents.fixFields") : (e as Error).message);
+    error.value = errors.value[""] ?? (fieldErrors ? t("documents.fixFields") : errorMessage(e));
   } finally {
     busy.value = false;
   }
@@ -303,7 +309,7 @@ async function discard() {
       <span v-else-if="error" class="text-destructive text-xs" role="alert">{{ error }}</span>
       <template v-else-if="drafts">
         <span v-if="autosave.error.value" class="text-destructive text-xs" role="alert">
-          {{ (autosave.error.value as Error).message }}
+          {{ errorMessage(autosave.error.value) }}
         </span>
         <span v-else-if="saving" class="text-muted-foreground text-xs" role="status">{{
           t("documents.saving")

@@ -3,7 +3,7 @@ import { computed, inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
-import { client, schema } from "@/shared/api";
+import { client, schema, errorMessage } from "@/shared/api";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
@@ -33,7 +33,7 @@ async function resend() {
       client.invites.resend(invite.value!.id, { url: adminUrl(router, "/invite") }),
     );
   } catch (e) {
-    return toast.error((e as Error).message);
+    return toast.error(errorMessage(e));
   }
   const { result, failed } = sent;
   if (result.sent) toast.success(t("users.inviteSent", { email: result.invite.email }));
@@ -46,7 +46,7 @@ async function revoke() {
   try {
     await client.invites.revoke(invite.value!.id);
   } catch (e) {
-    return toast.error((e as Error).message);
+    return toast.error(errorMessage(e));
   }
   await ctx.load().catch(() => {});
   await router.push("/users");

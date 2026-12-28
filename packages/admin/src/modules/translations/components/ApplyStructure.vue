@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
-import { client } from "@/shared/api";
+import { client, errorMessage } from "@/shared/api";
 import { structureChanges } from "@/modules/documents/sync-structure";
 import type { AppliedStructure } from "@core/content/writes/sync-structure";
 import {
@@ -42,7 +42,7 @@ async function ask() {
     pending.value = await client.applySyncStructure(props.name, { dryRun: true });
     open.value = true;
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   }
 }
 
@@ -52,7 +52,7 @@ async function apply() {
     await client.applySyncStructure(props.name);
     emit("applied");
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   } finally {
     busy.value = false;
   }

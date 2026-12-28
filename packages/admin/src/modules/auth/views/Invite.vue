@@ -4,7 +4,7 @@ import { computed, inject, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import type { Text } from "@core/admin/index.d.ts";
-import { client, CmsError } from "@/shared/api";
+import { client, CmsError, errorMessage, fieldErrors } from "@/shared/api";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { text } from "@/shared/i18n";
@@ -58,12 +58,6 @@ const description = computed(() =>
     : "",
 );
 
-// The first field error of a 400, else the error's own message.
-function message(e: Error) {
-  const errors = e instanceof CmsError ? e.body?.errors : undefined;
-  return errors ? String(Object.values(errors)[0]) : e.message;
-}
-
 async function submit() {
   if (busy.value) return;
   error.value = "";
@@ -85,7 +79,7 @@ async function submit() {
     else await finish();
   } catch (e) {
     if (e instanceof CmsError && e.status === 404) invalid.value = true;
-    else error.value = message(e as Error);
+    else error.value = fieldErrors(e)[0] ?? errorMessage(e);
   } finally {
     busy.value = false;
   }

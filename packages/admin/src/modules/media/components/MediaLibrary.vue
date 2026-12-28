@@ -2,7 +2,7 @@
 import { can } from "@/shared/access";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { client, CmsError, schema, type MediaRead } from "@/shared/api";
+import { client, schema, type MediaRead, errorMessage, fieldErrors } from "@/shared/api";
 import { childFolders, fits, selectRange, type MediaRules } from "@/modules/media/media";
 import { useActiveElement, useStorage } from "@vueuse/core";
 import { defineShortcuts } from "@/shared/composables/defineShortcuts";
@@ -89,7 +89,7 @@ async function load() {
       files.some((file) => file.id === id && (props.pick || file.folder === folder.value)),
     );
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   } finally {
     loading.value = false;
   }
@@ -233,9 +233,7 @@ async function renameItem(input: string) {
     }
     renameOpen.value = false;
   } catch (e) {
-    renameError.value =
-      (e instanceof CmsError && e.body?.errors && Object.values(e.body.errors).join("; ")) ||
-      (e as Error).message;
+    renameError.value = fieldErrors(e).join("; ") || errorMessage(e);
   } finally {
     selectionBusy.value = false;
   }
@@ -255,7 +253,7 @@ function newFolder(input: string) {
     newFolderOpen.value = false;
     folder.value = path;
   } catch (e) {
-    newFolderError.value = (e as Error).message;
+    newFolderError.value = errorMessage(e);
   }
 }
 

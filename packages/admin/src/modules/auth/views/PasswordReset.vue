@@ -3,7 +3,7 @@ import { useHead } from "@unhead/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import { client, CmsError } from "@/shared/api";
+import { client, CmsError, errorMessage } from "@/shared/api";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import AuthCard from "../components/AuthCard.vue";
@@ -50,7 +50,7 @@ async function submit() {
     if (code === "INVALID_TOKEN") expired.value = true;
     else
       error.value =
-        code === "RESET_PASSWORD_DISABLED" ? t("auth.resetUnavailable") : (e as Error).message;
+        code === "RESET_PASSWORD_DISABLED" ? t("auth.resetUnavailable") : errorMessage(e);
   } finally {
     busy.value = false;
   }

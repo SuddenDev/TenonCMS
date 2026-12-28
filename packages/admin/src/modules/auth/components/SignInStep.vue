@@ -8,6 +8,7 @@ import { setPassword } from "../account";
 import { addPasskey, cancelled } from "../passkey";
 import AuthCard from "./AuthCard.vue";
 import PasswordInput from "./PasswordInput.vue";
+import { errorMessage } from "@/shared/api";
 
 const {
   passkey = false,
@@ -38,7 +39,7 @@ async function run(action: () => Promise<unknown>) {
     await action();
     emit("done");
   } catch (e) {
-    if (!cancelled(e)) error.value = (e as Error).message;
+    if (!cancelled(e)) error.value = errorMessage(e);
   } finally {
     busy.value = false;
   }
