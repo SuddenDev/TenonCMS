@@ -9,12 +9,12 @@
     "preview": "nuxt preview"
   },
   "dependencies": {
-    "@nuxt/content": "^3.17.0",
+    "@nuxt/content": "^3.17.1",
     "better-sqlite3": "^12.11.1",
     "docus": "^5.15.1",
     "nuxt": "^4.7.1"
   },
   "devDependencies": {
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.177.0"
   }
 }
