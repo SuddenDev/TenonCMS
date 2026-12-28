@@ -344,10 +344,7 @@
       }
     },
     {
-      "files": [
-        "packages/admin/src/modules/auth/components/AgentTokenList.vue",
-        "packages/admin/src/modules/settings/views/Settings.vue"
-      ],
+      "files": ["packages/admin/src/modules/settings/views/Settings.vue"],
       "rules": {
         "no-restricted-imports": "off"
       }

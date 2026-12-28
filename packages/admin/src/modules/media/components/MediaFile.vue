@@ -13,6 +13,7 @@ import MediaDeleteDialog from "./dialogs/MediaDeleteDialog.vue";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Button } from "@/shared/components/ui/button";
+import { useCopy } from "@/shared/composables/useCopy";
 
 type Reference = { collection: string; id: string } | { global: string };
 
@@ -26,7 +27,7 @@ const errors = ref<Record<string, string>>({});
 const error = ref("");
 const saved = ref(false);
 const busy = ref(false);
-const copied = ref(false);
+const { copied, copy } = useCopy();
 const references = ref<Reference[]>([]);
 const loading = ref(true);
 const kind = computed(() => doc.value?.mimeType.split("/")[0]);
@@ -87,14 +88,8 @@ async function remove() {
   }
 }
 
-async function copy() {
-  try {
-    await navigator.clipboard.writeText(new URL(doc.value!.url, location.href).href);
-    copied.value = true;
-  } catch (e) {
-    error.value = errorMessage(e);
-  }
-}
+const copyUrl = () =>
+  copy(new URL(doc.value!.url, location.href).href).catch((e) => (error.value = errorMessage(e)));
 
 const referenceLink = (r: Reference) =>
   "global" in r
@@ -196,7 +191,7 @@ const referenceLink = (r: Reference) =>
               rel="noopener noreferrer"
               >{{ doc.url }}</a
             >
-            <Button type="button" variant="ghost" size="sm" class="shrink-0" @click="copy">
+            <Button type="button" variant="ghost" size="sm" class="shrink-0" @click="copyUrl">
               {{ t(copied ? "common.copied" : "common.copy") }}
             </Button>
           </dd>

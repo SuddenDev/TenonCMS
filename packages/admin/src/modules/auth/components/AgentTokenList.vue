@@ -16,7 +16,7 @@ import {
 } from "@/shared/components/ui/item";
 import { NativeSelect, NativeSelectOption } from "@/shared/components/ui/native-select";
 import { Switch } from "@/shared/components/ui/switch";
-import KeyDialog from "@/modules/api-keys/components/KeyDialog.vue";
+import CopyDialog from "@/shared/components/CopyDialog.vue";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { useAgentList } from "../composables/useAgentList";
 
@@ -133,13 +133,16 @@ function details(token: AgentToken) {
       </Button>
     </form>
     <p v-if="error" role="alert" class="text-destructive text-sm">{{ error }}</p>
-    <KeyDialog
+    <CopyDialog
       v-if="created"
       v-model:open="secretOpen"
-      :name="created.name"
-      :secret="created.token"
+      class="w-full max-w-100"
       :title="t('account.agents.secretTitle', { name: created.name })"
-      :text="t('account.agents.secretText')"
-    />
+      :value="created.token"
+      mono
+      test-id="key-secret"
+    >
+      {{ t("account.agents.secretText") }}
+    </CopyDialog>
   </div>
 </template>
