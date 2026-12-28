@@ -2,7 +2,7 @@
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
-import { useLocale } from "@/shared/composables/useLocale";
+import { usePendingEdits } from "@/shared/composables/usePendingEdits";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import WithTooltip from "@/shared/components/WithTooltip.vue";
@@ -13,7 +13,7 @@ import { errorMessage } from "@/shared/api";
 // `url`: resolves the page's URL. It runs after pending edits are saved.
 const props = defineProps<{ editor: string; url: () => Promise<string | null> }>();
 const { t } = useI18n();
-const { flush } = useLocale();
+const { flush } = usePendingEdits();
 const opening = ref(false);
 
 // The tab MUST open before the first await, or a popup blocker stops it.

@@ -37,7 +37,7 @@ import { useDocNesting } from "@/modules/documents/levels/composables/useDocNest
 import { parentsChanged } from "@/modules/documents/levels/composables/useParentGate";
 import { levelOf, levelQuery } from "@/modules/documents/levels/nested";
 import { Pane } from "@/shared/components/pane";
-import { useLocale } from "@/shared/composables/useLocale";
+import { usePendingEdits } from "@/shared/composables/usePendingEdits";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
@@ -72,7 +72,7 @@ const emit = defineEmits<{
 }>();
 const { t } = useI18n();
 const router = useRouter();
-const { flush } = useLocale();
+const { flush } = usePendingEdits();
 
 const reloadList = inject(reloadKey, () => {});
 function reload() {

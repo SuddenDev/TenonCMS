@@ -12,7 +12,7 @@ import {
   type Layout,
   errorMessage,
 } from "@/shared/api";
-import { onLocaleFlush } from "@/shared/composables/useLocale";
+import { registerPendingEdit } from "@/shared/composables/usePendingEdits";
 import { active, normalize } from "@/modules/documents/fields/fields";
 import { structureKey } from "@/modules/documents/context";
 import { untranslatedIds } from "@/modules/documents/sync-structure";
@@ -88,7 +88,7 @@ const autosave = useAutosave(async () => {
 });
 const { pending, saving } = autosave;
 // A switch of the language or the perspective saves the pending edit first. Without drafts, it asks about an edit.
-if (drafts || props.save) onLocaleFlush(flush);
+if (drafts || props.save) registerPendingEdit(flush);
 const shared = (f: Field) => !!props.localized && f.localized === false;
 // Lists of a synced document share their items with every language.
 provide(

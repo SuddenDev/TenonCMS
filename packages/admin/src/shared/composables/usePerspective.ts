@@ -1,6 +1,6 @@
 import { ref } from "vue";
 import { client, type Perspective, errorMessage } from "@/shared/api";
-import { useLocale } from "./useLocale";
+import { usePendingEdits } from "./usePendingEdits";
 
 const switching = ref(false);
 const error = ref("");
@@ -22,7 +22,7 @@ export function usePerspective() {
     switching.value = true;
     error.value = "";
     try {
-      if (!(await useLocale().leave())) return;
+      if (!(await usePendingEdits().leave())) return;
       await client.preview.enter(p);
       location.reload();
     } catch (e) {

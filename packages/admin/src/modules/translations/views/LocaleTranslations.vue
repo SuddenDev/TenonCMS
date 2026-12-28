@@ -9,7 +9,7 @@ import { localeLabel } from "@/shared/locale";
 import { Pane } from "@/shared/components/pane";
 import { usePerspective } from "@/shared/composables/usePerspective";
 import Icon from "@/shared/components/Icon.vue";
-import { onLocaleFlush } from "@/shared/composables/useLocale";
+import { registerPendingEdit } from "@/shared/composables/usePendingEdits";
 import { useAutosave } from "@/modules/documents/composables/useAutosave";
 import LockNotice from "@/modules/documents/components/LockNotice.vue";
 import NotFound from "@/shared/components/NotFound.vue";
@@ -59,7 +59,7 @@ async function flush() {
   return !autosave.pending.value;
 }
 // A switch between Drafts and Published reloads the page, so no route guard runs for it.
-onLocaleFlush(flush);
+registerPendingEdit(flush);
 // Another language or page opens once the last edit is saved. After a failed save it asks first.
 const leave = async () => (await flush()) || confirm(t("common.unsaved"));
 onBeforeRouteUpdate(leave);

@@ -2,6 +2,7 @@ import type { SyncChoice } from "@core/content/writes/sync-structure";
 import { computed, ref, watch } from "vue";
 import { type Data, type Fields, errorMessage } from "@/shared/api";
 import { useLocale } from "@/shared/composables/useLocale";
+import { usePendingEdits } from "@/shared/composables/usePendingEdits";
 import { usePerspective } from "@/shared/composables/usePerspective";
 import { DeletionCancelled } from "@/shared/linked-deletion";
 import type { EntryApi } from "@/modules/documents/entry-api";
@@ -48,7 +49,8 @@ export function useEntryEditor(options: {
 }) {
   const { api, written } = options;
   const isNew = () => options.isNew?.() ?? false;
-  const { locale, locales, defaultLocale, flush } = useLocale();
+  const { locale, locales, defaultLocale } = useLocale();
+  const { flush } = usePendingEdits();
 
   // `doc` is the latest saved entry. `initial` is what the form shows; a draft save leaves it, so typing goes on.
   const doc = ref<Doc | null>(null);
