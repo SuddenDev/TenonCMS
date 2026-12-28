@@ -6,6 +6,8 @@ import DataTable from "./DataTable.vue";
 
 let app: App | undefined;
 afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
   app?.unmount();
   document.body.innerHTML = "";
 });
@@ -178,8 +180,8 @@ it("moves a row with Alt and an arrow key inside it, but not past the ends", () 
   pressInRow("ArrowDown", "c");
 
   expect(move.mock.calls).toEqual([
-    [0, 1],
-    [2, 1],
+    [{ row: rows[0], after: rows[1], before: rows[2] }],
+    [{ row: rows[2], after: rows[0], before: rows[1] }],
   ]);
 });
 
@@ -192,4 +194,169 @@ it("keeps a row in place that cannot move", () => {
   expect(move).not.toHaveBeenCalled();
   expect(q("row-a").getAttribute("aria-keyshortcuts")).toBe("Alt+ArrowUp Alt+ArrowDown");
   expect(q("row-b").getAttribute("aria-keyshortcuts")).toBeNull();
+});
+
+// Services holds Web, which holds Vue. Contact and Archive hold nothing on show.
+const tree = [
+  { id: "services", name: "Services", size: 1 },
+  { id: "web", name: "Web", size: 1 },
+  { id: "vue", name: "Vue", size: 1 },
+  { id: "contact", name: "Contact", size: 1 },
+  { id: "archive", name: "Archive", size: 1 },
+];
+const [services, web, vue, contact, archive] = tree;
+const levels: Record<string, number> = { web: 1, vue: 2 };
+const treeProps = {
+  rows: tree,
+  level: (row: { id: string }) => levels[row.id] ?? 0,
+  movable: () => true,
+};
+
+it("moves a row of a tree with the keys: along its level, into the row above and out", () => {
+  const move = vi.fn();
+  mount({ ...treeProps, onMove: move });
+
+  pressInRow("ArrowDown", "services");
+  pressInRow("ArrowRight", "archive");
+  pressInRow("ArrowLeft", "vue");
+  pressInRow("ArrowDown", "vue");
+  pressInRow("ArrowRight", "services");
+  pressInRow("ArrowLeft", "archive");
+
+  expect(move.mock.calls).toEqual([
+    [{ row: services, after: contact, before: archive }],
+    [{ row: archive, parent: contact }],
+    [{ row: vue, parent: services, after: web }],
+  ]);
+});
+
+// happy-dom has no layout, so each row gets 40 px, one below the other.
+function layOut() {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const row = this.closest("tbody tr");
+    const top = row ? [...row.parentElement!.children].indexOf(row) * 40 : 0;
+    return new DOMRect(0, top, 500, row ? 40 : 400);
+  });
+}
+const pointer = (type: string, target: EventTarget, x: number, y: number, extra: object = {}) =>
+  target.dispatchEvent(
+    new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      isPrimary: true,
+      clientX: x,
+      clientY: y,
+      pointerType: "mouse",
+      ...extra,
+    }),
+  );
+const dragRow = async (id: string, dx: number, y: number) => {
+  const from = tree.findIndex((r) => r.id === id) * 40 + 20;
+  pointer("pointerdown", q(`row-${id}`), 100, from);
+  pointer("pointermove", window, 100 + dx, y);
+  await nextTick();
+};
+
+it("shows where a dragged row lands, and moves it there on the drop", async () => {
+  layOut();
+  const move = vi.fn();
+  const { open } = mount({ ...treeProps, onMove: move });
+
+  // Between Web and Vue there is only the place inside Web.
+  await dragRow("contact", 0, 82);
+  expect(q("drop-line").style.top).toBe("80px");
+  expect(q("row-web").hasAttribute("data-drop-parent")).toBe(true);
+  expect(move).not.toHaveBeenCalled();
+  pointer("pointerup", window, 100, 82);
+  q("row-contact").click();
+  await nextTick();
+
+  expect(move.mock.calls).toEqual([[{ row: contact, parent: web, before: vue }]]);
+  expect(q("drop-line")).toBeNull();
+  expect(open).not.toHaveBeenCalled();
+});
+
+it("picks the level by how far the pointer moves sideways", async () => {
+  layOut();
+  const move = vi.fn();
+  mount({ ...treeProps, onMove: move });
+
+  for (const dx of [0, 25, 45, 65]) {
+    await dragRow("archive", dx, 118);
+    pointer("pointerup", window, 100 + dx, 118);
+  }
+
+  expect(move.mock.calls.map(([place]) => [place.parent?.id, place.after?.id])).toEqual([
+    [undefined, "services"],
+    ["services", "web"],
+    ["web", "vue"],
+    ["vue", undefined],
+  ]);
+});
+
+it("takes no row into itself, and nothing where the view refuses it", async () => {
+  layOut();
+  const move = vi.fn();
+  const dropRule = (_: unknown, parent?: { id: string }) => (parent ? undefined : "place");
+  mount({ ...treeProps, onMove: move, dropRule });
+
+  await dragRow("services", 60, 100);
+  expect(q("drop-line")).toBeNull();
+  pointer("pointerup", window, 160, 100);
+  await dragRow("contact", 0, 82);
+  expect(q("drop-line")).toBeNull();
+  pointer("pointerup", window, 100, 82);
+
+  expect(move).not.toHaveBeenCalled();
+});
+
+it("marks the parent alone when the place inside it is not known", async () => {
+  layOut();
+  const move = vi.fn();
+  mount({ ...treeProps, onMove: move, holds: (row: { id: string }) => row.id === "contact" });
+
+  await dragRow("archive", 25, 158);
+  expect(q("drop-line")).toBeNull();
+  expect(q("row-contact").hasAttribute("data-drop-parent")).toBe(true);
+  pointer("pointerup", window, 125, 158);
+
+  expect(move).toHaveBeenCalledWith({ row: archive, parent: contact });
+});
+
+it("drops nothing after Escape", async () => {
+  layOut();
+  const move = vi.fn();
+  mount({ ...treeProps, onMove: move });
+
+  await dragRow("archive", 0, 10);
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  await nextTick();
+  expect(q("drop-line")).toBeNull();
+  pointer("pointerup", window, 100, 10);
+
+  expect(move).not.toHaveBeenCalled();
+});
+
+it("starts a drag by touch only after a long press", async () => {
+  layOut();
+  vi.useFakeTimers();
+  mount(treeProps);
+  const touch = { pointerType: "touch" };
+
+  pointer("pointerdown", q("row-archive"), 100, 180, touch);
+  pointer("pointermove", window, 100, 10, touch);
+  vi.advanceTimersByTime(400);
+  await nextTick();
+  expect(q("drop-line")).toBeNull();
+
+  pointer("pointerdown", q("row-archive"), 100, 180, touch);
+  vi.advanceTimersByTime(400);
+  pointer("pointermove", window, 100, 10, touch);
+  await nextTick();
+  expect(q("drop-line")).not.toBeNull();
+  pointer("pointercancel", window, 100, 10, touch);
+  vi.useRealTimers();
 });

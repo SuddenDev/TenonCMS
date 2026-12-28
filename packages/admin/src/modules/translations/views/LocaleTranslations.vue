@@ -1,43 +1,31 @@
 <script setup lang="ts">
 import { useHead } from "@unhead/vue";
-import { computed, inject, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute } from "vue-router";
-import { client, schema, type Fields } from "@/shared/api";
+import { client, schema, errorMessage } from "@/shared/api";
 import { can } from "@/shared/access";
-import { text } from "@/shared/i18n";
 import { localeLabel } from "@/shared/locale";
-import { Icon, Pane, usePerspective } from "@/shared";
+import { Pane } from "@/shared/components/pane";
+import { usePerspective } from "@/shared/composables/usePerspective";
+import Icon from "@/shared/components/Icon.vue";
+import { registerPendingEdit } from "@/shared/composables/usePendingEdits";
 import { useAutosave } from "@/modules/documents/composables/useAutosave";
 import LockNotice from "@/modules/documents/components/LockNotice.vue";
 import NotFound from "@/shared/components/NotFound.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
-import { Textarea } from "@/shared/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/shared/components/ui/collapsible";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/components/ui/alert-dialog";
+import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
 import NoTexts from "../components/NoTexts.vue";
-import { TRANSLATIONS, matchesQuery, textOf, textsWhere, translationsKey } from "../translations";
+import TranslationGroup from "../components/TranslationGroup.vue";
+import { TRANSLATIONS, textsWhere, injectTranslations, translationGroups } from "../translations";
+import { useBusy } from "@/shared/composables/useBusy";
 
 type Filter = "all" | "missing" | "changed";
 
 const { t, locale: uiLocale } = useI18n();
-const state = inject(translationsKey)!;
+const state = injectTranslations();
 const locale = String(useRoute().params.locale);
 const locales = computed(() => schema.value.localization?.locales ?? []);
 const defaultLocale = computed(() => schema.value.localization?.defaultLocale ?? "");
@@ -66,11 +54,14 @@ const autosave = useAutosave(async () => {
   });
   state.saved(locale, saved.updatedAt as string);
 });
-// Another language or page opens once the last edit is saved. After a failed save it asks first.
-async function leave() {
+async function flush() {
   await autosave.flush();
-  return !autosave.pending.value || confirm(t("locales.unsaved"));
+  return !autosave.pending.value;
 }
+// A switch between Drafts and Published reloads the page, so no route guard runs for it.
+registerPendingEdit(flush);
+// Another language or page opens once the last edit is saved. After a failed save it asks first.
+const leave = async () => (await flush()) || confirm(t("common.unsaved"));
 onBeforeRouteUpdate(leave);
 onBeforeRouteLeave(leave);
 
@@ -98,28 +89,14 @@ const counts = computed(() => ({
 }));
 
 const groups = computed(() =>
-  Object.entries(global.value?.fields ?? {}).flatMap(([group, field]) => {
-    const label = text(field.label) ?? group;
-    const rows = Object.entries((field as { fields: Fields }).fields).flatMap(([key, f]) => {
-      const own = textOf(defaults.value, texts.value, locale, group, key);
-      const from =
-        locale === defaultLocale.value
-          ? (own.codeDefault ?? "")
-          : textOf(
-              defaults.value,
-              state.values.value[defaultLocale.value],
-              defaultLocale.value,
-              group,
-              key,
-            ).value;
-      const row = { key, id: `${group}.${key}`, label: text(f.label) ?? key, from, ...own };
-      if (pinned.value && !pinned.value.has(row.id)) return [];
-      return matchesQuery(query.value.trim(), [key, label, row.label, from, own.value])
-        ? [row]
-        : [];
-    });
-    if (!rows.length) return [];
-    return [{ group, label, rows, missing: rows.filter((r) => r.missing).length }];
+  translationGroups({
+    fields: global.value?.fields ?? {},
+    defaults: defaults.value,
+    values: state.values.value,
+    locale,
+    defaultLocale: defaultLocale.value,
+    pinned: pinned.value,
+    query: query.value,
   }),
 );
 const allClosed = computed(
@@ -140,24 +117,16 @@ const draftNames = computed(() =>
     drafted.value.map((l) => localeLabel(l, uiLocale.value)),
   ),
 );
-const busy = ref(false);
-const error = ref("");
+const { busy, error, run: runOne } = useBusy();
 const discarding = ref(false);
 
-async function run(action: () => Promise<unknown>) {
-  busy.value = true;
-  error.value = "";
-  try {
+const run = (action: () => Promise<unknown>) =>
+  runOne(async () => {
     await autosave.flush();
     if (autosave.error.value) return;
     await action();
     await state.load();
-  } catch (e) {
-    error.value = (e as Error).message;
-  } finally {
-    busy.value = false;
-  }
-}
+  });
 const publish = () => run(() => client.publishGlobal(TRANSLATIONS, { all: true }));
 const discard = () => run(() => client.discardGlobal(TRANSLATIONS, { all: true }));
 </script>
@@ -246,92 +215,17 @@ const discard = () => run(() => client.discardGlobal(TRANSLATIONS, { all: true }
           {{ loadError }}
         </p>
         <div v-if="state.stored.value" class="flex flex-col gap-4 sm:gap-4">
-          <Collapsible
+          <TranslationGroup
             v-for="g in groups"
             :key="g.group"
-            v-slot="{ open }"
-            as="section"
-            :aria-label="g.label"
-            class="border-border bg-card overflow-hidden rounded-xl border"
+            :group="g"
             :open="!closed[g.group]"
-            @update:open="(o: boolean) => (closed = { ...closed, [g.group]: !o })"
-          >
-            <h3>
-              <CollapsibleTrigger
-                class="bg-muted/50 flex min-h-10 w-full items-center gap-2 px-3 text-left text-base font-semibold md:text-sm dark:bg-transparent"
-                :data-testid="`translations-group-${g.group}`"
-              >
-                <Icon
-                  name="chevron-right"
-                  class="text-muted-foreground transition-transform"
-                  :class="{ 'rotate-90': open }"
-                />
-                {{ g.label }}
-                <span class="text-muted-foreground font-normal">{{ g.rows.length }}</span>
-                <span v-if="g.missing" class="text-warning ml-auto text-sm font-normal md:text-xs">
-                  {{ t("translations.missingCount", g.missing) }}
-                </span>
-              </CollapsibleTrigger>
-            </h3>
-            <CollapsibleContent class="dark:bg-muted/50">
-              <div
-                v-for="r in g.rows"
-                :key="r.key"
-                class="border-border grid grid-cols-[minmax(0,1fr)_2rem] items-center gap-x-2 gap-y-2 border-t p-3 sm:grid-cols-[minmax(0,36%)_minmax(0,1fr)_2rem] sm:py-2.5 sm:pr-2 sm:pl-4"
-                :data-testid="`translations-row-${r.id}`"
-              >
-                <div class="min-w-0">
-                  <div class="text-base break-words md:text-sm">{{ r.from }}</div>
-                  <div class="text-muted-foreground text-sm md:text-xs">{{ r.label }}</div>
-                </div>
-                <Textarea
-                  rows="1"
-                  class="min-h-9 resize-none py-1.5 max-sm:order-last max-sm:col-span-2"
-                  :class="{ 'bg-warning/10 dark:bg-warning/15': r.missing }"
-                  :model-value="r.value"
-                  :placeholder="r.codeDefault ?? t('translations.translateTo', { language })"
-                  :aria-label="`${g.label}, ${r.label}, ${language}`"
-                  :readonly="readOnly"
-                  :data-testid="`translations-text-${r.id}`"
-                  @update:model-value="(v) => set(g.group, r.key, String(v))"
-                />
-                <div v-if="!readOnly" class="max-sm:-mr-2">
-                  <Tooltip v-if="r.missing">
-                    <TooltipTrigger as-child>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        :aria-label="t('translations.copy', { language: defaultLanguage })"
-                        :data-testid="`translations-copy-${r.id}`"
-                        @click="set(g.group, r.key, r.from)"
-                      >
-                        <Icon name="copy" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      {{ t("translations.copy", { language: defaultLanguage }) }}
-                    </TooltipContent>
-                  </Tooltip>
-                  <Tooltip v-else-if="r.changed && r.codeDefault">
-                    <TooltipTrigger as-child>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        :aria-label="t('translations.reset')"
-                        :data-testid="`translations-reset-${r.id}`"
-                        @click="set(g.group, r.key, null)"
-                      >
-                        <Icon name="rotate-ccw" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{{ t("translations.reset") }}</TooltipContent>
-                  </Tooltip>
-                </div>
-              </div>
-            </CollapsibleContent>
-          </Collapsible>
+            :read-only="readOnly"
+            :language="language"
+            :default-language="defaultLanguage"
+            @update:open="(o) => (closed = { ...closed, [g.group]: !o })"
+            @set="(key, value) => set(g.group, key, value)"
+          />
           <p v-if="!groups.length" class="text-muted-foreground p-8 text-center text-sm">
             {{ t("translations.noMatch") }}
           </p>
@@ -351,7 +245,7 @@ const discard = () => run(() => client.discardGlobal(TRANSLATIONS, { all: true }
         >
           <template v-if="error">{{ error }}</template>
           <template v-else-if="autosave.error.value">{{
-            (autosave.error.value as Error).message
+            errorMessage(autosave.error.value)
           }}</template>
           <template v-else-if="autosave.saving.value">{{ t("documents.saving") }}</template>
           <template v-else-if="drafted.length">{{
@@ -382,22 +276,14 @@ const discard = () => run(() => client.discardGlobal(TRANSLATIONS, { all: true }
           </Button>
         </div>
       </footer>
-      <AlertDialog v-model:open="discarding">
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{{ t("locales.discardTitle") }}</AlertDialogTitle>
-            <AlertDialogDescription>{{
-              t("locales.discardDrafts", { names: draftNames }, drafted.length)
-            }}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{{ t("common.cancel") }}</AlertDialogCancel>
-            <AlertDialogAction data-testid="translations-discard-confirm" @click="discard">
-              {{ t("locales.discard") }}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        v-model:open="discarding"
+        :title="t('locales.discardTitle')"
+        :text="t('locales.discardDrafts', { names: draftNames }, drafted.length)"
+        :action="t('locales.discard')"
+        test-id="translations-discard-confirm"
+        @confirm="discard"
+      />
     </template>
   </Pane>
 </template>

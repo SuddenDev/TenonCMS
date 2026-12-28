@@ -2,7 +2,8 @@
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { client, type Session } from "@/shared/api";
 import { useAdminLocale } from "@/shared/i18n";
-import { cleanup, fill, render, loadViews } from "@/modules/auth/components/render";
+import { usePerspective } from "@/shared/composables/usePerspective";
+import { cleanup, fill, render, loadViews } from "@/tests/render";
 
 beforeAll(loadViews);
 
@@ -244,4 +245,40 @@ it("shows why the texts did not load", async () => {
   await vi.waitFor(() =>
     expect(testid("translations-load-error")?.textContent).toContain("offline"),
   );
+});
+
+it("saves a pending text before it switches to the Published view", async () => {
+  const save = signIn();
+  const reload = vi.spyOn(location, "reload").mockImplementation(() => {});
+  await render("/content/translations/de");
+  await vi.waitFor(() => expect(testid("translations-text-general.close")).not.toBeNull());
+  await fill(document.body, "[data-testid='translations-text-general.close']", "Schließen");
+
+  await usePerspective().set("published");
+
+  expect(save).toHaveBeenCalledExactlyOnceWith(
+    "translations",
+    expect.objectContaining({ general: { search: "Finden", close: "Schließen" } }),
+    expect.objectContaining({ locale: "de" }),
+  );
+  expect(reload).toHaveBeenCalledOnce();
+  expect(save.mock.invocationCallOrder[0]).toBeLessThan(reload.mock.invocationCallOrder[0]!);
+});
+
+it("asks before the Published view drops a text that does not save, and stays in the Drafts view on a no", async () => {
+  signIn().mockRejectedValue(new Error("offline"));
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal("confirm", confirm);
+  const reload = vi.spyOn(location, "reload").mockImplementation(() => {});
+  await render("/content/translations/de");
+  await vi.waitFor(() => expect(testid("translations-text-general.close")).not.toBeNull());
+  vi.mocked(client.preview.enter).mockClear();
+  await fill(document.body, "[data-testid='translations-text-general.close']", "Schließen");
+
+  await usePerspective().set("published");
+
+  expect(confirm).toHaveBeenCalledOnce();
+  expect(client.preview.enter).not.toHaveBeenCalled();
+  expect(reload).not.toHaveBeenCalled();
+  expect(testid("translations-status")?.textContent).toContain("offline");
 });

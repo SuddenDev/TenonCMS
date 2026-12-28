@@ -64,7 +64,12 @@ const layouts = [
       <template v-if="sorts.length">
         <DropdownMenuLabel>{{ t("pane.sort") }}</DropdownMenuLabel>
         <DropdownMenuRadioGroup v-model="sort">
-          <DropdownMenuRadioItem v-for="s in sorts" :key="s.value" :value="s.value">
+          <DropdownMenuRadioItem
+            v-for="s in sorts"
+            :key="s.value"
+            :value="s.value"
+            :data-testid="`pane-sort-${s.value}`"
+          >
             {{ s.label }}
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import type { IconName } from "../../../../../core/src/admin/icons";
-import type { JobStatus } from "../../../../../core/src/jobs/types";
+import type { IconName } from "@core/admin/icons";
+import type { JobStatus } from "@core/jobs/types";
 import Icon from "@/shared/components/Icon.vue";
 
 defineProps<{ status: JobStatus }>();

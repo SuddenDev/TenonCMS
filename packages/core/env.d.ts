@@ -23,6 +23,20 @@ declare module "cloudflare:workers" {
   export function waitUntil(promise: Promise<unknown>): void;
 }
 
+// h3 v2 of a Nuxt host on Nitro 3. Core installs h3 v1, for Nuxt hosts on Nitro 2.
+declare module "nitro/h3" {
+  type Event = {
+    req: Request & {
+      runtime?: { cloudflare?: { env: any } };
+    };
+    waitUntil(promise: Promise<unknown>): void;
+  };
+  type Middleware = (event: Event, next: () => unknown) => unknown;
+  export function defineHandler(handler: (event: Event) => unknown): typeof handler;
+  export function defineMiddleware(middleware: Middleware): Middleware;
+  export function toResponse(value: unknown, event: Event): Response | Promise<Response>;
+}
+
 declare module "#app" {
   export * from "nuxt/app";
 }

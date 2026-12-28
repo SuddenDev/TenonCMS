@@ -39,12 +39,19 @@ function submit() {
         <Label :for="`${id}-name`">{{ t("media.folderName") }}</Label>
         <Input
           :id="`${id}-name`"
+          data-testid="media-new-folder-name"
           v-model="name"
           required
           :aria-invalid="!!error"
           :aria-describedby="error ? `${id}-error` : undefined"
         />
-        <p v-if="error" :id="`${id}-error`" class="text-destructive text-sm" role="alert">
+        <p
+          v-if="error"
+          data-testid="media-new-folder-error"
+          :id="`${id}-error`"
+          class="text-destructive text-sm"
+          role="alert"
+        >
           {{ error }}
         </p>
       </form>
@@ -52,9 +59,13 @@ function submit() {
         <Button type="button" variant="outline" @click="open = false">{{
           t("common.cancel")
         }}</Button>
-        <Button type="submit" :form="id" :disabled="!canSubmit">{{
-          t("media.createFolder")
-        }}</Button>
+        <Button
+          data-testid="media-new-folder-submit"
+          type="submit"
+          :form="id"
+          :disabled="!canSubmit"
+          >{{ t("media.createFolder") }}</Button
+        >
       </DialogFooter>
     </DialogContent>
   </Dialog>

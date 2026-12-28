@@ -147,7 +147,7 @@ curl -s $B/ | grep -o Hello
 curl -s $B/admin | grep -o '/assets/tenon-admin[^"]*'
 ```
 
-Expect 200, 200, `Hello` in the page (not on standalone) and the admin's script. Then start the dev server and repeat: `npx vite dev` for TanStack Start and standalone, which run the object in workerd, and `npx nuxt dev --dotenv .dev.vars` for Nuxt, which runs the CMS on `.wrangler/state/tenon/cms.db`. In Nuxt dev, `curl -s $B/_nitro/tasks/tenon:jobs` runs the jobs on that copy; a Nuxt build has no `tenon:jobs` in `.output/server`.
+Expect 200, 200, `Hello` in the page (not on standalone) and the admin's script. Then start the dev server and repeat: `npx vite dev` for TanStack Start and standalone, which run the object in workerd, and `npx nuxt dev --dotenv .dev.vars` for Nuxt, which on Nuxt 4 runs the CMS on `.wrangler/state/tenon/cms.db`. In Nuxt dev, `curl -s $B/_nitro/tasks/tenon:jobs` runs the jobs on that copy; a Nuxt build has no `tenon:jobs` in `.output/server`.
 
 ## Nuxt production build
 
@@ -162,6 +162,17 @@ rm app/pages/smoke.vue
 ```
 
 Expect no output from the loop. Then start the build on another port and its own `DATABASE_URL`, and run the curl calls above. Expect the same codes, and 200 for `/smoke`.
+
+## Nuxt on Nitro 3
+
+Run after a change to the Nuxt module. The workspace has Nuxt 4 on Nitro 2, so scaffold `pnpm smoke:templates nuxt node` and `pnpm smoke:templates nuxt cloudflare`, and in each folder move to Nuxt 5:
+
+```sh
+pnpm add nuxt@5.0.0-alpha.1 && pnpm add -D nitro
+npx nuxt build
+```
+
+Expect no `NUXT_B9003` and no warning that names `tenoncms`. Then run the calls of [Cloudflare](#cloudflare) against the build and `nuxt dev`. Also upload a file, because a request with a body takes another path to the object.
 
 ## Nuxt with Nuxt UI
 

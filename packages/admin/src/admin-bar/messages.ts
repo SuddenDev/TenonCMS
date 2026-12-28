@@ -1,6 +1,6 @@
-import { translate } from "../../../core/src/admin/browser/text.ts";
-import type { AdminBarContext, Text } from "../../../core/src/admin/index.d.ts";
-import { currentAdminLocale } from "../../../core/src/admin/browser/locale.ts";
+import { translate } from "@core/admin/browser/text.ts";
+import type { AdminBarContext, Text } from "@core/admin/index.d.ts";
+import { currentAdminLocale } from "@core/admin/browser/locale.ts";
 import type { BarItem } from "./kind";
 
 // Since the bar runs on the site for every signed-in editor, we keep the bar's strings in their own files (and not use vue-18n here)

@@ -5,7 +5,7 @@ A CMS that runs inside the host app: same repo, same deploy, no second service. 
 ## Repository
 
 - `packages/core` publishes as `tenoncms`, with the `tenon` CLI in `src/cli/`. Start at [packages/core/src/README.md](packages/core/src/README.md). Each module has its own README.
-- `packages/admin` (private): the Vue admin, built into core.
+- `packages/admin` (private): the Vue admin, built into core. Start at [packages/admin/src/README.md](packages/admin/src/README.md) for its folders and rules.
 - `packages/plugins` (private): the bundled plugins.
 - `packages/create-tenoncms` publishes as `create-tenoncms`. Its starters live in `templates/` ([templates/README.md](templates/README.md)).
 - `examples/`: astro, astro-pglite, cloudflare, headless-site, nuxt, standalone, tanstack-start, vercel.
@@ -76,7 +76,7 @@ A reviewer MUST be able to find where the behavior lives, follow the call withou
 - `schema/condition.ts`, `errors.ts` and `helpers/*` MUST have no imports, because browser code runs them. Browser code MUST import schema types type-only, so zod stays on the server.
 - Migrations are code in `packages/core/src/db/migrations/cms.ts` (SQLite) and `postgres.ts`. Add a new key to both. Never edit one that has shipped.
 - Keep public import paths. Do not rename a public export for style.
-- Admin UI: plain Vue SFCs with `<script setup>`, theme tokens (`bg-card`, `text-muted-foreground`) instead of fixed colors, shadcn components from `shared/components/ui/` for every input and button, icons through `Icon.vue` (never a static `@lucide/vue` import), and the `@/` alias across folders.
+- Admin UI: plain Vue SFCs with `<script setup>`, theme tokens (`bg-card`, `text-muted-foreground`) instead of fixed colors, shadcn components from `shared/components/ui/` for every input and button, icons through `Icon.vue` (never a static `@lucide/vue` import), and the `@/` alias across folders. Only `admin-bar/` imports single Lucide icons statically, because the icon list would make its bundle large.
 
 ## Code style
 

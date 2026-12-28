@@ -4,11 +4,13 @@ import { useMediaQuery } from "@vueuse/core";
 import { computed, provide, ref, shallowRef, watch, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
-import type { StoredTranslations } from "../../../../../core/src/translations/types";
-import { client, schema } from "@/shared/api";
+import type { StoredTranslations } from "@core/translations/types";
+import { client, schema, errorMessage } from "@/shared/api";
 import { can } from "@/shared/access";
 import { localeLabel } from "@/shared/locale";
-import { Icon, Pane, PaneMenu, PaneMenuItem, PaneMenuLabel, usePerspective } from "@/shared";
+import { Pane, PaneMenu, PaneMenuItem, PaneMenuLabel } from "@/shared/components/pane";
+import { usePerspective } from "@/shared/composables/usePerspective";
+import Icon from "@/shared/components/Icon.vue";
 import { useLock } from "@/modules/documents/composables/useLock";
 import NoTexts from "../components/NoTexts.vue";
 import {
@@ -52,7 +54,7 @@ async function load() {
     );
     loadError.value = "";
   } catch (e) {
-    loadError.value = (e as Error).message;
+    loadError.value = errorMessage(e);
   }
 }
 function saved(locale: string, updatedAt: string) {

@@ -4,17 +4,25 @@ import { computed, provide, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import { defineShortcuts } from "@/shared/composables/defineShortcuts";
-import { CmsError, type Data, type Field, type Fields, type Layout } from "@/shared/api";
-import { onLocaleFlush } from "@/shared/composables/useLocale";
-import { active, structureKey, normalize } from "@/modules/documents/fields";
+import {
+  CmsError,
+  type Data,
+  type Field,
+  type Fields,
+  type Layout,
+  errorMessage,
+} from "@/shared/api";
+import { registerPendingEdit } from "@/shared/composables/usePendingEdits";
+import { active, normalize } from "@/modules/documents/fields/fields";
+import { structureKey } from "@/modules/documents/context";
 import { untranslatedIds } from "@/modules/documents/sync-structure";
 import { ago } from "@/shared/utils";
 import { Button } from "@/shared/components/ui/button";
-import FieldInput from "./FieldInput.vue";
+import FieldInput from "../fields/components/FieldInput.vue";
 import PublishButton from "./PublishButton.vue";
-import FieldLayout from "./fields/FieldLayout.vue";
+import FieldLayout from "../fields/components/FieldLayout.vue";
 import { useAutosave } from "@/modules/documents/composables/useAutosave";
-import { provideLinks } from "@/modules/documents/composables/useLinks";
+import { provideLinks } from "@/modules/documents/fields/composables/useLinks";
 
 // `isNew`: plain `default` values pre-fill the form, and slugs follow their `from` field. Function defaults are not in the schema; the server fills them.
 // `id`: the form's id, so a button outside of it can submit it with `form`.
@@ -33,6 +41,7 @@ import { provideLinks } from "@/modules/documents/composables/useLinks";
 // `schedulable`: the form offers Schedule…, which emits `schedule` for the host to open its dialog.
 // `scheduledAt`: when the scheduled publish of the active language runs. It locks the fields and the discard, and
 // Publish opens the schedule instead.
+// `locked`: the fields cannot change and nothing saves. `publishBlocked`: why Publish is not possible now.
 // `changed`: marks these top-level fields and fades the others, to show what a version changed.
 const props = defineProps<{
   id?: string;
@@ -46,6 +55,8 @@ const props = defineProps<{
   unpublish?: () => Promise<void>;
   schedulable?: boolean;
   scheduledAt?: string;
+  locked?: boolean;
+  publishBlocked?: string;
   doc?: Record<string, unknown>;
   isNew?: boolean;
   global?: boolean;
@@ -76,12 +87,8 @@ const autosave = useAutosave(async () => {
   await props.saveDraft!(body);
 });
 const { pending, saving } = autosave;
-// A language switch saves the pending edit first.
-if (drafts)
-  onLocaleFlush(async () => {
-    await autosave.flush();
-    return !autosave.pending.value;
-  });
+// A switch of the language or the perspective saves the pending edit first. Without drafts, it asks about an edit.
+if (drafts || props.save) registerPendingEdit(flush);
 const shared = (f: Field) => !!props.localized && f.localized === false;
 // Lists of a synced document share their items with every language.
 provide(
@@ -159,8 +166,7 @@ async function attempt(action: () => Promise<void>) {
 
     errors.value = (e instanceof CmsError && e.body?.errors) || {};
     const fieldErrors = Object.keys(errors.value).some((key) => key !== "");
-    error.value =
-      errors.value[""] ?? (fieldErrors ? t("documents.fixFields") : (e as Error).message);
+    error.value = errors.value[""] ?? (fieldErrors ? t("documents.fixFields") : errorMessage(e));
   } finally {
     busy.value = false;
   }
@@ -199,15 +205,26 @@ const unpublish = () =>
     await props.unpublish!();
   });
 
+// Saves the pending edits. `false`: an edit is left, as after a failed save, or always without drafts.
+async function flush() {
+  if (!drafts) return !busy.value && JSON.stringify(payload()) === sent;
+  await autosave.flush();
+  return !autosave.pending.value;
+}
+
+// `false`: stay. A form without drafts asks before a navigation drops its edit.
+// A draft saves when the form closes, and a save that runs has the edit already.
+const leave = async () => drafts || busy.value || (await flush()) || confirm(t("common.unsaved"));
+
 // The schedule dialog's Publish now runs the same publish as the button.
-defineExpose({ publish });
+defineExpose({ publish, flush, leave });
 
 // Cmd/Ctrl+S saves now. A draft saves on its own anyway, so the toast says so.
 defineShortcuts(() => ({
   meta_s: (drafts || !!props.save) && {
     usingInput: true,
     handler: () => {
-      if (!drafts) return void (busy.value || submit());
+      if (!drafts) return void (busy.value || props.locked || submit());
       void autosave.flush();
       toast(t("documents.autosaves"), { id: "autosaves" });
     },
@@ -215,12 +232,9 @@ defineShortcuts(() => ({
 }));
 
 async function discard() {
+  const unpublished = props.localized ? "documents.discardLocale" : "documents.discardNew";
   const message = t(
-    current.value.publishedAt || props.global
-      ? "documents.discardPublished"
-      : props.localized
-        ? "documents.discardLocale"
-        : "documents.discardNew",
+    current.value.publishedAt || props.global ? "documents.discardPublished" : unpublished,
   );
   if (!confirm(message)) return;
 
@@ -240,7 +254,8 @@ async function discard() {
   >
     <div
       class="mx-auto flex w-full max-w-2xl flex-col px-6 pb-12 group-data-[expanded=true]/pane:max-w-none inert:opacity-60 sm:px-8"
-      :inert="!!scheduledAt"
+      :inert="!!scheduledAt || locked"
+      data-testid="doc-fields"
     >
       <FieldLayout
         split
@@ -277,14 +292,21 @@ async function discard() {
     >
       <template v-if="conflicted">
         <span class="text-destructive text-xs" role="alert">{{ t("documents.conflict") }}</span>
-        <Button v-if="reload" type="button" variant="outline" size="sm" @click="reloadStored">
+        <Button
+          v-if="reload"
+          type="button"
+          variant="outline"
+          size="sm"
+          data-testid="doc-reload"
+          @click="reloadStored"
+        >
           {{ t("documents.reload") }}
         </Button>
       </template>
       <span v-else-if="error" class="text-destructive text-xs" role="alert">{{ error }}</span>
       <template v-else-if="drafts">
         <span v-if="autosave.error.value" class="text-destructive text-xs" role="alert">
-          {{ (autosave.error.value as Error).message }}
+          {{ errorMessage(autosave.error.value) }}
         </span>
         <span v-else-if="saving" class="text-muted-foreground text-xs" role="status">{{
           t("documents.saving")
@@ -312,12 +334,14 @@ async function discard() {
             size="sm"
             :disabled="busy || !!scheduledAt"
             :title="scheduledAt ? t('documents.discardScheduled') : undefined"
+            data-testid="doc-discard"
             @click="discard"
           >
             {{ t("documents.discardChanges") }}
           </Button>
           <PublishButton
-            :disabled="busy || !canPublish"
+            :disabled="busy || !canPublish || !!publishBlocked"
+            :reason="publishBlocked"
             :busy="busy"
             :can-schedule="schedulable"
             :scheduled-at="scheduledAt"
@@ -328,7 +352,9 @@ async function discard() {
             @unpublish="unpublish"
           />
         </template>
-        <Button v-else type="submit" size="sm" :disabled="busy">{{ t("common.save") }}</Button>
+        <Button v-else type="submit" size="sm" :disabled="busy || locked">{{
+          t("common.save")
+        }}</Button>
       </div>
     </footer>
   </form>

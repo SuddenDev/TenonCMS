@@ -1,9 +1,8 @@
 import { ref, shallowRef, watch } from "vue";
-import type { Collection } from "../../../../../../core/src/schema";
-import { client } from "@/shared/api";
+import type { Collection } from "@core/schema";
+import { errorMessage, untypedClient } from "@/shared/api";
 import { useScheduledByDoc } from "@/modules/documents/composables/useScheduledByDoc";
-
-type Doc = Record<string, any>;
+import type { Doc } from "@/modules/documents/fields/fields";
 
 /** What one load of the table reads: the `find` and `count` options, and the page they show. */
 export type TableRequest = { find: object; count: object; page: number; pageSize: number };
@@ -11,7 +10,9 @@ export type TableRequest = { find: object; count: object; page: number; pageSize
 /**
  * The rows of one table page, their total, their scheduled jobs and the selected rows. A change of the request clears
  * the selection and loads again; a newer load wins. A page past the last one, e.g. after a delete, calls `toPage()`
- * with the last page. Nothing loads until `ready()`, e.g. while the default order is unknown.
+ * with the last page. Nothing loads until `ready()`, e.g. while the default order is unknown. `prepare()` gets the new
+ * rows before they show and loads what belongs to them. The function it returns runs together with their change. It MUST
+ * NOT reject.
  */
 export function useTableRows(
   name: string,
@@ -19,6 +20,7 @@ export function useTableRows(
   request: () => TableRequest,
   toPage: (page: number) => void,
   ready: () => boolean = () => true,
+  prepare: (docs: Doc[]) => Promise<() => void> = async () => () => {},
 ) {
   const rows = shallowRef<Doc[]>([]);
   const total = ref(0);
@@ -36,19 +38,23 @@ export function useTableRows(
 
     try {
       const [docs, matching] = await Promise.all([
-        client.find(name, find as never) as Promise<Doc[]>,
-        client.count(name, count as never),
+        untypedClient.find(name, find),
+        untypedClient.count(name, count),
       ]);
       if (at !== loads) return;
 
       const pages = Math.max(1, Math.ceil(matching / pageSize));
       if (!docs.length && page > pages) return toPage(pages);
 
+      const show = await prepare(docs);
+      if (at !== loads) return;
+
       rows.value = docs;
+      show();
       total.value = matching;
       failure.value = "";
     } catch (e) {
-      if (at === loads) failure.value = (e as Error).message;
+      if (at === loads) failure.value = errorMessage(e);
     } finally {
       if (at === loads) loading.value = false;
     }

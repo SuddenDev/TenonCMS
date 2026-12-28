@@ -1,16 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/shared/components/ui/alert-dialog";
+import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
 
 withDefaults(defineProps<{ name?: string; count?: number; disabled?: boolean }>(), {
   count: 1,
@@ -22,23 +12,16 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <AlertDialog v-model:open="open">
-    <AlertDialogTrigger v-if="$slots.default" as-child><slot /></AlertDialogTrigger>
-    <AlertDialogContent>
-      <AlertDialogHeader>
-        <AlertDialogTitle>{{
-          name ? t("media.deleteTitle", { name }) : t("media.deleteSelectedTitle", { count })
-        }}</AlertDialogTitle>
-        <AlertDialogDescription>{{
-          t(name ? "media.deleteText" : "media.deleteSelectedText")
-        }}</AlertDialogDescription>
-      </AlertDialogHeader>
-      <AlertDialogFooter>
-        <AlertDialogCancel :disabled="disabled">{{ t("common.cancel") }}</AlertDialogCancel>
-        <AlertDialogAction variant="destructive" :disabled="disabled" @click="emit('confirm')">{{
-          t("common.delete")
-        }}</AlertDialogAction>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialog>
+  <ConfirmDialog
+    v-model:open="open"
+    :title="name ? t('media.deleteTitle', { name }) : t('media.deleteSelectedTitle', { count })"
+    :text="t(name ? 'media.deleteText' : 'media.deleteSelectedText')"
+    :action="t('common.delete')"
+    :disabled="disabled"
+    destructive
+    test-id="media-delete-confirm"
+    @confirm="emit('confirm')"
+  >
+    <template v-if="$slots.default" #default><slot /></template>
+  </ConfirmDialog>
 </template>

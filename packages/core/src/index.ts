@@ -29,6 +29,7 @@ export type {
   MediaHooks,
   MediaRead,
   Modifiers,
+  Nested,
   Preview,
 } from "./schema/index.ts";
 export { definePlugin, type Plugin } from "./plugins/index.ts";

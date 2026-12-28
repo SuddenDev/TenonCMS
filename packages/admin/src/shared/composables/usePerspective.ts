@@ -1,7 +1,6 @@
 import { ref } from "vue";
-import { client, type Perspective } from "@/shared/api";
-import { i18n } from "@/shared/i18n";
-import { useLocale } from "./useLocale";
+import { client, type Perspective, errorMessage } from "@/shared/api";
+import { usePendingEdits } from "./usePendingEdits";
 
 const switching = ref(false);
 const error = ref("");
@@ -12,7 +11,10 @@ export function readPerspective(): Perspective | null {
   return value === "drafts" || value === "published" ? value : null;
 }
 
-/** Whether the admin reads drafts or published documents. `set()` reloads the page to read everything again. */
+/**
+ * Whether the admin reads drafts or published documents. `set()` saves pending edits, asks before it drops an edit that
+ * is left, and reloads the page to read everything again.
+ */
 export function usePerspective() {
   const perspective = readPerspective() ?? "drafts";
   async function set(p: Perspective) {
@@ -20,14 +22,11 @@ export function usePerspective() {
     switching.value = true;
     error.value = "";
     try {
-      if (!(await useLocale().flush())) {
-        error.value = i18n.global.t("documents.perspectiveUnsaved");
-        return;
-      }
+      if (!(await usePendingEdits().leave())) return;
       await client.preview.enter(p);
       location.reload();
     } catch (e) {
-      error.value = (e as Error).message;
+      error.value = errorMessage(e);
     } finally {
       switching.value = false;
     }

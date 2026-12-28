@@ -84,6 +84,7 @@ export default {
     retry: "Erneut versuchen",
     save: "Speichern",
     saved: "Gespeichert",
+    unsaved: "Einige Änderungen sind nicht gespeichert. Trotzdem fortfahren?",
     untitled: "(ohne Titel)",
   },
   actions: {
@@ -156,8 +157,6 @@ export default {
     noPasskeys: "Noch keine Passkeys.",
     removePasskey: "{name} entfernen",
     removePasskeyConfirm: "Bist du sicher, dass du `{name}` entfernen möchtest?",
-    removePasskeyText:
-      "Der Passkey wird von diesem Konto entfernt. Du kannst dich dann nicht mehr mit diesem Gerät anmelden.",
     addedOn: "Hinzugefügt am {date}",
     signInStep: {
       title: "Wie möchtest du dich anmelden?",
@@ -385,6 +384,9 @@ export default {
     preparing: "Wird vorbereitet…",
     uploading: "Wird hochgeladen… {percent} %",
     importing: "Wird importiert…",
+    leave: "Seite verlassen",
+    leaveText:
+      "Der Import läuft noch und geht weiter. Lass diesen Browser-Tab offen, bis eine Meldung sagt, dass er fertig ist.",
     restoreAction: "Importieren",
     confirmTitle: "Diese Datei importieren?",
     confirm: {
@@ -492,7 +494,80 @@ export default {
     empty: "Noch keine Einstellungen.",
     select: "Einstellung auswählen",
   },
+  nested: {
+    group: "Verschachtelung",
+    add: "Untergeordnet hinzufügen",
+    addItem: "{item} hinzufügen",
+    view: "Untergeordnete anzeigen",
+    viewItems: "{items} anzeigen",
+    count: "{count} untergeordnet",
+    countItems: "{count} {singular} | {count} {plural}",
+    empty: "Noch keine untergeordneten Einträge.",
+    emptyItems: "Noch keine {items}.",
+    missing: "Diese Ebene gibt es nicht, oder du hast keinen Zugriff darauf.",
+    levels: "Suchen in",
+    currentLevel: "Aktuelle Ebene",
+    allLevels: "Alle Ebenen",
+    otherMatches:
+      "{count} weiterer Treffer in anderen Ebenen | {count} weitere Treffer in anderen Ebenen",
+    show: "Anzeigen",
+    inside: "In {title}",
+    level: "Ebene {n}",
+    more: "Mehr anzeigen",
+    moved: 'Verschoben unter "{title}"',
+    movedTop: "Auf die oberste Ebene verschoben",
+    top: "Oberste Ebene",
+    moveUntranslated:
+      '"{title}" hat noch keine Version auf {language}. Speichere es zuerst auf {language} und verschiebe es dann.',
+    movedDraft:
+      "Die Verschiebung ist ein Entwurf. Veröffentliche das Dokument, damit sie live geht.",
+    moveUnsavedEdits:
+      '"{title}" hat ungespeicherte Änderungen. Speichere sie zuerst und verschiebe es dann.',
+    publishUnsavedEdits:
+      '"{title}" hat ungespeicherte Änderungen. Speichere sie zuerst und veröffentliche es dann.',
+    movedDraftMore:
+      "Das Dokument hat noch weitere unveröffentlichte Änderungen. Sie gehen mit live.",
+    published: '"{title}" ist veröffentlicht',
+    publishChanged:
+      '"{title}" wurde nach dem Verschieben geändert. Öffne es, prüfe die Änderungen und veröffentliche es dort.',
+    hasNested: "Es hat untergeordnete Einträge. Lösche oder verschiebe sie zuerst.",
+    move: "Verschieben",
+    moveText: 'Von "{from}" nach "{to}" verschieben?',
+    moveNested:
+      "Sein {count} untergeordneter Eintrag wird mitverschoben. | Seine {count} untergeordneten Einträge werden mitverschoben.",
+    moveToTop: 'Von "{from}" auf die oberste Ebene verschieben?',
+    moveFromTop: 'Von der obersten Ebene nach "{to}" verschieben?',
+    replaceOrder: "Reihenfolge dieser Ebene ersetzen",
+    replaceOrderText:
+      "Wenn du hier einen Eintrag verschiebst, wird die Reihenfolge dieser Liste zur eigenen Reihenfolge dieser Ebene. Andere Ebenen behalten ihre.",
+    needed: {
+      published:
+        "{count} untergeordneter Eintrag ist noch veröffentlicht. Nimm zuerst seine Veröffentlichung zurück oder verschiebe ihn. | {count} untergeordnete Einträge sind noch veröffentlicht. Nimm zuerst ihre Veröffentlichung zurück oder verschiebe sie.",
+      version:
+        "{count} untergeordneten Eintrag gibt es noch in dieser Sprache. Entferne oder verschiebe ihn zuerst. | {count} untergeordnete Einträge gibt es noch in dieser Sprache. Entferne oder verschiebe sie zuerst.",
+    },
+    parent: {
+      saveFirst: "Speichere zuerst den übergeordneten Eintrag",
+      publishFirst: "Veröffentliche zuerst den übergeordneten Eintrag",
+      unsaved:
+        '"{title}" gibt es noch nicht auf {language}. Speichere den Eintrag zuerst in dieser Sprache und mach dann hier weiter.',
+      unpublished:
+        '"{title}" ist noch nicht veröffentlicht. Du kannst hier Entwürfe speichern und sie danach veröffentlichen.',
+      unpublishedLocale:
+        '"{title}" ist auf {language} noch nicht veröffentlicht. Du kannst hier Entwürfe speichern und sie danach veröffentlichen.',
+      open: "Übergeordneten Eintrag öffnen",
+      tooDeep: '"{title}" kann den Eintrag nicht aufnehmen, weil nur {max} Ebenen erlaubt sind.',
+      moveUnsaved:
+        '"{title}" gibt es noch nicht auf {language}. Speichere den Eintrag zuerst in dieser Sprache und verschiebe diesen dann dorthin.',
+      moveUnpublished:
+        '"{title}" ist noch nicht veröffentlicht. Veröffentliche den Eintrag zuerst und verschiebe diesen dann dorthin.',
+      moveUnpublishedLocale:
+        '"{title}" ist auf {language} noch nicht veröffentlicht. Veröffentliche den Eintrag zuerst und verschiebe diesen dann dorthin.',
+    },
+  },
   documents: {
+    tableView: "Zur Tabellenansicht wechseln",
+    paneView: "Zur Listenansicht wechseln",
     actions: "Dokumentaktionen",
     document: "Dokument",
     duplicate: "Duplizieren",
@@ -500,8 +575,6 @@ export default {
     notPublished: "Noch nicht veröffentlicht",
     unpublishedChanges: "Unveröffentlichte Änderungen",
     noDraft: "Keine unveröffentlichten Änderungen",
-    perspectiveUnsaved:
-      "Ausstehende Änderungen konnten nicht gespeichert werden. Vor dem Perspektivwechsel erneut versuchen.",
 
     selectDate: "Datum auswählen",
     selectDateTime: "Datum und Uhrzeit auswählen",
@@ -611,7 +684,6 @@ export default {
     attempts: "Versuche",
     createdBy: "Erstellt von",
     lastError: "Letzter Fehler",
-    actions: "Aktionen",
     details: "Details",
     document: "Dokument",
     locale: "Sprache",
@@ -836,7 +908,6 @@ export default {
       "Der Inhalt wird gelöscht, ob veröffentlicht oder nicht. Die anderen Sprachen bleiben.",
     removeTitle: "Übersetzung {locale} entfernen?",
     removeTranslation: "Übersetzung entfernen",
-    unsaved: "Die letzte Änderung konnte nicht gespeichert werden. Trotzdem wechseln?",
   },
   versions: {
     back: "Zurück zum Dokument",
@@ -929,12 +1000,9 @@ export default {
     folderName: "Ordnername",
     folders: "Ordner",
     itemCount: "Keine Einträge | 1 Eintrag | {count} Einträge",
-    library: "Mediathek",
     missingFile: "Datei fehlt",
-    moveFolder: "Diesen Ordner verschieben nach",
     newFolder: "Neuer Ordner",
     notAllowed: "Für dieses Feld nicht erlaubt",
-    notAllowedHere: "{name} ist hier nicht erlaubt",
     notFound: "Nicht gefunden",
     notMoved: "Einige Dateien wurden nicht verschoben. Zum Wiederholen erneut umbenennen.",
     previewsCreated:

@@ -12,7 +12,7 @@ async function setup() {
   const scope = effectScope();
   scopes.push(scope);
   const ready = vi.fn();
-  const zone = scope.run(() => useDropZone(target, useFileHandler({ onFilesReady: ready })))!;
+  const zone = scope.run(() => useDropZone(target, useFileHandler(ready)))!;
   await nextTick();
   return { target, scope, ready, zone };
 }

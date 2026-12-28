@@ -4,19 +4,19 @@ import { computed, onMounted, provide, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { toast } from "vue-sonner";
-import type { Invite, InviteResult } from "../../../../../core/src/client";
-import { client } from "@/shared/api";
+import type { Invite, InviteResult } from "@core/client";
+import { client, errorMessage } from "@/shared/api";
 import {
-  Icon,
   Pane,
   PaneMenu,
   PaneMenuItem,
   PaneMenuLabel,
   PaneMenuSkeleton,
   PaneSearch,
-} from "@/shared";
+} from "@/shared/components/pane";
+import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
-import LinkDialog from "../components/LinkDialog.vue";
+import CopyDialog from "@/shared/components/CopyDialog.vue";
 import UserStatus from "../components/UserStatus.vue";
 import { rows, type AdminUser, type Row } from "../status";
 import { listUsers, roleLabel, usersKey } from "../users";
@@ -35,7 +35,7 @@ async function load() {
 }
 onMounted(() =>
   load()
-    .catch((e: Error) => toast.error(e.message))
+    .catch((e) => toast.error(errorMessage(e)))
     .finally(() => (loading.value = false)),
 );
 
@@ -111,5 +111,14 @@ const to = (row: Row) => (row.kind === "user" ? `/users/${row.id}` : `/users/inv
       {{ t("users.select") }}
     </div>
   </RouterView>
-  <LinkDialog v-if="link" v-model:open="linkOpen" v-bind="link" />
+  <CopyDialog
+    v-if="link"
+    v-model:open="linkOpen"
+    :title="t('users.linkTitle', { email: link.email })"
+    :value="link.link"
+    test-id="user-link"
+  >
+    <span v-if="link.failed" class="text-destructive">{{ t("users.sendFailed") }} </span>
+    {{ t("users.linkText") }}
+  </CopyDialog>
 </template>

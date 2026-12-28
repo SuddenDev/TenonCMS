@@ -1,7 +1,8 @@
-import { isPreviewMessage } from "../../../../../core/src/preview/runtime/message.ts";
-import type { DraftRichtext, Excluded } from "../../../../../core/src/preview/config/types.ts";
+import { isPreviewMessage } from "@core/preview/runtime/message.ts";
+import type { DraftRichtext, Excluded } from "@core/preview/config/types.ts";
 import { onScopeDispose } from "vue";
 import { schema } from "@/shared/api";
+import { siteUrl } from "@/shared/site-url";
 
 /** What the admin sends. `id` is `''` for a global. `locale`: the language of a localized document. */
 export type AdminMessage =
@@ -29,22 +30,6 @@ export type PageMessage =
   | { type: "edit"; collection: string; id: string; path: string }
   | { type: "url"; href: string }
   | { type: "documents"; documents: { collection: string; id: string }[] };
-
-/** The base of preview URLs: the `site` option, else the admin's origin. */
-export const siteUrl = () => schema.value.site ?? location.origin;
-
-/**
- * Resolves a preview URL against the site. Only http(s) URLs reach the iframe and `window.open`.
- * @returns The absolute URL, or `null` for no URL or another protocol.
- */
-export function safeUrl(value: string | null): string | null {
-  try {
-    const url = new URL(value ?? "", siteUrl());
-    return value !== null && /^https?:$/.test(url.protocol) ? url.href : null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * The collections and globals with `visualEditing: false`, which edit mode on the page leaves alone.

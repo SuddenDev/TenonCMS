@@ -12,7 +12,7 @@ The zod schema of a `link` field drops read decoration (`storedLink()`) and chec
 
 `content/reads/read-results.ts` → `reads/resolve-links.ts` → `reads/resolve-targets.ts`
 
-`resolveLinkTargets()` loads the targets of many references with one load per collection, in the scope's perspective and locale, within each collection's read rule and read hooks. `href` is the `permalink` with the locale prefix, or a media file's URL; preview URLs are never used. `resolveLinks()` adds `href`, `title` and `broken` to `link` values in place and appends a `suffix` to the `href` (`withSuffix()`). Rich text decorates its nodes from the same targets. The scope's locale reaches resolution even when the owner is not localized.
+`resolveLinkTargets()` loads the targets of many references with one load per collection, in the scope's perspective and locale, within each collection's read rule and read hooks. `href` is the `permalink` with the locale prefix, or a media file's URL; preview URLs are never used. `resolveLinks()` adds `href`, `title` and `broken` to `link` values in place and appends a `suffix` to the `href` (`withSuffix()`). A `?` suffix replaces the query of the `href`, an `&` suffix adds to it, as to the `?v=` of a media file's URL. Rich text decorates its nodes from the same targets. The scope's locale reaches resolution even when the owner is not localized.
 
 ## Follow a delete
 

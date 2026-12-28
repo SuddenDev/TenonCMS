@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import { folderContains } from "../../../../../../core/src/media/library/selection";
+import { folderContains } from "@core/media/library/selection";
 import { Button } from "@/shared/components/ui/button";
 import { Label } from "@/shared/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/shared/components/ui/native-select";

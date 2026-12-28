@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import type { Job } from "../../../../../core/src/jobs/types";
+import type { Job } from "@core/jobs/types";
 import Icon from "@/shared/components/Icon.vue";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { formatDateTime } from "@/shared/utils";
@@ -23,7 +23,11 @@ const { timeZone } = useTimeZone();
 </script>
 
 <template>
-  <Item variant="outline" class="border-scheduled/30 bg-scheduled/5 mt-4">
+  <Item
+    data-testid="scheduled-notice"
+    variant="outline"
+    class="border-scheduled/30 bg-scheduled/5 mt-4"
+  >
     <ItemMedia
       variant="icon"
       class="border-scheduled/30 bg-scheduled/10 text-scheduled size-10 rounded-[6px] border"
@@ -42,7 +46,7 @@ const { timeZone } = useTimeZone();
       </ItemDescription>
     </ItemContent>
     <ItemActions>
-      <Button size="sm" variant="outline" @click="emit('open')">
+      <Button size="sm" variant="outline" data-testid="scheduled-open" @click="emit('open')">
         {{ t("schedule.open") }}
       </Button>
     </ItemActions>

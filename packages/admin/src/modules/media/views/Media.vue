@@ -4,10 +4,10 @@ import { useHead } from "@unhead/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
-import { client, CmsError, schema } from "@/shared/api";
+import { client, schema, errorMessage } from "@/shared/api";
 import MediaLibrary from "@/modules/media/components/MediaLibrary.vue";
 import MediaRenameDialog from "../components/dialogs/MediaRenameDialog.vue";
-import MediaFile from "./MediaFile.vue";
+import MediaFile from "../components/MediaFile.vue";
 import { Sheet, SheetContent } from "@/shared/components/ui/sheet";
 import { Progress } from "@/shared/components/ui/progress";
 import {
@@ -41,8 +41,6 @@ const detailOpen = computed({
 });
 const error = ref("");
 const renameOpen = ref(false);
-const renameBusy = ref(false);
-const renameError = ref("");
 
 const { t } = useI18n();
 useHead({ title: () => t("nav.media") });
@@ -52,18 +50,18 @@ useHead({ title: () => t("nav.media") });
 const job = ref<{ done: number; total: number; created: number } | null>(null);
 async function createPreviews() {
   error.value = "";
-  const images = (await client.find("media", { populate: false })).filter((d) =>
-    String(d.mimeType).startsWith("image/"),
-  );
-  job.value = { done: 0, total: images.length, created: 0 };
   try {
+    const images = (await client.find("media", { populate: false })).filter((d) =>
+      String(d.mimeType).startsWith("image/"),
+    );
+    job.value = { done: 0, total: images.length, created: 0 };
     for (const d of images) {
       const { needsThumbnail } = await client.media.regenerate(d.id);
       if (needsThumbnail && (await remakeThumbnail(d.id, d.url))) job.value.created++;
       job.value.done++;
     }
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   }
 }
 
@@ -71,29 +69,6 @@ async function createPreviews() {
 async function remakeThumbnail(id: string, url: string) {
   const res = await fetch(url).catch(() => undefined);
   return res?.ok ? storeThumbnail(id, await res.blob()) : false;
-}
-
-function startRename() {
-  renameError.value = "";
-  renameOpen.value = true;
-}
-
-async function rename(to: string) {
-  if (renameBusy.value) return;
-  renameError.value = "";
-  renameBusy.value = true;
-  try {
-    const result = await library.value!.renameFolder(to);
-    if (result.failed.length)
-      renameError.value = `${t("media.notMoved")} ${result.failed.map((file) => `${file.id}: ${file.message}`).join("; ")}`;
-    else renameOpen.value = false;
-  } catch (e) {
-    renameError.value =
-      (e instanceof CmsError && e.body?.errors && Object.values(e.body.errors).join("; ")) ||
-      (e as Error).message;
-  } finally {
-    renameBusy.value = false;
-  }
 }
 </script>
 
@@ -107,23 +82,39 @@ async function rename(to: string) {
     <template #actions>
       <DropdownMenu v-if="folder || schema.media?.thumbnails">
         <DropdownMenuTrigger as-child>
-          <Button type="button" size="icon" variant="ghost" :aria-label="t('common.advanced')">
+          <Button
+            data-testid="media-page-menu"
+            type="button"
+            size="icon"
+            variant="ghost"
+            :aria-label="t('common.advanced')"
+          >
             <Icon name="ellipsis" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" class="min-w-48">
-          <DropdownMenuItem v-if="folder" @select="startRename">{{
+          <DropdownMenuItem v-if="folder" @select="renameOpen = true">{{
             t("media.renameFolder")
           }}</DropdownMenuItem>
           <DropdownMenuSeparator v-if="folder && schema.media?.thumbnails" />
-          <DropdownMenuItem v-if="schema.media?.thumbnails" @select="createPreviews">{{
-            t("media.createPreviews")
-          }}</DropdownMenuItem>
+          <DropdownMenuItem
+            v-if="schema.media?.thumbnails"
+            data-testid="media-create-previews"
+            @select="createPreviews"
+            >{{ t("media.createPreviews") }}</DropdownMenuItem
+          >
         </DropdownMenuContent>
       </DropdownMenu>
     </template>
     <template #status>
-      <p v-if="error" class="text-destructive text-sm" role="alert">{{ error }}</p>
+      <p
+        v-if="error"
+        data-testid="media-previews-error"
+        class="text-destructive text-sm"
+        role="alert"
+      >
+        {{ error }}
+      </p>
       <div v-if="job" class="text-sm" role="status">
         <Progress
           :model-value="job.total ? (job.done / job.total) * 100 : 100"
@@ -145,9 +136,7 @@ async function rename(to: string) {
     v-model:open="renameOpen"
     :name="folder"
     :label="t('media.folder')"
-    :error="renameError"
-    :busy="renameBusy"
-    @submit="rename"
+    :rename="(to) => library!.renameFolder(to)"
   />
   <Sheet v-model:open="detailOpen">
     <SheetContent

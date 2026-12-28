@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from "vitest";
 import { createApp, h, type App } from "vue";
-import type { IconName } from "../../../../core/src/admin/icons";
+import type { IconName } from "@core/admin/icons";
 import Icon from "./Icon.vue";
 
 let app: App | undefined;

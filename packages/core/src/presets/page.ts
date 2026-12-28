@@ -1,5 +1,6 @@
 // Presets run in browser bundles too, so this file MUST NOT import zod or server code.
 import type { BlocksField, Collection, CollectionHooks, Fields } from "../schema/index.ts";
+import type { Nested } from "../collections/config/types.ts";
 import type { Slot } from "../schema/hooks/index.ts";
 import { hookList } from "../schema/runtime/run-hooks.ts";
 import { nestedPaths } from "./nested-paths.ts";
@@ -7,7 +8,8 @@ import { seo } from "./seo.ts";
 
 /**
  * Pages with nested URLs. Spread `fields` into a collection's fields and use `hooks` stage by stage. `permalink` is the
- * URL of a page, its `path`. `parent` and `path` are hidden: the slug field picks the parent and shows its path.
+ * URL of a page, its `path`. `nested` names `parent` as the parent field, so the admin lists pages level by level.
+ * `parent` and `path` are hidden: the slug field picks the parent and shows its path.
  * @param options.collection The collection the pages live in, which `parent` points to. Default `'pages'`.
  */
 export function page<const C extends string = "pages">(options: { collection?: C } = {}) {
@@ -26,10 +28,19 @@ export function page<const C extends string = "pages">(options: { collection?: C
     },
     hooks: nestedPaths(),
     permalink: "{path}",
-  } as const satisfies { fields: Fields; hooks: object; permalink: string };
+    nested: {
+      parent: "parent",
+      itemLabels: {
+        singular: { en: "subpage", de: "Unterseite", "fr-CA": "sous-page" },
+        plural: { en: "subpages", de: "Unterseiten", "fr-CA": "sous-pages" },
+      },
+    },
+  } as const satisfies { fields: Fields; hooks: object; permalink: string; nested: Nested };
 }
 
-type PagesPresetOptions<N, F, S, B> = Omit<Collection, "fields" | "hooks"> & {
+type PagesPresetOptions<N, F, S, B> = Omit<Collection, "fields" | "hooks" | "nested"> & {
+  /** Merges over the preset's `nested`, e.g. `{ maxDepth: 3 }`. */
+  nested?: Partial<Nested>;
   /** The collection name. Default `'pages'`. */
   name?: N;
   /**
@@ -69,7 +80,8 @@ export function pagesPreset<
       ? [...hookList(merged[stage]), ...slot]
       : { ...merged[stage], ...slot };
 
-  type Pages = Omit<T, "name" | "seo" | "blocks" | "fields" | "hooks"> & {
+  type Pages = Omit<T, "name" | "seo" | "blocks" | "fields" | "hooks" | "nested"> & {
+    nested: Nested;
     fields: ReturnType<typeof page<N>>["fields"] &
       ([B] extends [undefined] ? {} : { content: { type: "blocks"; blocks: B } }) &
       (S extends true ? ReturnType<typeof seo>["fields"] : {}) &
@@ -96,6 +108,7 @@ export function pagesPreset<
         titleField: "title",
         permalink: base.permalink,
         ...collection,
+        nested: { ...base.nested, ...collection.nested },
         ...(withSeo && { tabs: { ...pageTabs, ...tabs } }),
         fields: withSeo
           ? {

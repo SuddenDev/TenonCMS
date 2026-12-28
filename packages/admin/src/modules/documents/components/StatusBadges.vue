@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import type { Job } from "../../../../../core/src/jobs/types";
+import type { Job } from "@core/jobs/types";
 import PublicationStatus from "./PublicationStatus.vue";
 import { useLocale } from "@/shared/composables/useLocale";
 import type { localeStatus } from "@/modules/documents/locale-status";
@@ -25,7 +25,7 @@ const { t } = useI18n();
 const { locale, select } = useLocale();
 
 const dot =
-  "size-2 rounded-full data-[state=published]:bg-emerald-500 data-[state=draft]:bg-amber-500 data-[state=missing]:border data-[state=missing]:border-muted-foreground";
+  "size-2 rounded-full data-[state=published]:bg-published data-[state=draft]:bg-draft data-[state=missing]:border data-[state=missing]:border-muted-foreground";
 const labels = {
   published: "common.published",
   draft: "common.draft",

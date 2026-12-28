@@ -2,14 +2,14 @@
 import { can } from "@/shared/access";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { client, CmsError, schema, type MediaRead } from "@/shared/api";
-import { childFolders, fits, selectRange, type MediaRules } from "@/modules/media/media";
+import { client, schema, type MediaRead, errorMessage } from "@/shared/api";
+import { childFolders, type MediaRules } from "@/modules/media/media";
 import { useActiveElement, useStorage } from "@vueuse/core";
 import { defineShortcuts } from "@/shared/composables/defineShortcuts";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { uploadFiles } from "../uploads";
 import Icon from "@/shared/components/Icon.vue";
 import MediaActions from "./MediaActions.vue";
+import MediaToolbar from "./MediaToolbar.vue";
 import MediaFolderItem from "./MediaFolderItem.vue";
 import MediaFileItem from "./MediaFileItem.vue";
 import MediaRenameDialog from "./dialogs/MediaRenameDialog.vue";
@@ -23,16 +23,11 @@ import {
   BreadcrumbSeparator,
 } from "@/shared/components/ui/breadcrumb";
 import { Button } from "@/shared/components/ui/button";
-import { cleanFolder, cleanName } from "../../../../../core/src/media/library/names";
-import { folderContains, moveDestination } from "../../../../../core/src/media/library/selection";
+import { cleanFolder, cleanName } from "@core/media/library/names";
+import { folderContains, moveDestination } from "@core/media/library/selection";
 import { useFileHandler, type FileWithPath } from "../composables/useFileHandler";
 import { useDropZone } from "../composables/useDropZone";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/shared/components/ui/dropdown-menu";
+import { useMediaSelection } from "../composables/useMediaSelection";
 
 const props = defineProps<{ pick?: MediaRules & { many?: boolean } }>();
 const folder = defineModel<string>("folder", { default: "" });
@@ -47,11 +42,9 @@ const localFolders = ref<string[]>([]);
 const loading = ref(true);
 const error = ref("");
 const selectionBusy = ref(false);
-const selectedFolders = ref<string[]>([]);
 const actions = ref<InstanceType<typeof MediaActions>>();
 const renameTarget = ref<MediaRead | string | null>(null);
 const renameOpen = ref(false);
-const renameError = ref("");
 const renameName = computed(() =>
   typeof renameTarget.value === "string"
     ? renameTarget.value.split("/").at(-1)!
@@ -60,16 +53,13 @@ const renameName = computed(() =>
 const newFolderOpen = ref(false);
 const newFolderError = ref("");
 const dropTarget = ref<HTMLElement>();
-const fileHandler = useFileHandler({ onFilesReady: upload });
+const fileHandler = useFileHandler(upload);
 const { error: fileError, openFileDialog, openDirectoryDialog } = fileHandler;
 const { isOverDropZone, isReading, error: dropError } = useDropZone(dropTarget, fileHandler);
 const view = useStorage<"grid" | "list">("tenon-media-view", "grid", undefined, {
   onError: () => {},
 });
 const list = computed(() => view.value === "list");
-const many = computed(() => !props.pick || !!props.pick.many);
-// The last clicked file or folder, where Shift+click starts its range.
-const anchor = ref<string>();
 const pickerAccept = computed(() =>
   (props.pick?.accept ?? (props.pick?.type === "image" ? ["image/*"] : [])).join(","),
 );
@@ -89,7 +79,7 @@ async function load() {
       files.some((file) => file.id === id && (props.pick || file.folder === folder.value)),
     );
   } catch (e) {
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   } finally {
     loading.value = false;
   }
@@ -97,10 +87,11 @@ async function load() {
 load();
 defineExpose({ load, renameFolder });
 
-async function renameFolder(input: string, from = folder.value) {
+/** Rejects with the files that did not move. The folder keeps its name then. */
+async function renameFolder(input: string, from = folder.value): Promise<void> {
   const to = cleanFolder(input);
-  const result = await client.media.renameFolder(from, to);
-  if (!result.failed.length) {
+  const { failed } = await client.media.renameFolder(from, to);
+  if (!failed.length) {
     localFolders.value = localFolders.value
       .map((path) =>
         path === from || path.startsWith(`${from}/`)
@@ -114,7 +105,10 @@ async function renameFolder(input: string, from = folder.value) {
     if (folder.value === from) folder.value = to;
   }
   await load();
-  return result;
+  if (failed.length)
+    throw new Error(
+      `${t("media.notMoved")} ${failed.map((file) => `${file.id}: ${file.message}`).join("; ")}`,
+    );
 }
 
 const visibleFolders = computed(() =>
@@ -130,7 +124,22 @@ const breadcrumbs = computed(() =>
     ? folder.value.split("/").map((name, i, all) => ({ name, path: all.slice(0, i + 1).join("/") }))
     : [],
 );
-const allowed = (d: MediaRead) => !props.pick || fits(props.pick, d);
+const {
+  selectedFolders,
+  selectionCount,
+  many,
+  allowed,
+  selectFile,
+  selectFolder,
+  selectAll,
+  clearSelection,
+  selectUploads,
+} = useMediaSelection({
+  selected,
+  files: currentFiles,
+  folders: visibleFolders,
+  pick: () => props.pick,
+});
 
 watch(folder, () => {
   if (!props.pick) selected.value = [];
@@ -139,27 +148,9 @@ watch(folder, () => {
 
 const isSelecting = (e: MouseEvent) => e.shiftKey || e.metaKey || e.ctrlKey;
 
-function selectFolder(path: string, e?: MouseEvent) {
-  if (e?.shiftKey) {
-    const order = visibleFolders.value.map((folder) => folder.path);
-    selectedFolders.value = selectRange(order, selectedFolders.value, anchor.value, path);
-  } else
-    selectedFolders.value = selectedFolders.value.includes(path)
-      ? selectedFolders.value.filter((folder) => folder !== path)
-      : [...selectedFolders.value, path];
-  anchor.value = path;
-}
-
 function clickFolder(path: string, e: MouseEvent) {
   if (!props.pick && isSelecting(e)) selectFolder(path, e);
   else folder.value = path;
-}
-
-function selectFile(d: MediaRead, e: MouseEvent) {
-  if (!many.value || !e.shiftKey) return choose(d);
-  const order = currentFiles.value.filter(allowed).map((file) => file.id);
-  selected.value = selectRange(order, selected.value, anchor.value, d.id);
-  anchor.value = d.id;
 }
 
 function clickFile(d: MediaRead, e: MouseEvent) {
@@ -167,21 +158,7 @@ function clickFile(d: MediaRead, e: MouseEvent) {
   else emit("open", d.id);
 }
 
-/** Pickers keep selections from other folders, so they add the folder's allowed files. */
-function selectAll() {
-  const ids = currentFiles.value.filter(allowed).map((file) => file.id);
-  if (props.pick) return void (selected.value = [...new Set([...selected.value, ...ids])]);
-  selected.value = ids;
-  selectedFolders.value = visibleFolders.value.map((folder) => folder.path);
-}
-
-function clearSelection() {
-  selected.value = [];
-  selectedFolders.value = [];
-}
-
 const focused = useActiveElement();
-const selectionCount = computed(() => selected.value.length + selectedFolders.value.length);
 // Shortcuts stay off while focus is in a dialog or sheet above the library.
 const hasFocus = computed(
   () =>
@@ -209,36 +186,19 @@ function completedFolders(action: "move" | "delete", roots: string[], destinatio
 
 function startRename(item: MediaRead | string) {
   renameTarget.value = item;
-  renameError.value = "";
   renameOpen.value = true;
 }
 
 async function renameItem(input: string) {
   const item = renameTarget.value;
-  if (!item || selectionBusy.value) return;
-  renameError.value = "";
-  selectionBusy.value = true;
-  try {
-    const filename = cleanName(input);
-    if (typeof item === "string") {
-      const parent = item.includes("/") ? item.slice(0, item.lastIndexOf("/")) : "";
-      const result = await renameFolder([parent, filename].filter(Boolean).join("/"), item);
-      if (result.failed.length) {
-        renameError.value = `${t("media.notMoved")} ${result.failed.map((file) => `${file.id}: ${file.message}`).join("; ")}`;
-        return;
-      }
-    } else {
-      await client.media.update(item.id, { filename });
-      await load();
-    }
-    renameOpen.value = false;
-  } catch (e) {
-    renameError.value =
-      (e instanceof CmsError && e.body?.errors && Object.values(e.body.errors).join("; ")) ||
-      (e as Error).message;
-  } finally {
-    selectionBusy.value = false;
+  if (!item) return;
+  const filename = cleanName(input);
+  if (typeof item === "string") {
+    const parent = item.includes("/") ? item.slice(0, item.lastIndexOf("/")) : "";
+    return renameFolder([parent, filename].filter(Boolean).join("/"), item);
   }
+  await client.media.update(item.id, { filename });
+  await load();
 }
 
 function startNewFolder() {
@@ -255,16 +215,8 @@ function newFolder(input: string) {
     newFolderOpen.value = false;
     folder.value = path;
   } catch (e) {
-    newFolderError.value = (e as Error).message;
+    newFolderError.value = errorMessage(e);
   }
-}
-
-function choose(d: MediaRead) {
-  if (!allowed(d)) return;
-  if (selected.value.includes(d.id)) selected.value = selected.value.filter((id) => id !== d.id);
-  else if (!many.value) selected.value = [d.id];
-  else selected.value = [...selected.value, d.id];
-  anchor.value = d.id;
 }
 
 // New folders exist only until their first upload, so they go with it.
@@ -273,22 +225,23 @@ const uploads = computed(() => can(schema.value.collections?.media, "create"));
 async function upload(files: Iterable<FileWithPath> | null | undefined) {
   if (!uploads.value) return;
   const uploaded = await uploadFiles(files, { folder: folder.value, rules: props.pick });
-  for (const doc of uploaded) {
-    docs.value = [doc, ...docs.value];
-    if (props.pick) choose(doc);
-  }
-  if (uploaded.length) await load();
+  if (!uploaded.length) return;
+  docs.value = [...uploaded, ...docs.value];
+  if (props.pick) selectUploads(uploaded);
+  await load();
 }
 </script>
 
 <template>
   <div
     ref="dropTarget"
+    data-testid="media-library"
     data-slot="media-library"
     class="relative flex min-h-0 min-w-0 flex-col overflow-hidden"
     :aria-busy="loading || isReading"
   >
     <div
+      data-testid="media-drop-overlay"
       v-if="isOverDropZone"
       class="border-primary bg-background/90 pointer-events-none absolute inset-0 z-20 flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-6 text-center"
       role="status"
@@ -305,8 +258,11 @@ async function upload(files: Iterable<FileWithPath> | null | undefined) {
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbPage v-if="!folder">{{ t("media.allFiles") }}</BreadcrumbPage>
+              <BreadcrumbPage v-if="!folder" data-testid="media-crumb-current">{{
+                t("media.allFiles")
+              }}</BreadcrumbPage>
               <BreadcrumbLink
+                data-testid="media-crumb"
                 v-else
                 as="button"
                 type="button"
@@ -318,8 +274,13 @@ async function upload(files: Iterable<FileWithPath> | null | undefined) {
             <template v-for="(c, i) in breadcrumbs" :key="c.path">
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage v-if="i === breadcrumbs.length - 1">{{ c.name }}</BreadcrumbPage>
+                <BreadcrumbPage
+                  v-if="i === breadcrumbs.length - 1"
+                  data-testid="media-crumb-current"
+                  >{{ c.name }}</BreadcrumbPage
+                >
                 <BreadcrumbLink
+                  data-testid="media-crumb"
                   v-else
                   as="button"
                   type="button"
@@ -334,51 +295,17 @@ async function upload(files: Iterable<FileWithPath> | null | undefined) {
       </div>
 
       <!-- A narrow header puts the actions on a row of their own, the view switch on the left. -->
-      <div class="-mr-2 flex flex-wrap items-center justify-end gap-2 @max-2xl:basis-full">
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          required
-          class="@max-2xl:mr-auto"
-          :model-value="view"
-          :aria-label="t('media.view')"
-          @update:model-value="(value) => (view = value === 'list' ? 'list' : 'grid')"
-        >
-          <ToggleGroupItem value="grid" :aria-label="t('media.grid')">
-            <Icon name="layout-grid" />
-          </ToggleGroupItem>
-          <ToggleGroupItem value="list" :aria-label="t('media.list')">
-            <Icon name="list" />
-          </ToggleGroupItem>
-        </ToggleGroup>
-        <slot name="actions" />
-        <Button
-          v-if="uploads"
-          type="button"
-          variant="outline"
-          :disabled="selectionBusy"
-          @click="startNewFolder"
-        >
-          <Icon name="folder-plus" />
-          <span class="@max-md:sr-only">{{ t("media.newFolder") }}</span>
-        </Button>
-        <DropdownMenu v-if="uploads">
-          <DropdownMenuTrigger as-child>
-            <Button type="button" :disabled="selectionBusy"
-              ><Icon name="upload" />{{ t("media.upload") }}<Icon name="chevron-down"
-            /></Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem @select="openFileDialog({ accept: pickerAccept })"
-              ><Icon name="file-plus" />{{ t("media.uploadFiles") }}</DropdownMenuItem
-            >
-            <DropdownMenuItem @select="openDirectoryDialog()"
-              ><Icon name="folder-plus" />{{ t("media.uploadFolder") }}</DropdownMenuItem
-            >
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <slot name="actions-end" />
-      </div>
+      <MediaToolbar
+        v-model:view="view"
+        :uploads="uploads"
+        :disabled="selectionBusy"
+        @new-folder="startNewFolder"
+        @upload-files="openFileDialog({ accept: pickerAccept })"
+        @upload-folder="openDirectoryDialog()"
+      >
+        <template #actions><slot name="actions" /></template>
+        <template #actions-end><slot name="actions-end" /></template>
+      </MediaToolbar>
     </header>
 
     <div
@@ -393,9 +320,14 @@ async function upload(files: Iterable<FileWithPath> | null | undefined) {
         {{ t("media.readingFiles") }}
       </p>
 
-      <div v-if="error" class="text-destructive flex items-center gap-3 text-sm" role="alert">
+      <div
+        v-if="error"
+        data-testid="media-error"
+        class="text-destructive flex items-center gap-3 text-sm"
+        role="alert"
+      >
         {{ error }}
-        <Button type="button" variant="outline" size="sm" @click="load">{{
+        <Button data-testid="media-retry" type="button" variant="outline" size="sm" @click="load">{{
           t("common.retry")
         }}</Button>
       </div>
@@ -470,6 +402,7 @@ async function upload(files: Iterable<FileWithPath> | null | undefined) {
         </ul>
       </section>
       <div
+        data-testid="media-empty"
         v-if="!loading && !error && !currentFiles.length && !visibleFolders.length"
         class="border-border flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-16 text-center"
       >
@@ -497,11 +430,10 @@ async function upload(files: Iterable<FileWithPath> | null | undefined) {
     />
     <MediaRenameDialog
       v-model:open="renameOpen"
+      v-model:busy="selectionBusy"
       :name="renameName"
       :label="t(typeof renameTarget === 'string' ? 'media.folderName' : 'media.filename')"
-      :error="renameError"
-      :busy="selectionBusy"
-      @submit="renameItem"
+      :rename="renameItem"
     />
     <MediaNewFolderDialog
       v-model:open="newFolderOpen"

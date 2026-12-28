@@ -1,5 +1,5 @@
 import { can } from "@/shared/access";
-import type { Collection, Field } from "../../../../../core/src/schema";
+import type { Collection, Field } from "@core/schema";
 
 /** What a column holds, and so how a cell shows it and which filter it offers. */
 export type ColumnKind =

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, useTemplateRef, watch } from "vue";
-import type { AdminBarContext, Mount, MountHandle } from "../../../core/src/admin/index.d.ts";
+import type { AdminBarContext, Mount, MountHandle } from "@core/admin/index.d.ts";
 
 const props = defineProps<{ mount: Mount<AdminBarContext>; ctx: AdminBarContext }>();
 const el = useTemplateRef("el");

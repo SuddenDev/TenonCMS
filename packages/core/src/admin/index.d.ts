@@ -546,10 +546,11 @@ export type AdminOptions = {
    */
   path?: `/${string}`;
   /**
-   * How collections list their documents: `"pane"` (a list next to the open document) or `"table"` (a full-width
-   * table with sorting, filters and pages). A collection's own `view` wins. Default: `"pane"`.
+   * How collections list their documents: `"pane"` (a list next to the open document), `"table"` (a full-width table
+   * with sorting, filters and pages) or `"default"` (starts with panes, and each editor can switch to the table). A
+   * collection's own `view` wins. Default: `"default"`.
    */
-  view?: "pane" | "table";
+  view?: "pane" | "table" | "default";
   /**
    * Wide logo for the top bar and the login. One logo for both, or one per place. A place without a logo shows
    * the icon and the name.

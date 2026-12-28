@@ -8,6 +8,8 @@ import { setPassword } from "../account";
 import { addPasskey, cancelled } from "../passkey";
 import AuthCard from "./AuthCard.vue";
 import PasswordInput from "./PasswordInput.vue";
+import { errorMessage } from "@/shared/api";
+import { useBusy } from "@/shared/composables/useBusy";
 
 const {
   passkey = false,
@@ -26,23 +28,14 @@ const { t } = useI18n();
 // Shows the password field. Without a passkey to offer, the password is the first choice.
 const choosingPassword = ref(password && !passkey);
 const newPassword = ref("");
-const error = ref("");
-const busy = ref(false);
+const { busy, error, run: runOne } = useBusy((e) => (cancelled(e) ? "" : errorMessage(e)));
 
 // A new account's session is fresh, as better-auth requires for adding a passkey.
-async function run(action: () => Promise<unknown>) {
-  if (busy.value) return;
-  busy.value = true;
-  error.value = "";
-  try {
+const run = (action: () => Promise<unknown>) =>
+  runOne(async () => {
     await action();
     emit("done");
-  } catch (e) {
-    if (!cancelled(e)) error.value = (e as Error).message;
-  } finally {
-    busy.value = false;
-  }
-}
+  });
 
 const createPasskey = () => run(addPasskey);
 

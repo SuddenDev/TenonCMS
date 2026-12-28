@@ -7,6 +7,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Calendar } from "@/shared/components/ui/calendar";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/shared/components/ui/native-select";
 import type { TableColumn } from "@/modules/documents/table/columns";
 import { isListOp, OPS, type FilterOp, type TableFilter } from "@/modules/documents/table/filters";
@@ -123,10 +124,10 @@ const toggle = (v: string, on: boolean | "indeterminate") =>
         data-testid="filter-search"
       />
       <div class="flex max-h-56 flex-col overflow-y-auto">
-        <label
+        <Label
           v-for="o in options"
           :key="o.value"
-          class="hover:bg-muted flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm"
+          class="hover:bg-muted cursor-pointer rounded-md px-2 py-1.5 leading-5 font-normal"
         >
           <Checkbox
             :data-testid="`filter-choice-${o.value}`"
@@ -134,7 +135,7 @@ const toggle = (v: string, on: boolean | "indeterminate") =>
             @update:model-value="toggle(o.value, $event)"
           />
           <span class="truncate">{{ o.label }}</span>
-        </label>
+        </Label>
         <p v-if="!options.length" class="text-muted-foreground px-2 py-1.5 text-sm">
           {{ t("common.noMatches") }}
         </p>

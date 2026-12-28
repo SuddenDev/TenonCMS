@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { defineAsyncComponent, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { Field } from "@/shared/api";
-import MediaLibrary from "./MediaLibrary.vue";
 import {
   Dialog,
   DialogClose,
@@ -12,6 +11,9 @@ import {
 } from "@/shared/components/ui/dialog";
 import { Button } from "@/shared/components/ui/button";
 import Icon from "@/shared/components/Icon.vue";
+
+// Only a form that opens the picker loads the library.
+const MediaLibrary = defineAsyncComponent(() => import("./MediaLibrary.vue"));
 
 /** The media library as a dialog. Opening it starts from `selected`; `select` gets the picked ids. */
 const props = defineProps<{

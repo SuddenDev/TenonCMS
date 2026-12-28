@@ -1,34 +1,31 @@
 <script setup lang="ts">
-import { inject, ref } from "vue";
+import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
-import type { ApiKeyPermissions } from "../../../../../core/src/client";
+import type { ApiKeyPermissions } from "@core/client";
 import { client } from "@/shared/api";
-import UserPane from "@/modules/users/components/UserPane.vue";
+import DetailPane from "@/shared/components/pane/DetailPane.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/components/ui/field";
 import { Input } from "@/shared/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/shared/components/ui/native-select";
 import PermissionGrid from "../components/PermissionGrid.vue";
-import { EXPIRY_DAYS, apiKeysKey, gridGroups } from "../api-keys";
+import { EXPIRY_DAYS, injectApiKeys, gridGroups } from "../api-keys";
+import { useBusy } from "@/shared/composables/useBusy";
 
 const { t } = useI18n();
 const router = useRouter();
-const ctx = inject(apiKeysKey)!;
+const ctx = injectApiKeys();
 
 const groups = gridGroups();
 const name = ref("");
 const permissions = ref<ApiKeyPermissions>({});
 const days = ref<(typeof EXPIRY_DAYS)[number]>(90);
-const error = ref("");
-const busy = ref(false);
+const { busy, error, run } = useBusy();
 
-async function submit() {
-  if (busy.value) return;
-  busy.value = true;
-  error.value = "";
-  try {
+const submit = () =>
+  run(async () => {
     const key = await client.apiKeys.create({
       name: name.value,
       permissions: permissions.value,
@@ -37,16 +34,11 @@ async function submit() {
     await ctx.load();
     await router.push(`/api-keys/${key.id}`);
     ctx.showKey(key);
-  } catch (e) {
-    error.value = (e as Error).message;
-  } finally {
-    busy.value = false;
-  }
-}
+  });
 </script>
 
 <template>
-  <UserPane :title="t('apiKeys.new')" :kind="t('apiKeys.key')" back="/api-keys" wide>
+  <DetailPane :title="t('apiKeys.new')" :kind="t('apiKeys.key')" back="/api-keys" wide>
     <Card>
       <CardContent>
         <form :aria-busy="busy" @submit.prevent="submit">
@@ -86,5 +78,5 @@ async function submit() {
         </form>
       </CardContent>
     </Card>
-  </UserPane>
+  </DetailPane>
 </template>

@@ -32,6 +32,7 @@ async function send(
     vary?: string;
     cookie?: string;
     path?: string;
+    hookHeaders?: Record<string, string>;
   },
   rendered = true,
   cms: object = makeCms({ maxAge: 600 }),
@@ -64,7 +65,8 @@ async function send(
   };
 
   if (rendered) {
-    const response = { body, statusCode: 200, headers: { "content-type": "text/html" } };
+    const headers = "hookHeaders" in answer ? answer.hookHeaders : { "content-type": "text/html" };
+    const response = { body, statusCode: 200, headers };
     (listeners["render:response"] as ((...args: unknown[]) => void) | undefined)?.(response, {
       event,
     });
@@ -81,6 +83,21 @@ describe("nitroPageCache", () => {
 
     expect(header).toBe("MISS");
     expect((await store.get("https://site.test/about?k=1"))!.body).toBe("<h1>Hi</h1>");
+  });
+
+  it("stores a page whose content type is only on the event, as in Nuxt 4.6.0", async () => {
+    const key = "https://site.test/about?k=1";
+    const { store, header } = await send({
+      key,
+      contentType: "text/html;charset=utf-8",
+      hookHeaders: undefined,
+    });
+
+    expect(header).toBe("MISS");
+    expect((await store.get(key))!.headers).toContainEqual([
+      "content-type",
+      "text/html;charset=utf-8",
+    ]);
   });
 
   it("does not store the error page, which Nuxt renders with a 200 in a request of its own", async () => {

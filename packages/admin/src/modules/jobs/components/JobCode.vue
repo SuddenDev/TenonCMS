@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { useClipboard } from "@vueuse/core";
 import { useI18n } from "vue-i18n";
+import { toast } from "vue-sonner";
+import { errorMessage } from "@/shared/api";
+import { useCopy } from "@/shared/composables/useCopy";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 
-const props = defineProps<{ title: string; value: string }>();
+defineProps<{ title: string; value: string }>();
 const { t } = useI18n();
-const { copy, copied } = useClipboard({ source: () => props.value });
+const { copy, copied } = useCopy();
 </script>
 
 <template>
@@ -19,7 +21,7 @@ const { copy, copied } = useClipboard({ source: () => props.value });
         size="icon-sm"
         :aria-label="t('common.copy')"
         :title="t('common.copy')"
-        @click="copy()"
+        @click="copy(value).catch((e) => toast.error(errorMessage(e)))"
       >
         <Icon :name="copied ? 'check' : 'copy'" />
       </Button>

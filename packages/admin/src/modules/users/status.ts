@@ -1,4 +1,4 @@
-import type { Invite } from "../../../../core/src/client";
+import type { Invite } from "@core/client";
 
 /** A user as better-auth's `/admin/list-users` returns it. */
 export type AdminUser = {

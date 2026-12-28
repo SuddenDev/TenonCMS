@@ -13,7 +13,7 @@ type FindQuery = ReadQuery & {
 /** The reads of published content in {@link Client}. */
 export type ReadClient<C extends { schema: Schema } = RegisteredCms> = Pick<
   Client<C>,
-  "find" | "findOne" | "findById" | "count" | "getGlobal" | "localization"
+  "find" | "findOne" | "findById" | "count" | "countNested" | "getGlobal" | "localization"
 >;
 
 /**
@@ -53,6 +53,16 @@ export function readMethods(request: Request) {
           fallback,
         })
       ).count,
+
+    countNested: async (
+      name: string,
+      ids: readonly string[],
+      { locale, fallback }: Pick<ReadQuery, "locale" | "fallback"> = {},
+    ) => {
+      if (!ids.length) return {};
+      const query = { id: [...ids], locale, fallback };
+      return (await request("GET", `${collection(name)}/nested-counts`, undefined, query)).counts;
+    },
 
     findById: (name: string, id: string, options: ReadQuery = {}) =>
       request(

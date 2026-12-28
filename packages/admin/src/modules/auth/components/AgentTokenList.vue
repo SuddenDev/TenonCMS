@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { AGENT_TOKEN_DAYS, DAY_IN_SECONDS } from "../../../../../core/src/agent-tokens/types";
+import { AGENT_TOKEN_DAYS, DAY_IN_SECONDS } from "@core/agent-tokens/types";
 import { client, type AgentToken, type NewAgentToken } from "@/shared/api";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
@@ -16,10 +16,14 @@ import {
 } from "@/shared/components/ui/item";
 import { NativeSelect, NativeSelectOption } from "@/shared/components/ui/native-select";
 import { Switch } from "@/shared/components/ui/switch";
-import KeyDialog from "@/modules/api-keys/components/KeyDialog.vue";
+import { Label } from "@/shared/components/ui/label";
+import CopyDialog from "@/shared/components/CopyDialog.vue";
+import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { useAgentList } from "../composables/useAgentList";
+import { formatDate } from "@/shared/utils";
 
 const { t, locale } = useI18n();
+const { timeZone } = useTimeZone();
 const {
   items: tokens,
   admin,
@@ -49,8 +53,7 @@ const revoke = (token: AgentToken) => {
   run(() => client.agentTokens.revoke(token.id));
 };
 
-const date = (iso: string) =>
-  new Date(iso).toLocaleDateString(locale.value, { dateStyle: "medium" });
+const date = (iso: string) => formatDate(iso, locale.value, timeZone.value);
 
 function details(token: AgentToken) {
   const expired = Date.parse(token.expiresAt) < Date.now();
@@ -71,10 +74,10 @@ function details(token: AgentToken) {
 
 <template>
   <div class="grid gap-3">
-    <label v-if="admin" class="flex items-center gap-2 text-sm">
+    <Label v-if="admin" class="leading-5 font-normal">
       <Switch v-model="everyUser" data-testid="agent-token-all" @update:model-value="reload" />
       {{ t("account.agents.allUsers") }}
-    </label>
+    </Label>
     <ItemGroup v-if="tokens.length" class="gap-2">
       <Item
         v-for="token in tokens"
@@ -132,13 +135,16 @@ function details(token: AgentToken) {
       </Button>
     </form>
     <p v-if="error" role="alert" class="text-destructive text-sm">{{ error }}</p>
-    <KeyDialog
+    <CopyDialog
       v-if="created"
       v-model:open="secretOpen"
-      :name="created.name"
-      :secret="created.token"
+      class="w-full max-w-100"
       :title="t('account.agents.secretTitle', { name: created.name })"
-      :text="t('account.agents.secretText')"
-    />
+      :value="created.token"
+      mono
+      test-id="key-secret"
+    >
+      {{ t("account.agents.secretText") }}
+    </CopyDialog>
   </div>
 </template>

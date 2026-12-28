@@ -5,7 +5,7 @@ import { client, CmsError, schema, type Session } from "@/shared/api";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { i18n, useAdminLocale } from "@/shared/i18n";
 import { sessionKey } from "@/shared/options";
-import { cleanup as cleanupAdmin, render, loadViews } from "./render";
+import { cleanup as cleanupAdmin, render, loadViews } from "@/tests/render";
 import UserSettings from "./UserSettings.vue";
 
 beforeAll(loadViews);
@@ -23,11 +23,10 @@ beforeEach(() => {
   accounts = [{ providerId: "credential" }];
   status = { password: true, passkeys: false };
   user.value = { id: "u", name: "Admin", email: "admin@example.com" } as Session["user"];
-  request
-    .mockReset()
-    .mockImplementation(async (path: string) =>
-      path === "/auth/list-accounts" ? accounts : path === "/auth-status" ? status : {},
-    );
+  request.mockReset().mockImplementation(async (path: string) => {
+    if (path === "/auth/list-accounts") return accounts;
+    return path === "/auth-status" ? status : {};
+  });
   vi.spyOn(client, "request").mockImplementation(request);
 });
 afterEach(() => {

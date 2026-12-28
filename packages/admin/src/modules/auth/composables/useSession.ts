@@ -1,7 +1,7 @@
 import { configureKey } from "@/shared/options";
 import { inject, onMounted, onUnmounted, ref, watch } from "vue";
-import { client, schema, type Session } from "@/shared/api";
-import { linkBlocks } from "../../../../../core/src/schema/config/link-blocks";
+import { client, schema, type Session, errorMessage } from "@/shared/api";
+import { linkBlocks } from "@core/schema/config/link-blocks";
 import { readPerspective } from "@/shared/composables/usePerspective";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { localeShown, useAdminLocale } from "@/shared/i18n";
@@ -30,7 +30,7 @@ export function useSession() {
     try {
       if (session?.user && s?.admin) await configure(s.admin);
     } catch (e) {
-      error.value = (e as Error).message;
+      error.value = errorMessage(e);
       loading.value = false;
       return;
     }

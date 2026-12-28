@@ -92,6 +92,7 @@ describe("fillMarkers", () => {
 
   it("reads Nuxt's useRuntimeConfig()", () => {
     const text = fillMarkers(config, "tenon.config.ts", parts, { runtimeConfig: true });
+    expect(text).toContain('import { useRuntimeConfig } from "nuxt/server";');
     expect(text).toContain("\n\nconst config = useRuntimeConfig();\n\nexport default");
     expect(text).toContain(
       "url: config.databaseUrl, authToken: config.databaseAuthToken || undefined",

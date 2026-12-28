@@ -143,3 +143,15 @@ it("resolves packaged plugin references through package exports", async () => {
     await server.close();
   }
 });
+
+it("leaves Nuxt's own entries alone, which Nuxt refuses to resolve in a browser build", async () => {
+  const root = await tempProject({
+    "tenon.config.ts": `import { useRuntimeConfig } from 'nuxt/server'; export default useRuntimeConfig();`,
+  });
+  const resolved: string[] = [];
+  await collectClientRefs(root, [join(root, "tenon.config.ts")], async (id) => {
+    resolved.push(id);
+    return null;
+  });
+  expect(resolved).toEqual([]);
+});

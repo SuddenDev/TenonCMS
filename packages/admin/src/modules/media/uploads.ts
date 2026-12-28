@@ -1,6 +1,6 @@
 import { markRaw, reactive } from "vue";
 import { toast } from "vue-sonner";
-import { client, type MediaRead } from "@/shared/api";
+import { client, type MediaRead, errorMessage } from "@/shared/api";
 import { i18n } from "@/shared/i18n";
 import { fits, type MediaRules } from "./media";
 import type { FileWithPath } from "./composables/useFileHandler";
@@ -98,11 +98,7 @@ async function uploadFile(file: FileWithPath, upload: Upload, folder: string, ru
   } catch (cause) {
     upload.status = upload.controller.signal.aborted ? "canceled" : "failed";
     upload.error =
-      upload.status === "canceled"
-        ? i18n.global.t("media.canceled")
-        : cause instanceof Error
-          ? cause.message
-          : String(cause);
+      upload.status === "canceled" ? i18n.global.t("media.canceled") : errorMessage(cause);
     if (upload.status === "failed")
       toast.error(i18n.global.t("media.uploadFailed", { name: upload.name }), {
         description: upload.error,

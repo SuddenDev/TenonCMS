@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createApp, nextTick, ref, type App } from "vue";
 import { client, CmsError, type ConnectedAgent, type Session } from "@/shared/api";
+import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { i18n } from "@/shared/i18n";
 import { sessionKey } from "@/shared/options";
 import ConnectedAgentList from "./ConnectedAgentList.vue";
@@ -22,6 +23,7 @@ const user = ref<Session["user"] | null>(null);
 
 beforeEach(() => {
   i18n.global.locale.value = "en";
+  useTimeZone().preferred.value = null;
   agents = [agent()];
   user.value = { id: "u", name: "Admin", email: "admin@example.com", role: "admin" } as never;
   vi.spyOn(client.connectedAgents, "list").mockImplementation(async (options) =>
@@ -109,4 +111,13 @@ it("has no control for every user's agents for an editor", async () => {
   await mount();
   await vi.waitFor(() => expect(rows()).toHaveLength(1));
   expect(all("connected-agent-all")).toHaveLength(0);
+});
+
+it("shows the day an agent connected in the user's time zone and language", async () => {
+  useTimeZone().preferred.value = "Pacific/Kiritimati";
+  agents = [agent({ connectedAt: "2026-12-01T12:00:00.000Z" })];
+  await mount();
+  await vi.waitFor(() => expect(rows()[0]).toContain("Dec 2, 2026"));
+  i18n.global.locale.value = "de";
+  await vi.waitFor(() => expect(rows()[0]).toContain("02.12.2026"));
 });

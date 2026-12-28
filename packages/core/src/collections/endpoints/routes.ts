@@ -4,6 +4,7 @@ import type { Core } from "../../cms/runtime/types.ts";
 import { findEndpoint } from "./find.endpoint.ts";
 import { findByIdEndpoint } from "./find-by-id.endpoint.ts";
 import { countEndpoint } from "./count.endpoint.ts";
+import { countNestedEndpoint } from "./count-nested.endpoint.ts";
 import { createEndpoint } from "./create.endpoint.ts";
 import { previewUrlEndpoint } from "./preview-url.endpoint.ts";
 import { updateEndpoint } from "./update.endpoint.ts";
@@ -21,10 +22,11 @@ import { reorderEndpoint } from "./reorder.endpoint.ts";
 /** Public reads, writes behind the access rules, and protected preview URLs. */
 export function collectionsRoutes(core: Core) {
   return {
-    // `/count` MUST come before `/:id`.
+    // `/count` and `/nested-counts` MUST come before `/:id`.
     reads: new Hono<Env>()
       .route("/", findEndpoint(core))
       .route("/", countEndpoint(core))
+      .route("/", countNestedEndpoint(core))
       .route("/", findByIdEndpoint(core)),
     writes: new Hono<Env>()
       .route("/", createEndpoint(core))

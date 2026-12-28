@@ -10,7 +10,7 @@ import { hookArgs } from "./hook-args.ts";
 /**
  * Runs the `afterChange` or `afterDelete` hooks of a change of published content, then gives the content a new
  * version in the same transaction. A write that changes what published reads return MUST end here, or MUST call
- * `bumpContentVersion()` itself. Draft saves do neither.
+ * `bumpContentVersion()` itself. Draft saves do neither, unless they change the custom order.
  * @returns The document after the last hook.
  */
 export async function runChangeHooks<D>(

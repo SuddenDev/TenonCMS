@@ -83,6 +83,7 @@ export default {
     retry: "Retry",
     save: "Save",
     saved: "Saved",
+    unsaved: "Some edits are not saved. Continue anyway?",
     untitled: "(untitled)",
   },
   actions: {
@@ -151,8 +152,6 @@ export default {
     noPasskeys: "No passkeys yet.",
     removePasskey: "Remove {name}",
     removePasskeyConfirm: "Are you sure that you want to remove the passkey `{name}`?",
-    removePasskeyText:
-      "The passkey will be removed from this account. You will no longer be able to sign in with this device.",
     addedOn: "Added {date}",
     signInStep: {
       title: "How do you want to sign in?",
@@ -371,6 +370,9 @@ export default {
     preparing: "Preparing…",
     uploading: "Uploading… {percent} %",
     importing: "Importing…",
+    leave: "Leave this page",
+    leaveText:
+      "The import is still running and goes on. Keep this browser tab open until a message says that it is done.",
     restoreAction: "Import",
     confirmTitle: "Import this file?",
     confirm: {
@@ -473,7 +475,76 @@ export default {
     empty: "No settings yet.",
     select: "Select a setting",
   },
+  nested: {
+    group: "Nesting",
+    add: "Add nested",
+    addItem: "Add {item}",
+    view: "View nested",
+    viewItems: "View {items}",
+    count: "{count} nested",
+    countItems: "{count} {singular} | {count} {plural}",
+    empty: "No nested documents yet.",
+    emptyItems: "No {items} yet.",
+    missing: "This level does not exist, or you do not have access to it.",
+    levels: "Search in",
+    currentLevel: "Current level",
+    allLevels: "All levels",
+    otherMatches: "{count} more match in other levels | {count} more matches in other levels",
+    show: "Show",
+    inside: "In {title}",
+    level: "Level {n}",
+    more: "Show more",
+    moved: 'Moved under "{title}"',
+    movedTop: "Moved to the top level",
+    top: "Top level",
+    moveUntranslated:
+      '"{title}" has no {language} version yet. Save it in {language} first, then move it.',
+    movedDraft: "The move is a draft. Publish the document to put it live.",
+    moveUnsavedEdits: '"{title}" has edits that are not saved. Save them first, then move it.',
+    publishUnsavedEdits:
+      '"{title}" has edits that are not saved. Save them first, then publish it.',
+    movedDraftMore: "The document also has other unpublished changes. They go live too.",
+    published: '"{title}" is published',
+    publishChanged:
+      '"{title}" changed after the move. Open it, check the changes and publish it there.',
+    hasNested: "It has nested documents. Delete or move them first.",
+    move: "Move",
+    moveText: 'Move it from "{from}" to "{to}"?',
+    moveNested:
+      "Its {count} nested document moves with it. | Its {count} nested documents move with it.",
+    moveToTop: 'Move it from "{from}" to the top level?',
+    moveFromTop: 'Move it from the top level to "{to}"?',
+    replaceOrder: "Replace the order of this level",
+    replaceOrderText:
+      "Moving a document here saves the order of this list as the custom order of this level. Other levels keep theirs.",
+    needed: {
+      published:
+        "{count} nested document is still published. Unpublish it or move it to another parent first. | {count} nested documents are still published. Unpublish them or move them to another parent first.",
+      version:
+        "{count} nested document still has a version in this language. Remove it or move it to another parent first. | {count} nested documents still have a version in this language. Remove them or move them to another parent first.",
+    },
+    parent: {
+      saveFirst: "Save the parent first",
+      publishFirst: "Publish the parent first",
+      unsaved:
+        '"{title}" has no {language} version yet. Save it in {language} first, then continue here.',
+      unpublished:
+        '"{title}" is not published yet. You can save drafts here and publish them after it.',
+      unpublishedLocale:
+        '"{title}" is not published in {language} yet. You can save drafts here and publish them after it.',
+      open: "Open parent",
+      tooDeep: '"{title}" cannot hold it, because only {max} levels are allowed.',
+      moveUnsaved:
+        '"{title}" has no {language} version yet. Save it in {language} first, then move this document there.',
+      moveUnpublished:
+        '"{title}" is not published yet. Publish it first, then move this document there.',
+      moveUnpublishedLocale:
+        '"{title}" is not published in {language} yet. Publish it first, then move this document there.',
+    },
+  },
   documents: {
+    tableView: "Switch to table view",
+    paneView: "Switch to pane view",
     actions: "Document actions",
     document: "Document",
     duplicate: "Duplicate",
@@ -481,7 +552,6 @@ export default {
     notPublished: "Not published yet",
     unpublishedChanges: "Unpublished changes",
     noDraft: "No unpublished changes",
-    perspectiveUnsaved: "Could not save pending edits. Retry before switching perspective.",
 
     selectDate: "Select date",
     selectDateTime: "Select date and time",
@@ -583,7 +653,6 @@ export default {
     attempts: "Attempts",
     createdBy: "Created by",
     lastError: "Last error",
-    actions: "Actions",
     details: "Details",
     document: "Document",
     locale: "Locale",
@@ -805,7 +874,6 @@ export default {
     removeText: "Its content is deleted, published or not. The other languages stay.",
     removeTitle: "Remove the {locale} translation?",
     removeTranslation: "Remove translation",
-    unsaved: "The last edit could not be saved. Switch anyway?",
   },
   versions: {
     back: "Back to document",
@@ -893,12 +961,9 @@ export default {
     folderName: "Folder name",
     folders: "Folders",
     itemCount: "No items | 1 item | {count} items",
-    library: "Library",
     missingFile: "Missing file",
-    moveFolder: "Move this folder to",
     newFolder: "New folder",
     notAllowed: "Not allowed for this field",
-    notAllowedHere: "{name} is not allowed here",
     notFound: "Not found",
     notMoved: "Some files did not move. Rename again to retry.",
     previewsCreated:

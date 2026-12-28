@@ -22,3 +22,14 @@ it("reads rich text as JSON, unless a read asks for HTML", async () => {
   await client.findById("posts", "1", { richtext: "html" });
   expect(urls.at(-1)).toContain("richtext=html");
 });
+
+it("reads the message of a thrown value and the field messages of a 400", async () => {
+  const { CmsError, errorMessage, fieldErrors } = await import("@/shared/api");
+  const invalid = new CmsError(400, { message: "Invalid", errors: { title: "Required", slug: 7 } });
+
+  expect(errorMessage(invalid)).toBe("Invalid");
+  expect(errorMessage("offline")).toBe("offline");
+  expect(fieldErrors(invalid)).toEqual(["Required", "7"]);
+  expect(fieldErrors(new CmsError(409, { message: "Conflict" }))).toEqual([]);
+  expect(fieldErrors(new Error("offline"))).toEqual([]);
+});

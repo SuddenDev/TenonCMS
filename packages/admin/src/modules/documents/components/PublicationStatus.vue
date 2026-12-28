@@ -3,8 +3,8 @@ import { computed, ref } from "vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { useI18n } from "vue-i18n";
-import type { Job } from "../../../../../core/src/jobs/types";
-import { groupSchedules } from "@/modules/jobs/jobs";
+import type { Job } from "@core/jobs/types";
+import { groupSchedules } from "@/modules/documents/schedules";
 import { useLocale } from "@/shared/composables/useLocale";
 import { usePerspective } from "@/shared/composables/usePerspective";
 import { localeLabel } from "@/shared/locale";
@@ -14,10 +14,12 @@ import { Button } from "@/shared/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent } from "@/shared/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 
-// `scheduled`: the queued publishes and unpublishes of the document. A clock joins the row, and hovering it lists them.
+// `compact`: dots without labels, one above the other. `inline`: side by side, each in a place of its own, so the dots of
+// a table line up. `scheduled`: the queued publishes and unpublishes of the document. A clock joins the row, and hovering it lists them.
 const props = defineProps<{
   doc: Record<string, unknown>;
   compact?: boolean;
+  inline?: boolean;
   missing?: boolean;
   scheduled?: Job[];
 }>();
@@ -83,14 +85,14 @@ const scheduleText = computed(() =>
   schedules.value.map((s) => (s.detail ? `${s.label} (${s.detail})` : s.label)).join(". "),
 );
 const dot =
-  "size-1.5 shrink-0 rounded-full data-[status=published]:bg-emerald-500 data-[status=drafts]:border data-[status=drafts]:data-[exists=true]:bg-amber-500 data-[status=drafts]:border-amber-500";
+  "size-1.5 shrink-0 rounded-full data-[status=published]:bg-published data-[status=drafts]:border data-[status=drafts]:data-[exists=true]:bg-draft data-[status=drafts]:border-draft";
 </script>
 
 <template>
   <Popover v-model:open="open">
     <PopoverAnchor v-if="compact" as-child>
       <span
-        class="inline-flex min-h-6 min-w-6 shrink-0 items-center justify-end gap-2 rounded-sm"
+        class="inline-flex min-h-6 min-w-4 shrink-0 items-center justify-center gap-1.5 rounded-sm"
         tabindex="0"
         role="img"
         :aria-label="
@@ -103,21 +105,29 @@ const dot =
         @focus="show"
         @blur="close()"
       >
-        <Icon v-if="schedules.length" name="clock" class="text-scheduled text-[10px]" />
-        <span
-          v-if="draft"
-          :class="dot"
-          data-status="drafts"
-          :data-exists="!!draft"
-          aria-hidden="true"
+        <Icon
+          v-if="schedules.length"
+          name="clock"
+          :class="['text-scheduled text-[10px]', inline && 'order-last']"
         />
-        <span
-          v-if="published"
-          :class="dot"
-          data-status="published"
-          :data-exists="!!published"
-          aria-hidden="true"
-        />
+        <span :class="['flex', inline ? 'gap-2' : 'flex-col gap-1']">
+          <span
+            v-if="draft"
+            :class="dot"
+            data-status="drafts"
+            :data-exists="!!draft"
+            aria-hidden="true"
+          />
+          <span v-else-if="inline" class="size-1.5" />
+          <span
+            v-if="published"
+            :class="dot"
+            data-status="published"
+            :data-exists="!!published"
+            aria-hidden="true"
+          />
+          <span v-else-if="inline" class="size-1.5" />
+        </span>
       </span>
     </PopoverAnchor>
     <span v-else class="inline-flex shrink-0 items-center gap-1" role="group">
@@ -131,10 +141,10 @@ const dot =
             :class="
               perspective === status.value
                 ? {
-                    'border-amber-500/30 bg-amber-500/15 text-amber-600 dark:text-amber-300':
+                    'border-draft/30 bg-draft/15 text-warning':
                       status.value === 'drafts' && status.exists,
                     'border-border bg-border': status.value === 'drafts' && !status.exists,
-                    'border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300':
+                    'border-published/30 bg-published/15 text-success':
                       status.value === 'published',
                   }
                 : 'border-border text-muted-foreground'

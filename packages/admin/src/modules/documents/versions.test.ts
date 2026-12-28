@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Fields } from "../../../../core/src/schema";
+import type { Fields } from "@core/schema";
 import { changedKeys, groupByTime, timeGroup } from "./versions";
 
 const fields = {

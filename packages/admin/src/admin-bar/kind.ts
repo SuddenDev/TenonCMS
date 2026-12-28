@@ -1,4 +1,4 @@
-import type { AdminBarItem } from "../../../core/src/admin/index.d.ts";
+import type { AdminBarItem } from "@core/admin/index.d.ts";
 
 /**
  * An item as the CMS sends it. `builtIn` is internal: core sets it on its own built-in stubs, and a registration

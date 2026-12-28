@@ -1,32 +1,27 @@
 <script setup lang="ts">
-import { useDebounceFn } from "@vueuse/core";
-import { computed, inject, nextTick, provide, ref, shallowRef, watch } from "vue";
+import { computed, nextTick, provide, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { client, schema, type Fields } from "@/shared/api";
-import { focusKey } from "@/modules/documents/fields";
+import { focusKey } from "@/modules/documents/context";
 import { useRefs } from "@/modules/documents/composables/useRefs";
 import DocPane from "@/modules/documents/components/DocPane.vue";
-import GlobalEdit from "@/modules/documents/views/GlobalEdit.vue";
-import { Icon, useLocale } from "@/shared";
+import GlobalPane from "@/modules/documents/components/GlobalPane.vue";
+import { useLocale } from "@/shared/composables/useLocale";
+import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import WithTooltip from "@/shared/components/WithTooltip.vue";
-import { resolveDraft } from "@/modules/preview/draft-documents";
-import { createRichtextRenderer } from "@/modules/preview/render-richtext";
-import { registryKey } from "@/shared/options";
 import { editPath } from "@/modules/preview/edit-path";
-import type { LinkReference, LinkResolution } from "../../../../../core/src/links/config/types";
-import { linkKey } from "../../../../../core/src/links/runtime/value";
 import PageDocuments from "@/modules/preview/components/PageDocuments.vue";
 import PreviewPane from "@/modules/preview/components/PreviewPane.vue";
 import { routedDocument, type PageDocument } from "@/modules/preview/page-rows";
 import {
   excluded,
   type PageMessage,
-  safeUrl,
-  siteUrl,
   usePreviewChannel,
 } from "@/modules/preview/composables/usePreviewChannel";
+import { useDraftBroadcast } from "@/modules/preview/composables/useDraftBroadcast";
+import { safeUrl, siteUrl } from "@/shared/site-url";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -51,7 +46,7 @@ const active = computed(() => localeOf(name.value, !id.value));
 // The document and language the form edits. A request started for another one is dropped.
 const scope = computed(() => `${key.value}:${active.value ?? ""}`);
 const saved = (collection: string, id: string, global = false) => {
-  documents = new Map();
+  forgetDocuments();
   const l = localeOf(collection, global);
   send({ type: "saved", collection, id, ...(l && { locale: l }) });
 };
@@ -125,6 +120,14 @@ async function follow(documents: PageDocument[]) {
   });
 }
 const isRouted = (d: PageDocument) => !!schema.value.collections?.[d.collection]?.preview;
+const { broadcast, forgetDocuments } = useDraftBroadcast({
+  name,
+  id,
+  fields,
+  draft,
+  localeOf,
+  send,
+});
 
 // The page learns which entries edit mode leaves alone with every `mode` message.
 const sendMode = () => send({ type: "mode", edit: edit.value, exclude: excluded() });
@@ -170,70 +173,18 @@ function navigate(value: string) {
   frame.value++;
 }
 
-// A save that changes the document's URL moves the page there. Otherwise the page refetches what it shows.
+// The page refetches what it shows, in the frame and in every tab. A save that changes the document's URL also moves the
+// frame there. Tabs stay on their page.
 // The page MAY show the URL in another spelling or have followed the document already, so both URLs count.
 async function savedMain(doc?: Record<string, unknown>) {
   stored.value = doc;
+  saved(name.value, id.value);
   const at = scope.value;
   const next =
     entry.value?.preview && doc ? safeUrl(await previewUrl(doc).catch(() => null)) : null;
   if (at !== scope.value) return;
   if (next && next !== url.value && next !== href.value) navigate(next);
-  else saved(name.value, id.value);
 }
-
-// Image, file and relation fields go out as their documents, read like a page reads them, in the target's language.
-// Links go out with their `href` and `title`. Saves clear the cache, because a document MAY have changed.
-let documents = new Map<string, Promise<unknown>>();
-const loadDocument = (collection: string, id: string) => {
-  const l = localeOf(collection);
-  const key = `${collection}:${id}:${l ?? ""}`;
-  if (!documents.has(key))
-    documents.set(
-      key,
-      client.findById(collection, id, { locale: l, richtext: schema.value.richtext }),
-    );
-  return documents.get(key)!;
-};
-const resolveLink = (reference: LinkReference) => {
-  const key = `link:${linkKey(reference)}:${reference.deleted ?? ""}:${locale.value}`;
-  if (!documents.has(key))
-    documents.set(
-      key,
-      client.links
-        .resolve([reference], { locale: locale.value })
-        .then(([resolved]) => resolved)
-        .catch(() => ({ href: null, broken: true })),
-    );
-  return documents.get(key) as Promise<LinkResolution>;
-};
-
-const toHtml = createRichtextRenderer(inject(registryKey, {}));
-
-let sent = 0;
-const broadcast = useDebounceFn(async () => {
-  if (!name.value || !draft.value) return;
-  const n = ++sent;
-  const at = scope.value;
-  const html: Record<string, string> = {};
-  const data = await resolveDraft(
-    fields.value,
-    draft.value,
-    loadDocument,
-    resolveLink,
-    async (document, path) => void (html[path] = await toHtml(document)),
-  );
-  if (n !== sent || at !== scope.value) return;
-  // The form state holds Vue proxies, which `postMessage` cannot clone.
-  send({
-    type: "draft",
-    collection: name.value,
-    id: id.value,
-    data: JSON.parse(JSON.stringify(data)),
-    richtext: { output: schema.value.richtext ?? "html", html },
-    ...(active.value && { locale: active.value }),
-  });
-}, 50);
 
 // A document without `preview`, like an author, is edited on the page that shows now.
 function change(data: Record<string, unknown>) {
@@ -273,6 +224,7 @@ function close() {
       handle="left"
       :grow="false"
       storage-key="preview-side"
+      data-testid="preview-editor"
       @change="change"
       @saved="savedMain"
       @deleted="router.push('/presentation')"
@@ -293,14 +245,16 @@ function close() {
       :open="openAt(i)"
       closable
       previewing
+      data-testid="preview-reference"
       @saved="saved(r.collection, r.id)"
       @close="closeAt(i)"
       @deleted="closeAt(i)"
     />
   </template>
-  <GlobalEdit
+  <GlobalPane
     v-else-if="isGlobal"
     :key="key"
+    :name="name"
     previewing
     :min="300"
     :max="Infinity"
@@ -308,6 +262,7 @@ function close() {
     handle="left"
     :grow="false"
     storage-key="preview-side"
+    data-testid="preview-editor"
     @change="change"
     @saved="saved(name, '', true)"
   >
@@ -318,7 +273,7 @@ function close() {
         </Button>
       </WithTooltip>
     </template>
-  </GlobalEdit>
+  </GlobalPane>
   <PageDocuments
     v-else
     :documents="onPage"

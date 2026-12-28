@@ -347,3 +347,24 @@ describe("import", () => {
     });
   });
 });
+
+describe("custom order", () => {
+  // A Durable Object binds at most 100 parameters per query.
+  it("takes a new order for a level of more than 100 documents", async () => {
+    await inCms(fresh(), async (cms) => {
+      const parent = await cms.create("sections", { title: "Parent" });
+      const ids: string[] = [];
+      for (let i = 0; i < 110; i++) {
+        const title = `S${String(i).padStart(3, "0")}`;
+        ids.push((await cms.create("sections", { title, parent: parent.id })).id);
+      }
+
+      await cms.reorder("sections", ids[109]!, { before: ids[0]! }, { sort: "title" });
+
+      const level = await cms.find("sections", { where: { parent: parent.id } });
+      expect(level.slice(0, 3).map((d) => d.title)).toEqual(["S109", "S000", "S001"]);
+      const counts = await cms.countNested("sections", [parent.id, ...ids.slice(0, 99)]);
+      expect(counts[parent.id]).toBe(110);
+    });
+  }, 30_000);
+});

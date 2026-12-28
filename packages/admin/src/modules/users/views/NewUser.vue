@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { inject, ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
@@ -11,21 +11,28 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/compon
 import { Input } from "@/shared/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import RoleSelect from "../components/RoleSelect.vue";
-import UserPane from "../components/UserPane.vue";
-import { adminUrl, createUser, sendingInvite, usersKey } from "../users";
+import DetailPane from "@/shared/components/pane/DetailPane.vue";
+import { createUser, sendingInvite, injectUsers } from "../users";
+import { adminUrl } from "@/shared/options";
+import { useBusy } from "@/shared/composables/useBusy";
 
 const { t } = useI18n();
 const router = useRouter();
-const ctx = inject(usersKey)!;
+const ctx = injectUsers();
 
 // `invite`: the user chooses a name and password from a link. `create`: the admin sets both.
 const mode = ref<"invite" | "create">("invite");
+const inviteDescription = computed(() =>
+  t(schema.value.email ? "users.inviteByEmail" : "users.inviteByLink"),
+);
+const inviteLabel = computed(() =>
+  t(schema.value.email ? "users.sendInvite" : "users.createInvite"),
+);
 const email = ref("");
 const name = ref("");
 const password = ref("");
 const role = ref("editor");
-const error = ref("");
-const busy = ref(false);
+const { busy, error, run } = useBusy();
 
 async function invite() {
   const body = { email: email.value, role: role.value, url: adminUrl(router, "/invite") };
@@ -48,22 +55,11 @@ async function create() {
   toast.success(t("users.created", { name: user.name }));
 }
 
-async function submit() {
-  if (busy.value) return;
-  busy.value = true;
-  error.value = "";
-  try {
-    await (mode.value === "invite" ? invite() : create());
-  } catch (e) {
-    error.value = (e as Error).message;
-  } finally {
-    busy.value = false;
-  }
-}
+const submit = () => run(() => (mode.value === "invite" ? invite() : create()));
 </script>
 
 <template>
-  <UserPane :title="t('users.new')" :kind="t('users.user')">
+  <DetailPane back="/users" :title="t('users.new')" :kind="t('users.user')">
     <Card>
       <CardContent>
         <form :aria-busy="busy" @submit.prevent="submit">
@@ -77,11 +73,7 @@ async function submit() {
               </TabsList>
             </Tabs>
             <FieldDescription>
-              {{
-                mode === "create"
-                  ? t("users.createDescription")
-                  : t(schema.email ? "users.inviteByEmail" : "users.inviteByLink")
-              }}
+              {{ mode === "create" ? t("users.createDescription") : inviteDescription }}
             </FieldDescription>
             <fieldset :disabled="busy" class="contents">
               <Field>
@@ -119,15 +111,11 @@ async function submit() {
             </fieldset>
             <p v-if="error" role="alert" class="text-destructive text-sm">{{ error }}</p>
             <Button type="submit" class="justify-self-start" :disabled="busy">
-              {{
-                mode === "create"
-                  ? t("users.createUser")
-                  : t(schema.email ? "users.sendInvite" : "users.createInvite")
-              }}
+              {{ mode === "create" ? t("users.createUser") : inviteLabel }}
             </Button>
           </FieldGroup>
         </form>
       </CardContent>
     </Card>
-  </UserPane>
+  </DetailPane>
 </template>

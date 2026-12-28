@@ -1,6 +1,6 @@
 import { shallowRef } from "vue";
 import { CmsError } from "./api";
-import type { DeleteOptions, LinkedReference } from "../../../core/src/errors";
+import type { DeleteOptions, LinkedReference } from "@core/errors";
 
 export class DeletionCancelled extends Error {}
 export const linkedDeletion = shallowRef<{
