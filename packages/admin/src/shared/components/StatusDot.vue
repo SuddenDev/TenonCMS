@@ -11,7 +11,7 @@ defineProps<{
 <template>
   <span
     :data-tone="tone"
-    class="data-[tone=muted]:text-muted-foreground data-[tone=danger]:text-destructive inline-flex items-center gap-1.5 text-sm before:size-2 before:rounded-full before:bg-current data-[tone=success]:text-emerald-600 data-[tone=warning]:text-amber-600"
+    class="data-[tone=muted]:text-muted-foreground data-[tone=danger]:text-destructive data-[tone=success]:text-success data-[tone=warning]:text-warning inline-flex items-center gap-1.5 text-sm before:size-2 before:rounded-full before:bg-current"
   >
     <span :class="compact ? 'sr-only' : 'text-foreground'">{{ label }}</span>
   </span>

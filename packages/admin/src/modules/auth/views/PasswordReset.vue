@@ -66,11 +66,7 @@ async function submit() {
     :description="t(resetting ? 'auth.choosePassword' : 'auth.resetInstructions')"
     :heading="true"
   >
-    <p
-      v-if="done"
-      role="status"
-      class="-mt-2! rounded-lg bg-green-100 px-3 py-2 text-sm text-green-700 dark:bg-green-950 dark:text-green-400"
-    >
+    <p v-if="done" role="status" class="bg-success/15 -mt-2! rounded-lg px-3 py-2 text-sm">
       {{ t(resetting ? "auth.passwordReset" : "auth.resetEmailSent") }}
     </p>
     <template v-else-if="invalid || expired">

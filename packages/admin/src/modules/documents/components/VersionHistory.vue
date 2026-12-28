@@ -40,7 +40,7 @@ const changed = ref<string[]>();
 const { busy, error, run } = useBusy();
 
 const dot =
-  "size-2 shrink-0 rounded-full data-[status=published]:bg-emerald-500 data-[status=draft]:bg-amber-500 data-[status=unpublished]:bg-muted-foreground";
+  "size-2 shrink-0 rounded-full data-[status=published]:bg-published data-[status=draft]:bg-draft data-[status=unpublished]:bg-muted-foreground";
 const header =
   "mx-auto w-full max-w-2xl px-6 pt-6 pb-8 group-data-[expanded=true]/pane:max-w-none sm:px-8";
 const byline = (v: Version) =>

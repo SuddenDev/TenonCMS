@@ -35,7 +35,7 @@ const select = (value: unknown) => {
         <Button variant="ghost" size="xs" data-testid="admin-bar-perspective-trigger">
           <span
             :data-perspective="ctx.perspective"
-            class="size-1.5 rounded-full data-[perspective=drafts]:bg-amber-500 data-[perspective=published]:bg-emerald-500"
+            class="data-[perspective=drafts]:bg-draft data-[perspective=published]:bg-published size-1.5 rounded-full"
             aria-hidden="true"
           />
           {{ ctx.perspective === "drafts" ? text.drafts : text.published }}

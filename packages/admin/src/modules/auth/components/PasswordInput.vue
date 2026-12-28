@@ -75,7 +75,7 @@ const level = computed(() => {
       <div class="flex items-center justify-between gap-2">
         <p
           aria-live="polite"
-          class="group-data-[level=weak]:text-destructive group-data-[level=fair]:text-amber-600 group-data-[level=strong]:text-emerald-600 dark:group-data-[level=fair]:text-amber-300 dark:group-data-[level=strong]:text-emerald-300"
+          class="group-data-[level=weak]:text-destructive group-data-[level=fair]:text-warning group-data-[level=strong]:text-success"
         >
           {{ t(`auth.strength.${level}`) }}
         </p>
@@ -84,7 +84,7 @@ const level = computed(() => {
             v-for="i in 5"
             :key="i"
             :data-on="i <= strength"
-            class="bg-muted group-data-[level=weak]:data-[on=true]:bg-destructive h-1 w-5 rounded-full group-data-[level=fair]:data-[on=true]:bg-amber-500 group-data-[level=strong]:data-[on=true]:bg-emerald-500"
+            class="bg-muted group-data-[level=weak]:data-[on=true]:bg-destructive group-data-[level=fair]:data-[on=true]:bg-warning group-data-[level=strong]:data-[on=true]:bg-success h-1 w-5 rounded-full"
           />
         </div>
       </div>
@@ -93,7 +93,7 @@ const level = computed(() => {
           v-for="(met, key) in checks"
           :key="key"
           :data-met="met"
-          class="text-muted-foreground flex items-center gap-1.5 data-[met=true]:text-emerald-600 dark:data-[met=true]:text-emerald-300"
+          class="text-muted-foreground data-[met=true]:text-success flex items-center gap-1.5"
         >
           <Icon :key="key + met" :name="met ? 'circle-check' : 'circle'" />
           {{ t(`auth.criteria.${key}`) }}

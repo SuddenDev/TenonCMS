@@ -85,7 +85,7 @@ const scheduleText = computed(() =>
   schedules.value.map((s) => (s.detail ? `${s.label} (${s.detail})` : s.label)).join(". "),
 );
 const dot =
-  "size-1.5 shrink-0 rounded-full data-[status=published]:bg-emerald-500 data-[status=drafts]:border data-[status=drafts]:data-[exists=true]:bg-amber-500 data-[status=drafts]:border-amber-500";
+  "size-1.5 shrink-0 rounded-full data-[status=published]:bg-published data-[status=drafts]:border data-[status=drafts]:data-[exists=true]:bg-draft data-[status=drafts]:border-draft";
 </script>
 
 <template>
@@ -141,10 +141,10 @@ const dot =
             :class="
               perspective === status.value
                 ? {
-                    'border-amber-500/30 bg-amber-500/15 text-amber-600 dark:text-amber-300':
+                    'border-draft/30 bg-draft/15 text-warning':
                       status.value === 'drafts' && status.exists,
                     'border-border bg-border': status.value === 'drafts' && !status.exists,
-                    'border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300':
+                    'border-published/30 bg-published/15 text-success':
                       status.value === 'published',
                   }
                 : 'border-border text-muted-foreground'

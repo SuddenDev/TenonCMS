@@ -134,7 +134,7 @@ const referenceLink = (r: Reference) =>
               v-model="form.alt"
               :aria-invalid="errors.alt ? true : undefined"
             />
-            <span v-if="errors.alt" class="text-xs text-red-600" role="alert">{{
+            <span v-if="errors.alt" class="text-destructive text-xs" role="alert">{{
               errors.alt
             }}</span>
           </div>
@@ -147,7 +147,7 @@ const referenceLink = (r: Reference) =>
               required
               :aria-invalid="errors.filename ? true : undefined"
             />
-            <span v-if="errors.filename" class="text-xs text-red-600" role="alert">{{
+            <span v-if="errors.filename" class="text-destructive text-xs" role="alert">{{
               errors.filename
             }}</span>
           </div>
@@ -165,7 +165,7 @@ const referenceLink = (r: Reference) =>
               <option v-for="f in folders" :key="f" :value="f" />
             </datalist>
             <small class="text-muted-foreground text-xs">{{ t("media.folderHint") }}</small>
-            <span v-if="errors.folder" class="text-xs text-red-600" role="alert">{{
+            <span v-if="errors.folder" class="text-destructive text-xs" role="alert">{{
               errors.folder
             }}</span>
           </div>
@@ -203,7 +203,7 @@ const referenceLink = (r: Reference) =>
         <div
           v-if="references.length"
           data-testid="media-file-references"
-          class="text-sm text-red-600"
+          class="text-destructive text-sm"
           role="alert"
         >
           <p>{{ t("media.usedBy") }}</p>

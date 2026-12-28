@@ -27,7 +27,7 @@ const perspectives = [
       <Button variant="ghost" size="sm" class="gap-1.5 text-xs sm:pr-1.5" :disabled="switching">
         <span
           :data-perspective="perspective"
-          class="size-2 rounded-full data-[perspective=drafts]:bg-amber-500 data-[perspective=published]:bg-emerald-500"
+          class="data-[perspective=drafts]:bg-draft data-[perspective=published]:bg-published size-2 rounded-full"
           aria-hidden="true"
         />
         <span class="max-sm:sr-only">{{
