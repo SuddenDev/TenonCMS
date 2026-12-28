@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { schema } from "@/shared/api";
 import { text } from "@/shared/i18n";
-import { CONTENT } from "@/shared/options";
+import { documentPath } from "@/shared/options";
 import { Pane } from "@/shared/components/pane";
 import DragMarker from "@/shared/components/DragMarker.vue";
 import { useStacked } from "@/shared/composables/usePanes";
@@ -55,7 +55,7 @@ const levels = computed(() => [
 
 function open(id: string, parent: string | undefined, path?: LevelStep[]) {
   if (path) learn(path);
-  return router.push({ path: `${CONTENT}/collections/${name}/${id}`, query: levelQuery(parent) });
+  return router.push({ path: documentPath(name, id), query: levelQuery(parent) });
 }
 function openLevel(parent: string | undefined, path?: LevelStep[]) {
   if (path) learn(path);

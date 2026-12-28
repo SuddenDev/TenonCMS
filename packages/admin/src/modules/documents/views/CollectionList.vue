@@ -3,7 +3,7 @@ import { useMediaQuery, useStorage } from "@vueuse/core";
 import { computed, provide } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { schema } from "@/shared/api";
-import { CONTENT } from "@/shared/options";
+import { collectionPath } from "@/shared/options";
 import { type ChangeView, changeViewKey, tableBackKey } from "@/modules/documents/context";
 import CollectionDocument from "../table/components/CollectionDocument.vue";
 import CollectionPaneList from "../levels/components/CollectionPaneList.vue";
@@ -26,7 +26,7 @@ const table = computed(() => view.value === "table" && wide.value);
 // Without `ref` and `parent`, which belong to the open document.
 const listRoute = computed(() => {
   const { ref: _, parent: __, ...query } = route.query;
-  return { path: `${CONTENT}/collections/${name}`, query };
+  return { path: collectionPath(name), query };
 });
 provide(
   tableBackKey,

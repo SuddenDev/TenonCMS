@@ -6,7 +6,7 @@ import type { Nav } from "@core/admin/index.d.ts";
 import { schema } from "@/shared/api";
 import { can } from "@/shared/access";
 import { i18n, text } from "@/shared/i18n";
-import { CONTENT, globalPath, pagePath, sessionKey } from "@/shared/options";
+import { CONTENT, globalPath, pagePath, sessionKey, collectionPath } from "@/shared/options";
 
 export type MenuItem = {
   label: string;
@@ -67,7 +67,7 @@ function useEntries() {
                 description: text(c.description),
                 icon: "folder",
                 order: 10,
-                to: `${CONTENT}/collections/${name}`,
+                to: collectionPath(name),
               },
               c.nav,
             ),

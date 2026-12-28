@@ -1,6 +1,6 @@
 import type { LocationQuery } from "vue-router";
 import type { Nested } from "@core/schema";
-import { CONTENT } from "@/shared/options";
+import { collectionPath } from "@/shared/options";
 
 /**
  * The deepest open level of a nested collection, from the route query `?parent=<id>`: the document whose nested
@@ -18,7 +18,7 @@ export function levelQuery(parent: string | undefined): Record<string, string> {
 
 /** The route of the list of collection `name` with the panes down to a level, and no open document. */
 export const levelRoute = (name: string, parent: string | undefined) => ({
-  path: `${CONTENT}/collections/${name}`,
+  path: collectionPath(name),
   query: levelQuery(parent),
 });
 

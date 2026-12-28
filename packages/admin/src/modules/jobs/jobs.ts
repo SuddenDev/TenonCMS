@@ -1,7 +1,5 @@
 import type { Job } from "@core/jobs/types";
-import { CONTENT, globalPath } from "@/shared/options";
-
-const enc = encodeURIComponent;
+import { globalPath, documentPath } from "@/shared/options";
 
 /** The runs of a job: "2" once it is done, else with the limit, as in "1 / 3". */
 export const jobAttempts = (job: Pick<Job, "status" | "attempts" | "maxAttempts">) =>
@@ -35,7 +33,7 @@ export function jobTargetLink(job: Pick<Job, "target" | "docId">, schema: Entrie
   const kind = job.target.slice(0, colon);
   const name = job.target.slice(colon + 1);
   if (kind === "collection" && schema.collections?.[name] && job.docId)
-    return { kind, name, to: `${CONTENT}/collections/${enc(name)}/${enc(job.docId)}` };
+    return { kind, name, to: documentPath(name, job.docId) };
   if (kind === "global" && schema.globals?.[name])
     return { kind, name, to: globalPath(name, schema.globals[name]) };
   return undefined;

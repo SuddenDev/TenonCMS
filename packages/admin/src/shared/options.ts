@@ -40,6 +40,14 @@ export function pagePath(
   return `${prefix}${route}`.replace(/(.)\/$/, "$1");
 }
 
+/** Path of a collection's list. */
+export const collectionPath = (name: string) =>
+  `${CONTENT}/collections/${encodeURIComponent(name)}`;
+
+/** Path of a document. The id `new` is the form of a new document. */
+export const documentPath = (collection: string, id: string) =>
+  `${collectionPath(collection)}/${encodeURIComponent(id)}`;
+
 /**
  * Path of a global. A global shown on the Settings page opens next to the Settings list.
  * @param global The global's schema entry. Without one, the path is under `CONTENT`.

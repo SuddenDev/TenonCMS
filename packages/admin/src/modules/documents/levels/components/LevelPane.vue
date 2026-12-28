@@ -6,7 +6,7 @@ import { toast } from "vue-sonner";
 import { can, canAll } from "@/shared/access";
 import { client, schema, errorMessage } from "@/shared/api";
 import { text } from "@/shared/i18n";
-import { CONTENT } from "@/shared/options";
+import { documentPath } from "@/shared/options";
 import { ago } from "@/shared/utils";
 import {
   Pane,
@@ -128,7 +128,7 @@ const { counts, refresh: refreshCounts } = useNestedCounts(
   () => localeOptions.value,
 );
 const newRoute = computed(() => ({
-  path: `${CONTENT}/collections/${name}/new`,
+  path: documentPath(name, "new"),
   query: levelQuery(parent.value),
 }));
 const sort = computed({

@@ -7,7 +7,7 @@ import { toast } from "vue-sonner";
 import { can, canAll } from "@/shared/access";
 import { client, schema, errorMessage } from "@/shared/api";
 import { text } from "@/shared/i18n";
-import { CONTENT } from "@/shared/options";
+import { documentPath } from "@/shared/options";
 import { Pane } from "@/shared/components/pane";
 import Icon from "@/shared/components/Icon.vue";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
@@ -219,7 +219,7 @@ async function moveToParent({ row, parent, after, before }: RowMove<Doc>) {
 }
 
 const docTo = (id: string) => ({
-  path: `${CONTENT}/collections/${props.name}/${id}`,
+  path: documentPath(props.name, id),
   query: route.query,
 });
 const open = (doc: Doc) => router.push(docTo(doc.id));
@@ -312,7 +312,7 @@ async function download(choice: ExportChoice) {
     <template #actions>
       <Button v-if="can(collection, 'create')" as-child size="sm" class="gap-1">
         <RouterLink
-          :to="{ path: `${CONTENT}/collections/${name}/new`, query: route.query }"
+          :to="{ path: documentPath(name, 'new'), query: route.query }"
           data-testid="new-document"
         >
           <Icon name="plus" />{{ t("documents.new") }}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { withLinkedDeletion, DeletionCancelled } from "@/shared/linked-deletion";
 import PaneExpandButton from "@/shared/components/pane/PaneExpandButton.vue";
-import { CONTENT } from "@/shared/options";
+import { collectionPath, documentPath } from "@/shared/options";
 import { useHead } from "@unhead/vue";
 import { computed, inject, nextTick, provide, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -111,7 +111,7 @@ const back = inject(tableBackKey, undefined);
 const docPath = (id: string) => {
   const { parent: _, ...table } = router.currentRoute.value.query;
   return {
-    path: `${CONTENT}/collections/${props.name}/${id}`,
+    path: documentPath(props.name, id),
     query: back?.value ? table : levelQuery(levelOf(router.currentRoute.value.query)),
   };
 };
@@ -175,7 +175,7 @@ function viewNested() {
   const sort = typeof table.sort === "string" ? table.sort : undefined;
   const filters = [{ key: collection.value!.nested!.parent, op: "in" as const, value: [id] }];
   return router.push({
-    path: `${CONTENT}/collections/${props.name}`,
+    path: collectionPath(props.name),
     query: writeState(table, { sort, q: "", page: 1, filters }),
   });
 }
@@ -184,7 +184,7 @@ function addNested() {
   const { ref: _, ...table } = route.query;
   const level = levelQuery(docId.value);
   return router.push({
-    path: `${CONTENT}/collections/${props.name}/new`,
+    path: documentPath(props.name, "new"),
     query: back?.value ? { ...table, ...level } : level,
   });
 }
@@ -350,11 +350,10 @@ const gate = useParentGate(props.name, () => ({
 }));
 // A document above this one replaces it and the panes next to it. In the pane view, the level inside it stays open.
 function parentRoute(id: string) {
-  const at = `collections/${props.name}/${id}`;
-  if (props.previewing) return { path: `/presentation/${at}` };
+  if (props.previewing) return { path: `/presentation/collections/${props.name}/${id}` };
   // `ref` holds the panes next to this document.
   const { ref: _, parent: __, ...table } = router.currentRoute.value.query;
-  return { path: `${CONTENT}/${at}`, query: back?.value ? table : levelQuery(id) };
+  return { path: documentPath(props.name, id), query: back?.value ? table : levelQuery(id) };
 }
 const openParentDoc = () => parentId.value && router.push(parentRoute(parentId.value));
 // The Nesting entries of the document's menu.

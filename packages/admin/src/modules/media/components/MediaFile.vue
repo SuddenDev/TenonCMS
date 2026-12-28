@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { can } from "@/shared/access";
 import { withLinkedDeletion, DeletionCancelled } from "@/shared/linked-deletion";
-import { CONTENT, globalPath } from "@/shared/options";
+import { globalPath, documentPath } from "@/shared/options";
 import { useHead } from "@unhead/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -94,7 +94,7 @@ const copyUrl = () =>
 const referenceLink = (r: Reference) =>
   "global" in r
     ? globalPath(r.global, schema.value.globals?.[r.global])
-    : `${CONTENT}/collections/${r.collection}/${r.id}`;
+    : documentPath(r.collection, r.id);
 </script>
 
 <template>
