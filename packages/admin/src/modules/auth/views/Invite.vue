@@ -7,6 +7,7 @@ import type { Text } from "@core/admin/index.d.ts";
 import { client, CmsError, errorMessage, fieldErrors } from "@/shared/api";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
 import { text } from "@/shared/i18n";
 import { injectSession } from "@/shared/options";
 import { useAuthStatus } from "../composables/useAuthStatus";
@@ -107,7 +108,7 @@ async function finish() {
       @submit.prevent="submit"
     >
       <fieldset :disabled="busy" class="flex flex-col gap-3">
-        <label class="flex flex-col gap-1 text-sm">
+        <Label class="flex-col items-stretch gap-1 leading-5 font-normal">
           {{ t("auth.email") }}
           <Input
             :model-value="invite.email"
@@ -116,8 +117,8 @@ async function finish() {
             autocomplete="username"
             readonly
           />
-        </label>
-        <label class="flex flex-col gap-1 text-sm">
+        </Label>
+        <Label class="flex-col items-stretch gap-1 leading-5 font-normal">
           {{ t("auth.name") }}
           <Input
             v-model="name"
@@ -126,8 +127,8 @@ async function finish() {
             :placeholder="t('auth.namePlaceholder')"
             required
           />
-        </label>
-        <label v-if="askPassword" class="flex flex-col gap-1 text-sm">
+        </Label>
+        <Label v-if="askPassword" class="flex-col items-stretch gap-1 leading-5 font-normal">
           {{ t("auth.password") }}
           <PasswordInput
             v-model="password"
@@ -137,7 +138,7 @@ async function finish() {
             required
             minlength="8"
           />
-        </label>
+        </Label>
         <p v-if="error" role="alert" class="text-destructive text-sm">{{ error }}</p>
         <Button type="submit" size="lg" :disabled="busy">
           {{ t(busy ? "auth.pleaseWait" : "auth.invite.accept") }}

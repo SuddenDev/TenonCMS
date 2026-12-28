@@ -7,6 +7,7 @@ import MediaPicker from "@/modules/media/components/MediaPicker.vue";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Switch } from "@/shared/components/ui/switch";
+import { Label } from "@/shared/components/ui/label";
 import LinkSearch from "./LinkSearch.vue";
 import LinkValue from "./LinkValue.vue";
 
@@ -75,7 +76,7 @@ function setNewTab(on: boolean) {
       :selected="model?.reference?.collection === 'media' ? [model.reference.id] : []"
       @select="pickFile"
     />
-    <label class="flex items-center gap-2 text-sm">
+    <Label class="leading-5 font-normal">
       <Switch
         size="sm"
         :model-value="model?.target === '_blank'"
@@ -83,6 +84,6 @@ function setNewTab(on: boolean) {
         @update:model-value="setNewTab"
       />
       {{ t("links.newTab") }}
-    </label>
+    </Label>
   </div>
 </template>

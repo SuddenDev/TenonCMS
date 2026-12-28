@@ -92,10 +92,12 @@ function clear() {
   <FieldFrame v-bind="props" v-slot="{ id, attrs, required, invalid }">
     <Popover v-model:open="open">
       <PopoverTrigger as-child>
-        <button
+        <Button
           :id="id"
           type="button"
-          class="dark:bg-input/30 border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-lg border bg-transparent px-2.5 py-1 text-left text-base transition-colors outline-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-50 aria-invalid:ring-3 md:text-sm"
+          variant="outline"
+          size="lg"
+          class="border-input dark:hover:bg-input/30 w-full min-w-0 justify-between gap-2 bg-transparent py-1 text-left text-base font-normal hover:bg-transparent aria-expanded:bg-transparent md:text-sm"
           :disabled="attrs.disabled"
           :aria-required="required"
           :aria-invalid="invalid"
@@ -121,7 +123,7 @@ function clear() {
             </Button>
             <Icon name="calendar" class="text-muted-foreground" aria-hidden="true" />
           </div>
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent
         align="start"

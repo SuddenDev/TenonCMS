@@ -12,6 +12,7 @@ import {
   ItemTitle,
 } from "@/shared/components/ui/item";
 import { Switch } from "@/shared/components/ui/switch";
+import { Label } from "@/shared/components/ui/label";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { useAgentList } from "../composables/useAgentList";
 import { formatDate } from "@/shared/utils";
@@ -49,10 +50,10 @@ function details(agent: ConnectedAgent) {
 
 <template>
   <div class="grid gap-3">
-    <label v-if="admin" class="flex items-center gap-2 text-sm">
+    <Label v-if="admin" class="leading-5 font-normal">
       <Switch v-model="everyUser" data-testid="connected-agent-all" @update:model-value="reload" />
       {{ t("account.connectedAgents.allUsers") }}
-    </label>
+    </Label>
     <ItemGroup v-if="agents.length" class="gap-2">
       <Item
         v-for="agent in agents"

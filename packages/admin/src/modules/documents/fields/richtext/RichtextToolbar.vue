@@ -5,6 +5,9 @@ import { useI18n } from "vue-i18n";
 import { schema } from "@/shared/api";
 import { text } from "@/shared/i18n";
 import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/shared/components/ui/native-select";
 import Icon from "@/shared/components/Icon.vue";
 import {
   DropdownMenu,
@@ -73,19 +76,20 @@ function toggleTextClass(name: string) {
     class="bg-background from-muted/30 to-muted/30 border-border sticky top-0 z-10 flex flex-wrap items-center gap-0.5 border-b bg-linear-to-b p-1.5"
   >
     <fieldset :disabled="field.readOnly" class="contents" data-testid="richtext-controls">
-      <select
+      <NativeSelect
         v-if="on('heading')"
-        :value="blockValue"
+        :model-value="blockValue"
+        size="sm"
         data-testid="richtext-block"
-        class="bg-background h-7 max-w-28 rounded px-1 text-xs"
+        class="max-w-32 [&>select]:text-xs"
         :aria-label="t('richtext.block')"
         @change="block"
       >
-        <option value="paragraph">{{ t("richtext.paragraph") }}</option>
-        <option v-for="level in 6" :key="level" :value="level">
+        <NativeSelectOption value="paragraph">{{ t("richtext.paragraph") }}</NativeSelectOption>
+        <NativeSelectOption v-for="level in 6" :key="level" :value="level">
           {{ t("richtext.heading") }} {{ level }}
-        </option>
-      </select>
+        </NativeSelectOption>
+      </NativeSelect>
       <DropdownMenu v-if="field.classes?.length">
         <DropdownMenuTrigger as-child>
           <Button
@@ -151,13 +155,13 @@ function toggleTextClass(name: string) {
           @click="editor.chain().focus().setTextAlign(align).run()"
           ><Icon :name="icon" /></Button
       ></template>
-      <label
+      <Label
         v-if="on('color')"
-        class="hover:bg-accent flex size-7 cursor-pointer items-center justify-center rounded"
+        class="hover:bg-accent size-7 cursor-pointer justify-center gap-0 rounded"
         :title="t('richtext.color')"
-        ><input
+        ><Input
           type="color"
-          class="size-5 cursor-pointer border-0 p-0"
+          class="size-5 cursor-pointer rounded-none border-0 p-0 dark:bg-transparent"
           :aria-label="t('richtext.color')"
           @input="
             editor
@@ -166,7 +170,7 @@ function toggleTextClass(name: string) {
               .setColor(($event.target as HTMLInputElement).value)
               .run()
           "
-      /></label>
+      /></Label>
       <Button
         v-if="on('link')"
         type="button"

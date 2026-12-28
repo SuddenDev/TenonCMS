@@ -14,6 +14,7 @@ import {
 } from "@/shared/components/ui/card";
 import { FieldGroup } from "@/shared/components/ui/field";
 import { Switch } from "@/shared/components/ui/switch";
+import { Label } from "@/shared/components/ui/label";
 
 const props = defineProps<{ hasMedia: boolean }>();
 const { t } = useI18n();
@@ -41,10 +42,10 @@ async function download() {
     </CardHeader>
     <CardContent>
       <FieldGroup class="gap-6">
-        <label v-if="hasMedia" class="flex items-center gap-2 text-sm">
+        <Label v-if="hasMedia" class="leading-5 font-normal">
           <Switch v-model="withMedia" />
           {{ t("backup.includeMedia") }}
-        </label>
+        </Label>
         <Button class="justify-self-start" :disabled="exporting" @click="download">
           <Icon v-if="exporting" name="loader-circle" class="animate-spin" />
           {{ t(exporting ? "backup.preparing" : "backup.downloadAction") }}

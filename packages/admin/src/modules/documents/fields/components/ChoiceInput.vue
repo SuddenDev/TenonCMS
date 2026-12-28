@@ -5,6 +5,7 @@ import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { Checkbox } from "@/shared/components/ui/checkbox";
+import { Label } from "@/shared/components/ui/label";
 import {
   Combobox,
   ComboboxAnchor,
@@ -72,7 +73,7 @@ const toggle = (v: string, on: boolean) =>
     role="group"
     class="flex flex-col gap-3 py-1"
   >
-    <label v-for="o in options" :key="o.value" class="flex min-h-6 items-center gap-3 text-sm">
+    <Label v-for="o in options" :key="o.value" class="min-h-6 gap-3 leading-5 font-normal">
       <Checkbox
         :model-value="values.includes(o.value)"
         :disabled="disabled"
@@ -80,7 +81,7 @@ const toggle = (v: string, on: boolean) =>
         @update:model-value="(on) => toggle(o.value, on === true)"
       />
       {{ o.label }}
-    </label>
+    </Label>
   </div>
   <RadioGroup
     v-else-if="appearance === 'list'"
@@ -91,10 +92,10 @@ const toggle = (v: string, on: boolean) =>
     :disabled="disabled"
     @update:model-value="(v) => (model = v)"
   >
-    <label v-for="o in options" :key="o.value" class="flex min-h-6 items-center gap-3 text-sm">
+    <Label v-for="o in options" :key="o.value" class="min-h-6 gap-3 leading-5 font-normal">
       <RadioGroupItem :value="o.value" :aria-invalid="invalid" />
       {{ o.label }}
-    </label>
+    </Label>
   </RadioGroup>
   <Combobox
     v-else-if="many"

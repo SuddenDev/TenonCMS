@@ -7,6 +7,7 @@ import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Switch } from "@/shared/components/ui/switch";
+import { Label } from "@/shared/components/ui/label";
 
 // `url`: the iframe's `src`; `null` when the document has no preview, `undefined` while it loads.
 // `href`: the page's URL as the runtime last reported it.
@@ -49,10 +50,10 @@ function openTab() {
   <Pane :title="t('common.preview')" :min="300" grow :collapsible="false">
     <template #header>
       <header class="border-border flex h-12 shrink-0 items-center gap-1 border-b pr-2 pl-3">
-        <label class="flex shrink-0 items-center gap-1.5 pr-1 text-xs">
+        <Label class="shrink-0 gap-1.5 pr-1 text-xs leading-4 font-normal">
           <Switch v-model="edit" data-testid="preview-edit" />
           {{ t("preview.edit") }}
-        </label>
+        </Label>
         <Button
           variant="ghost"
           size="icon-sm"

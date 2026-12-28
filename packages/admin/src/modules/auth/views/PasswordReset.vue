@@ -6,6 +6,7 @@ import { RouterLink, useRoute, useRouter } from "vue-router";
 import { client, CmsError, errorMessage } from "@/shared/api";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
 import AuthCard from "../components/AuthCard.vue";
 import PasswordInput from "../components/PasswordInput.vue";
 
@@ -78,7 +79,7 @@ async function submit() {
     <form v-else class="flex flex-col gap-3" :aria-busy="busy" @submit.prevent="submit">
       <fieldset :disabled="busy" class="flex flex-col gap-3">
         <template v-if="resetting">
-          <label class="flex flex-col gap-1 text-sm">
+          <Label class="flex-col items-stretch gap-1 leading-5 font-normal">
             {{ t("auth.newPassword") }}
             <PasswordInput
               v-model="password"
@@ -88,8 +89,8 @@ async function submit() {
               required
               minlength="8"
             />
-          </label>
-          <label class="flex flex-col gap-1 text-sm">
+          </Label>
+          <Label class="flex-col items-stretch gap-1 leading-5 font-normal">
             {{ t("auth.confirmPassword") }}
             <PasswordInput
               v-model="confirmation"
@@ -98,12 +99,12 @@ async function submit() {
               required
               minlength="8"
             />
-          </label>
+          </Label>
         </template>
-        <label v-else class="flex flex-col gap-1 text-sm">
+        <Label v-else class="flex-col items-stretch gap-1 leading-5 font-normal">
           {{ t("auth.email") }}
           <Input v-model="email" type="email" name="email" autocomplete="email" required />
-        </label>
+        </Label>
         <p v-if="error" role="alert" class="text-destructive text-sm">{{ error }}</p>
         <Button type="submit" size="lg" :disabled="busy">
           {{ busy ? t("auth.pleaseWait") : submitLabel }}

@@ -16,6 +16,7 @@ import {
 } from "@/shared/components/ui/item";
 import { NativeSelect, NativeSelectOption } from "@/shared/components/ui/native-select";
 import { Switch } from "@/shared/components/ui/switch";
+import { Label } from "@/shared/components/ui/label";
 import CopyDialog from "@/shared/components/CopyDialog.vue";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { useAgentList } from "../composables/useAgentList";
@@ -73,10 +74,10 @@ function details(token: AgentToken) {
 
 <template>
   <div class="grid gap-3">
-    <label v-if="admin" class="flex items-center gap-2 text-sm">
+    <Label v-if="admin" class="leading-5 font-normal">
       <Switch v-model="everyUser" data-testid="agent-token-all" @update:model-value="reload" />
       {{ t("account.agents.allUsers") }}
-    </label>
+    </Label>
     <ItemGroup v-if="tokens.length" class="gap-2">
       <Item
         v-for="token in tokens"
