@@ -94,6 +94,22 @@ describe("link values", () => {
     });
   });
 
+  it("adds an `&` suffix to the query the href has, or starts one", async () => {
+    const cms = make();
+    const page = await cms.create("pages", { title: "About", slug: "about" });
+    const article = await cms.create("articles", {
+      cta: { ...to(page.id), suffix: "&ref=nav" },
+      sections: [{ link: { href: "https://example.com/a?x=1#old", suffix: "&ref=nav" } }],
+    });
+
+    const read = await cms.findById("articles", article.id);
+
+    expect(read?.cta).toMatchObject({ href: "/about?ref=nav", suffix: "&ref=nav" });
+    expect(read?.sections?.[0].link).toMatchObject({
+      href: "https://example.com/a?x=1&ref=nav#old",
+    });
+  });
+
   it("strips read decoration on write and keeps the suffix", async () => {
     const cms = make();
     const page = await cms.create("pages", { title: "About", slug: "about" });
