@@ -1,17 +1,15 @@
 <script setup lang="ts">
-import { useElementVisibility, useStorage, watchDebounced } from "@vueuse/core";
+import { useStorage, watchDebounced } from "@vueuse/core";
 import { computed, inject, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import { can, canAll } from "@/shared/access";
-import { client, schema, errorMessage, untypedClient } from "@/shared/api";
+import { client, schema, errorMessage } from "@/shared/api";
 import { text } from "@/shared/i18n";
 import { documentPath } from "@/shared/options";
-import { ago } from "@/shared/utils";
 import {
   Pane,
   PaneMenu,
-  PaneMenuItem,
   PaneMenuOptions,
   PaneMenuSkeleton,
   PaneSearch,
@@ -23,29 +21,25 @@ import Icon from "@/shared/components/Icon.vue";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { Button } from "@/shared/components/ui/button";
 import {
-  DropdownMenu,
   DropdownMenuCheckboxItem,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
-import MediaThumb from "@/modules/media/components/MediaThumb.vue";
-import PublicationStatus from "@/modules/documents/components/PublicationStatus.vue";
 import { useListLocale } from "@/modules/documents/composables/useListLocale";
 import { useReorder } from "@/modules/documents/composables/useReorder";
 import { useNestedCounts } from "@/modules/documents/levels/composables/useNestedCounts";
 import { useNestedLabels } from "@/modules/documents/levels/composables/useNestedLabels";
 import type { LevelStep } from "@/modules/documents/levels/composables/useLevelChain";
+import { useLevelRows } from "@/modules/documents/levels/composables/useLevelRows";
 import {
   type DragLevel,
   injectLevelDrag,
 } from "@/modules/documents/levels/composables/useLevelDrag";
 import { canNest, levelQuery, levelWhere, parentIdOf } from "@/modules/documents/levels/nested";
 import LevelCrumbs from "@/modules/documents/levels/components/LevelCrumbs.vue";
+import LevelRow from "@/modules/documents/levels/components/LevelRow.vue";
 import LevelScope from "@/modules/documents/levels/components/LevelScope.vue";
-import NestedCount from "@/modules/documents/levels/components/NestedCount.vue";
 import { titleField, type Doc, documentTitle } from "@/modules/documents/fields/fields";
 import { changeViewKey } from "@/modules/documents/context";
 import { populatedFiles, populateFor } from "@/modules/documents/table/cells";
@@ -53,7 +47,6 @@ import type { Job } from "@core/jobs/types";
 import type { TableColumn } from "@/modules/documents/table/columns";
 import { buildWhere } from "@/modules/documents/table/query";
 import { putFilter, type TableFilter } from "@/modules/documents/table/filters";
-import TableCellValue from "@/modules/documents/table/components/TableCellValue.vue";
 import TableFilterChips from "@/modules/documents/table/components/TableFilterChips.vue";
 import TableFilterMenu from "@/modules/documents/table/components/TableFilterMenu.vue";
 import { useChoices } from "@/modules/documents/table/composables/useChoices";
@@ -83,7 +76,7 @@ const emit = defineEmits<{
   level: [parent: string | undefined, path?: LevelStep[]];
 }>();
 
-const { t, locale: adminLocale } = useI18n();
+const { t } = useI18n();
 const name = props.name;
 // The views check that the collection exists.
 const collection = computed(() => schema.value.collections![name]!);
@@ -94,8 +87,6 @@ const { localeOptions, isTranslated } = useListLocale(() => collection.value);
 const titleKey = computed(() => titleField(collection.value));
 const thumbnailKey = computed(() => collection.value.thumbnailField);
 
-const docs = ref<Doc[]>([]);
-const loading = ref(true);
 const search = ref("");
 const searched = ref("");
 watchDebounced(search, (value) => (searched.value = value), { debounce: 300 });
@@ -132,6 +123,7 @@ const newRoute = computed(() => ({
   path: documentPath(name, "new"),
   query: levelQuery(parent.value),
 }));
+// Another sort lists the rows in another order, so the list starts over.
 const sort = computed({
   get: () => picked.value ?? defaultSort.value,
   set: (value: string) => {
@@ -172,27 +164,6 @@ const sorts = computed<PaneSort[]>(() => [
 const fields = computed(() => columns.value.filter(listable));
 const toggleField = (key: string, on: boolean) =>
   (visible.value = on ? [...visible.value, key] : visible.value.filter((k) => k !== key));
-const isEmpty = (value: unknown) =>
-  value == null || value === "" || (Array.isArray(value) && !value.length);
-
-const rows = computed(() =>
-  docs.value.map((d) => ({
-    id: d.id as string,
-    doc: d,
-    title: String(d[titleKey.value] || "") || t("common.untitled"),
-    updatedAt: d.updatedAt as string,
-    translated: isTranslated(d),
-    publishedAt: d.publishedAt,
-    hasDraft: d.hasDraft,
-    sharedDraft: d.sharedDraft,
-    scheduled: props.scheduled.get(d.id),
-    nested: counts.value[d.id] ?? 0,
-    inside: everyLevel.value ? insideOf(d) : undefined,
-    thumbnail: thumbnailKey.value ? populatedFiles(d[thumbnailKey.value])[0] : undefined,
-  })),
-);
-
-const hasChevrons = computed(() => rows.value.some((row) => row.nested));
 
 // The title of the parent a row of every level sits in, populated for that view.
 function insideOf(d: Doc) {
@@ -235,98 +206,32 @@ const options = computed(() => {
   };
 });
 
-const CHUNK = 50;
-const busy = ref(false);
-const done = ref(false);
-const failure = ref("");
-
-// A later load wins, so a quick language switch shows the last one. `offset` 0 replaces the rows, any other appends.
-let loads = 0;
-async function loadDocs(offset: number, limit: number) {
-  const at = ++loads;
-  busy.value = true;
-  try {
-    const found = await untypedClient.find(name, { ...options.value, offset, limit });
-    if (at !== loads) return;
-    docs.value = offset ? [...docs.value, ...found] : found;
-    done.value = found.length < limit;
-    void refreshCounts(docs.value.map((d) => d.id as string));
-    failure.value = "";
-  } catch (e) {
-    if (at === loads) failure.value = errorMessage(e);
-  } finally {
-    if (at === loads) {
-      busy.value = false;
-      loading.value = false;
-    }
-  }
-}
-
-// The skeleton replaces the rows, because the next ones are others. `loadDocs()` MUST follow.
-// A load on its way is dropped.
-function startOver() {
-  loads++;
-  loading.value = true;
-  docs.value = [];
-}
-
-// A reload after a save keeps as many rows as are on show, so the list does not shrink under the editor.
-function reload(limit = docs.value.length) {
-  return loadDocs(0, Math.max(limit, CHUNK));
-}
-defineExpose({ reload: () => reload() });
-// Another search, filter or language lists other documents, so the list starts over. A reload after a save or a
-// move, or with other columns, keeps the rows on show until the new ones are there. A picked sort starts over in `sort`.
-const listed = computed(() => JSON.stringify([options.value.where, localeOptions.value]));
-// `undefined` while the default order is unknown: nothing loads before it.
-const request = computed(() =>
-  hasOrder.value === undefined ? undefined : JSON.stringify(options.value),
-);
-// One watcher, because `startOver()` drops the load on its way and so MUST run before the new one.
-watch(
-  [listed, request],
-  ([nowListed, nowRequest], [wasListed, wasRequest]) => {
-    if (wasListed !== undefined && nowListed !== wasListed) startOver();
-    if (nowRequest !== undefined && nowRequest !== wasRequest) void reload(CHUNK);
-  },
-  { immediate: true },
-);
-
-// While a search covers the top level alone, the hint counts its matches in the other levels.
-const others = ref(0);
-let hints = 0;
-watch(
-  () => JSON.stringify([searchWhere.value, localeOptions.value, scoped.value, all.value]),
-  async () => {
-    const at = ++hints;
-    others.value = 0;
-    if (!scoped.value || all.value) return;
-    const where = searchWhere.value;
-    const read = localeOptions.value;
-    try {
-      const [every, here] = await Promise.all([
-        untypedClient.count(name, { where, ...read }),
-        untypedClient.count(name, {
-          where: { ...where, ...levelWhere(nested.value, undefined) },
-          ...read,
-        }),
-      ]);
-      if (at === hints) others.value = Math.max(every - here, 0);
-    } catch {
-      // The list works without the hint.
-    }
-  },
-  { immediate: true },
-);
-
-// The next chunk loads while the end of the list is in view, again after each chunk until the view is full.
-const end = ref<HTMLElement>();
-const atEnd = useElementVisibility(end);
-watch([atEnd, busy], () => {
-  if (atEnd.value && !busy.value && !done.value && !failure.value) {
-    void loadDocs(docs.value.length, CHUNK);
-  }
+const { docs, loading, done, failure, end, startOver, reload } = useLevelRows(name, {
+  options: () => options.value,
+  read: () => localeOptions.value,
+  ready: () => hasOrder.value !== undefined,
+  loaded: (shown) => void refreshCounts(shown.map((d) => d.id as string)),
 });
+defineExpose({ reload: () => reload() });
+
+const rows = computed(() =>
+  docs.value.map((d) => ({
+    id: d.id as string,
+    doc: d,
+    title: String(d[titleKey.value] || "") || t("common.untitled"),
+    updatedAt: d.updatedAt as string,
+    translated: isTranslated(d),
+    publishedAt: d.publishedAt,
+    hasDraft: d.hasDraft,
+    sharedDraft: d.sharedDraft,
+    scheduled: props.scheduled.get(d.id),
+    nested: counts.value[d.id] ?? 0,
+    inside: everyLevel.value ? insideOf(d) : undefined,
+    thumbnail: thumbnailKey.value ? populatedFiles(d[thumbnailKey.value])[0] : undefined,
+  })),
+);
+
+const hasChevrons = computed(() => rows.value.some((row) => row.nested));
 
 // In the custom order, each document the editor MAY update moves by drag and drop. In another order, a move first saves
 // that order as the custom order, which needs `update` on every document, and the list then shows the custom order.
@@ -487,7 +392,14 @@ async function duplicate(row: Row) {
           @change="(from, to) => (filters = putFilter(filters, to, from))"
         />
       </div>
-      <LevelScope v-if="scoped" v-model:all="all" :others="others" />
+      <LevelScope
+        v-if="scoped && nested"
+        v-model:all="all"
+        :name="name"
+        :nested="nested"
+        :where="searchWhere"
+        :read="localeOptions"
+      />
       <PaneMenu :layout="layout">
         <div
           v-if="loading"
@@ -499,156 +411,35 @@ async function duplicate(row: Row) {
           <PaneMenuSkeleton />
         </div>
         <template v-else>
-          <!-- The row is no anchor: an anchor MUST NOT hold the menu button. -->
           <div
             ref="list"
             :class="['flex flex-col gap-1.5', dragging && 'cursor-grabbing select-none']"
             data-testid="pane-list"
             @pointerdown="levelDrag.onPointerdown($event, level)"
           >
-            <PaneMenuItem
+            <LevelRow
               v-for="(doc, index) in rows"
               :key="doc.id"
+              :row="doc"
+              :collection="collection"
+              :layout="layout"
+              :fields="fields"
+              :active="isActive(doc.id)"
+              :can-nest="canNest(nested, depthOf(doc))"
+              :has-chevrons="hasChevrons"
               :data-testid="`pane-item-${doc.id}`"
-              as="div"
-              role="link"
-              tabindex="0"
               :data-key="doc.id"
               :data-drag-handle="canMove(doc.doc) || undefined"
               :data-drop-parent="isDropParent(doc.id) || undefined"
               :aria-keyshortcuts="canMove(doc.doc) ? keyShortcuts : undefined"
-              :class="[
-                'focus-visible:ring-ring/50 data-drop-parent:bg-info/10! outline-none focus-visible:ring-2 [&_[data-slot=pane-menu-item-end]]:opacity-100',
-                !dragging && 'cursor-pointer',
-                dragging?.key === doc.id && 'opacity-40',
-              ]"
-              :icon="collection.nav?.icon ?? 'file-text'"
-              :subtitle="ago(doc.updatedAt, adminLocale)"
-              :active="isActive(doc.id)"
-              :aria-current="isActive(doc.id) || undefined"
+              :class="[!dragging && 'cursor-pointer', dragging?.key === doc.id && 'opacity-40']"
               @click="openRow(doc)"
               @keydown.enter.self="openRow(doc)"
               @keydown="canMove(doc.doc) && levelDrag.step($event, level, index)"
-            >
-              {{ doc.title }}
-              <template v-if="thumbnailKey" #icon>
-                <MediaThumb
-                  v-if="doc.thumbnail"
-                  :doc="doc.thumbnail as never"
-                  sizes="40px"
-                  class="size-full"
-                  :data-testid="`thumb-${doc.id}`"
-                />
-                <Icon
-                  v-else
-                  :name="collection.nav?.icon ?? 'file-text'"
-                  class="text-xs opacity-70"
-                />
-              </template>
-              <template v-if="layout !== 'detailed' && doc.inside" #subtitle>
-                {{ t("nested.inside", { title: doc.inside }) }}
-              </template>
-              <template v-else-if="layout === 'detailed' && fields.length" #subtitle>
-                <span
-                  class="mt-1 grid grid-cols-[auto_minmax(0,2fr)] gap-x-4 gap-y-0.5"
-                  :data-testid="`pane-fields-${doc.id}`"
-                >
-                  <template v-for="c in fields" :key="c.key">
-                    <span :title="columnLabel(c)" class="max-w-16 truncate opacity-70">{{
-                      columnLabel(c)
-                    }}</span>
-                    <span
-                      class="wrap-break-words line-clamp-2"
-                      :data-testid="`pane-value-${doc.id}-${c.key}`"
-                    >
-                      <template v-if="isEmpty(doc.doc[c.key])">—</template>
-                      <template v-else-if="c.kind === 'datetime' && !c.field">{{
-                        ago(doc.doc[c.key], adminLocale)
-                      }}</template>
-                      <TableCellValue v-else :column="c" :value="doc.doc[c.key]" />
-                    </span>
-                  </template>
-                </span>
-                <span v-if="doc.inside" class="mt-1 block truncate">{{
-                  t("nested.inside", { title: doc.inside })
-                }}</span>
-              </template>
-              <template #end>
-                <span class="flex items-center gap-1.5">
-                  <!-- With a mouse, the menu takes no space until the row is hovered or has the focus. -->
-                  <span
-                    v-if="can(collection, 'create')"
-                    class="flex has-data-[state=open]:w-6 has-data-[state=open]:opacity-100 pointer-fine:w-0 pointer-fine:opacity-0 pointer-fine:group-focus-within/pane-menu-item:w-6 pointer-fine:group-focus-within/pane-menu-item:opacity-100 pointer-fine:group-hover/pane-menu-item:w-6 pointer-fine:group-hover/pane-menu-item:opacity-100"
-                  >
-                    <DropdownMenu>
-                      <DropdownMenuTrigger as-child>
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          :aria-label="t('documents.actions')"
-                          :data-testid="`row-menu-${doc.id}`"
-                          @click.stop
-                        >
-                          <Icon name="ellipsis" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem @select="duplicate(doc)">
-                          <Icon name="copy" />{{ t("documents.duplicate") }}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          v-if="canNest(nested, depthOf(doc))"
-                          :data-testid="`nested-add-${doc.id}`"
-                          @select="emit('add', stepTo(doc))"
-                        >
-                          <Icon name="plus" />{{ nestedLabels.add() }}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </span>
-                  <NestedCount
-                    v-if="doc.nested && !stacked"
-                    :count="doc.nested"
-                    :label="nestedLabels.count(doc.nested)"
-                    :data-testid="`nested-count-${doc.id}`"
-                  />
-                  <span v-if="!doc.translated" class="text-muted-foreground text-xs">
-                    {{ t("common.notTranslated") }}
-                  </span>
-                  <template v-else-if="collection.drafts !== false">
-                    <PublicationStatus :doc="doc" :scheduled="doc.scheduled" compact />
-                  </template>
-                  <!-- On a phone, the row opens the document and this button its nested documents. -->
-                  <Button
-                    v-if="doc.nested && stacked"
-                    type="button"
-                    variant="outline"
-                    :class="[
-                      'min-w-11 gap-1 px-2 text-xs tabular-nums',
-                      layout === 'compact' ? 'h-7' : 'h-8',
-                    ]"
-                    :aria-label="`${nestedLabels.view()} (${doc.nested})`"
-                    :data-testid="`nested-open-${doc.id}`"
-                    @click.stop="openNested(doc)"
-                  >
-                    <span class="inline-block">{{ doc.nested }}</span>
-                    <Icon name="chevron-right" class="cn-rtl-flip opacity-50" />
-                  </Button>
-                  <Icon
-                    v-else-if="doc.nested"
-                    name="chevron-right"
-                    class="cn-rtl-flip opacity-50"
-                    :data-testid="`nested-chevron-${doc.id}`"
-                  />
-                  <!-- Keeps the status of every row in one line. A list without chevrons needs no space for them. -->
-                  <span
-                    v-else-if="hasChevrons"
-                    :class="stacked ? 'w-11' : 'w-[1.2em]'"
-                    :data-testid="`nested-space-${doc.id}`"
-                  />
-                </span>
-              </template>
-            </PaneMenuItem>
+              @duplicate="duplicate(doc)"
+              @add="emit('add', stepTo(doc))"
+              @open-nested="openNested(doc)"
+            />
           </div>
           <div v-show="!done && !failure" ref="end" data-testid="pane-more">
             <PaneMenuSkeleton :rows="1" />
