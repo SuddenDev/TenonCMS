@@ -7,11 +7,8 @@ import { blocksOf } from "@core/schema/traversal/blocks-of";
 import { focusKey, structureKey } from "@/modules/documents/context";
 import { duplicateItem, type Item, newItem } from "@/modules/documents/fields/items";
 import { moveItem } from "@/shared/utils";
-import {
-  useItemNames,
-  useItemTree,
-  useListDrop,
-} from "@/modules/documents/fields/composables/useItemTree";
+import { useItemTree, useListDrop } from "@/modules/documents/fields/composables/useItemTree";
+import { useItemNames } from "@/modules/documents/fields/composables/useItemNames";
 import { FieldError } from "@/shared/components/ui/field";
 import ItemListRow from "./ItemListRow.vue";
 import ItemListAdd from "./ItemListAdd.vue";

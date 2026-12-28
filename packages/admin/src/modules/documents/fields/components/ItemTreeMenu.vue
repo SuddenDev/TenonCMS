@@ -6,8 +6,8 @@ import { type Item, type ListField, nestedLists, treeRow } from "@/modules/docum
 import {
   injectItemTree,
   type MoveTarget,
-  useItemNames,
 } from "@/modules/documents/fields/composables/useItemTree";
+import { useItemNames } from "@/modules/documents/fields/composables/useItemNames";
 import { injectLinks } from "@/modules/documents/fields/composables/useLinks";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";

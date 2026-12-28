@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import { type Item, type ListField, nestedLists } from "@/modules/documents/fields/items";
-import { useItemNames } from "@/modules/documents/fields/composables/useItemTree";
+import { useItemNames } from "@/modules/documents/fields/composables/useItemNames";
 import { injectPaneElement } from "@/shared/components/pane/context";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
 import ItemOutline from "./ItemOutline.vue";

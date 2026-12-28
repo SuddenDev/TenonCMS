@@ -11,7 +11,8 @@ import {
   type ListField,
   treeRow,
 } from "@/modules/documents/fields/items";
-import { injectItemTree, useItemNames } from "@/modules/documents/fields/composables/useItemTree";
+import { injectItemTree } from "@/modules/documents/fields/composables/useItemTree";
+import { useItemNames } from "@/modules/documents/fields/composables/useItemNames";
 import { injectLinks } from "@/modules/documents/fields/composables/useLinks";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";

@@ -6,7 +6,8 @@ import { itemFields } from "@core/schema/traversal/item-fields";
 import { active } from "@/modules/documents/fields/fields";
 import { focusKey, structureKey } from "@/modules/documents/context";
 import { blockOf, itemTitle, type Item, nestedLists } from "@/modules/documents/fields/items";
-import { injectItemTree, useItemNames } from "@/modules/documents/fields/composables/useItemTree";
+import { injectItemTree } from "@/modules/documents/fields/composables/useItemTree";
+import { useItemNames } from "@/modules/documents/fields/composables/useItemNames";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import {

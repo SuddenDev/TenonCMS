@@ -6,11 +6,8 @@ import {
   type ListField,
   nestedLists,
 } from "@/modules/documents/fields/items";
-import {
-  injectItemTree,
-  useItemNames,
-  useListDrop,
-} from "@/modules/documents/fields/composables/useItemTree";
+import { injectItemTree, useListDrop } from "@/modules/documents/fields/composables/useItemTree";
+import { useItemNames } from "@/modules/documents/fields/composables/useItemNames";
 import Icon from "@/shared/components/Icon.vue";
 import ItemTreeRow from "./ItemTreeRow.vue";
 
