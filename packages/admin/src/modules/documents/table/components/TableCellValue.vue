@@ -11,15 +11,14 @@ import {
   selectLabels,
 } from "@/modules/documents/table/cells";
 import type { TableColumn } from "@/modules/documents/table/columns";
+import { dayFormat } from "@/shared/utils";
 
 // A cell of a document row. `status` and the title link are the table's own.
 const props = defineProps<{ column: TableColumn; value: unknown }>();
 const { locale } = useI18n();
 const { timeZone } = useTimeZone();
 
-const day = computed(
-  () => new Intl.DateTimeFormat(locale.value, { dateStyle: "medium", timeZone: "UTC" }),
-);
+const day = computed(() => dayFormat(locale.value, "UTC"));
 const time = computed(
   () =>
     new Intl.DateTimeFormat(locale.value, {
@@ -28,9 +27,7 @@ const time = computed(
       timeZone: timeZone.value,
     }),
 );
-const short = computed(
-  () => new Intl.DateTimeFormat(locale.value, { dateStyle: "medium", timeZone: timeZone.value }),
-);
+const short = computed(() => dayFormat(locale.value, timeZone.value));
 const when = (iso: string, format: Intl.DateTimeFormat) =>
   Number.isNaN(Date.parse(iso)) ? iso : format.format(new Date(iso));
 

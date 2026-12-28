@@ -1,9 +1,9 @@
 import type { Fields, MediaRead } from "@/shared/api";
-import { richtextReferences, storedRichtext } from "../../../../core/src/richtext/runtime/walk";
-import type { LinkReference, LinkResolution } from "../../../../core/src/links/config/types";
-import { withSuffix } from "../../../../core/src/links/runtime/url";
-import type { RichtextDocument } from "../../../../core/src/richtext/config/types";
-import { itemFields } from "../../../../core/src/schema/traversal/item-fields";
+import { richtextReferences, storedRichtext } from "@core/richtext/runtime/walk";
+import type { LinkReference, LinkResolution } from "@core/links/config/types";
+import { withSuffix } from "@core/links/runtime/url";
+import type { RichtextDocument } from "@core/richtext/config/types";
+import { itemFields } from "@core/schema/traversal/item-fields";
 
 type Load = (collection: string, id: string) => Promise<unknown>;
 type ResolveLink = (reference: LinkReference) => Promise<LinkResolution>;

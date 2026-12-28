@@ -4,17 +4,19 @@ import { onMounted, provide, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { toast } from "vue-sonner";
-import type { ApiKey, NewApiKey } from "../../../../../core/src/client";
-import { client } from "@/shared/api";
-import { Icon, Pane, PaneMenu, PaneMenuItem, PaneMenuSkeleton } from "@/shared";
+import type { ApiKey, NewApiKey } from "@core/client";
+import { client, errorMessage } from "@/shared/api";
+import { Pane, PaneMenu, PaneMenuItem, PaneMenuSkeleton } from "@/shared/components/pane";
+import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
-import KeyDialog from "../components/KeyDialog.vue";
+import CopyDialog from "@/shared/components/CopyDialog.vue";
 import KeyStatus from "../components/KeyStatus.vue";
 import { apiKeysKey, grantsLabel, keyStatus } from "../api-keys";
+import { formatDate } from "@/shared/utils";
 
 const { t, locale } = useI18n();
-const { formatDate } = useTimeZone();
+const { timeZone } = useTimeZone();
 const route = useRoute();
 useHead({ title: () => t("nav.apiKeys") });
 
@@ -26,7 +28,7 @@ async function load() {
 }
 onMounted(() =>
   load()
-    .catch((e: Error) => toast.error(e.message))
+    .catch((e) => toast.error(errorMessage(e)))
     .finally(() => (loading.value = false)),
 );
 
@@ -41,7 +43,7 @@ provide(apiKeysKey, { keys, loading, load, showKey });
 const to = (key: ApiKey) => `/api-keys/${key.id}`;
 function expiry(key: ApiKey) {
   if (!key.expiresAt) return t("apiKeys.noExpiry");
-  const date = formatDate(key.expiresAt, locale.value);
+  const date = formatDate(key.expiresAt, locale.value, timeZone.value);
   return t(Date.parse(key.expiresAt) < Date.now() ? "apiKeys.expired" : "apiKeys.expiresOn", {
     date,
   });
@@ -86,10 +88,15 @@ const subtitle = (key: ApiKey) => `${grantsLabel(key.permissions)} · ${expiry(k
       {{ t("apiKeys.select") }}
     </div>
   </RouterView>
-  <KeyDialog
+  <CopyDialog
     v-if="created"
     v-model:open="secretOpen"
-    :name="created.name ?? ''"
-    :secret="created.key"
-  />
+    class="w-full max-w-100"
+    :title="t('apiKeys.secretTitle', { name: created.name ?? '' })"
+    :value="created.key"
+    mono
+    test-id="key-secret"
+  >
+    {{ t("apiKeys.secretText") }}
+  </CopyDialog>
 </template>

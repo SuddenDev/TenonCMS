@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ToolbarButton } from "reka-ui";
-import type { AdminBarContext } from "../../../core/src/admin/index.d.ts";
+import type { AdminBarContext } from "@core/admin/index.d.ts";
 // Deep per-icon import, an exception to the lazy `Icon.vue` rule: the bar MUST NOT load Icon.vue's chunk with every icon for its own glyphs.
 import ChevronDown from "@lucide/vue/dist/esm/icons/chevron-down.mjs";
 import { Button } from "@/shared/components/ui/button";
@@ -35,7 +35,7 @@ const select = (value: unknown) => {
         <Button variant="ghost" size="xs" data-testid="admin-bar-perspective-trigger">
           <span
             :data-perspective="ctx.perspective"
-            class="size-1.5 rounded-full data-[perspective=drafts]:bg-amber-500 data-[perspective=published]:bg-emerald-500"
+            class="data-[perspective=drafts]:bg-draft data-[perspective=published]:bg-published size-1.5 rounded-full"
             aria-hidden="true"
           />
           {{ ctx.perspective === "drafts" ? text.drafts : text.published }}
@@ -43,7 +43,11 @@ const select = (value: unknown) => {
         </Button>
       </ToolbarButton>
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="start" :side="ctx.position.startsWith('top-') ? 'bottom' : 'top'">
+    <DropdownMenuContent
+      align="start"
+      :side="ctx.position.startsWith('top-') ? 'bottom' : 'top'"
+      data-testid="admin-bar-perspective-menu"
+    >
       <DropdownMenuRadioGroup :model-value="ctx.perspective" @update:model-value="select">
         <DropdownMenuRadioItem
           v-for="p in perspectives"

@@ -1,10 +1,10 @@
-import { client } from "@/shared/api";
-import { buildCsv, downloadCsv } from "@/shared/csv";
-import type { Collection } from "../../../../../core/src/schema";
+import { untypedClient } from "@/shared/api";
+import { buildCsv, downloadCsv } from "@/modules/documents/table/csv";
+import type { Collection } from "@core/schema";
 import { cellText, populateFor, rawCell } from "./cells";
 import type { TableColumn } from "./columns";
+import type { Doc } from "@/modules/documents/fields/fields";
 
-type Doc = Record<string, any>;
 type Read = {
   where?: object;
   sort?: string;
@@ -22,11 +22,11 @@ async function readAll(
   onProgress?: (read: number, total: number) => void,
 ): Promise<Doc[]> {
   const { where, locale, fallback } = read;
-  const total = await client.count(name, { where, ...(locale && { locale, fallback }) } as never);
+  const total = await untypedClient.count(name, { where, ...(locale && { locale, fallback }) });
   const docs: Doc[] = [];
   onProgress?.(0, total);
   for (let offset = 0; ; offset += PAGE) {
-    const page = (await client.find(name, { ...read, limit: PAGE, offset } as never)) as Doc[];
+    const page = await untypedClient.find(name, { ...read, limit: PAGE, offset });
     docs.push(...page);
     onProgress?.(docs.length, total);
     if (page.length < PAGE) return docs;
@@ -85,7 +85,7 @@ export async function exportCsv(options: {
   };
 
   const docs = query.limit
-    ? ((await client.find(name, read as never)) as Doc[])
+    ? await untypedClient.find(name, read)
     : await readAll(name, read, options.onProgress);
   const rows = ids ? ids.flatMap((id) => docs.find((doc) => doc.id === id) ?? []) : docs;
 

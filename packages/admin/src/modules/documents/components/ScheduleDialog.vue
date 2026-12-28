@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { CmsError } from "@/shared/api";
-import { scheduledAction } from "@/modules/jobs/jobs";
-import type { Job } from "../../../../../core/src/jobs/types";
-import type { ScheduleAction } from "../../../../../core/src/schedule/types";
+import { CmsError, errorMessage } from "@/shared/api";
+import { scheduledAction } from "@/modules/documents/schedules";
+import type { Job } from "@core/jobs/types";
+import type { ScheduleAction } from "@core/schedule/types";
 import type { Schedules } from "@/modules/documents/composables/useSchedules";
-import DateField from "./fields/DateField.vue";
+import DateField from "../fields/components/DateField.vue";
 import Icon from "@/shared/components/Icon.vue";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { localeLabel } from "@/shared/locale";
@@ -23,6 +23,7 @@ import {
 } from "@/shared/components/ui/dialog";
 import { Label } from "@/shared/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/shared/components/ui/radio-group";
+import { useBusy } from "@/shared/composables/useBusy";
 
 // `locales`: the languages of a localized entry. Each selected one gets its own schedule. Without them, there is one.
 // `activeLocale`: the language that is selected when the dialog opens.
@@ -59,8 +60,10 @@ const actions = {
 const action = ref<ScheduleAction>("publish");
 const at = ref<string | null>(null);
 const picked = ref<string[]>([]);
-const error = ref("");
-const busy = ref(false);
+const { busy, error, run } = useBusy((e) => {
+  const errors = e instanceof CmsError ? e.body?.errors : undefined;
+  return errors?.at ?? errors?.[""] ?? errorMessage(e);
+});
 
 // The scheduled publish of the active language has its own card. The list shows the other jobs.
 const current = computed(() => props.schedules.publishJob.value);
@@ -108,32 +111,20 @@ async function submit() {
   )
     return;
 
-  busy.value = true;
-  try {
-    await props.schedules.schedule(action.value, at.value, chosen.value);
+  const when = at.value;
+  await run(async () => {
+    await props.schedules.schedule(action.value, when, chosen.value);
     open.value = false;
-  } catch (e) {
-    const errors = e instanceof CmsError ? e.body?.errors : undefined;
-    error.value = errors?.at ?? errors?.[""] ?? (e as Error).message;
-  } finally {
-    busy.value = false;
-    // A failure MAY come after some languages were scheduled or ran.
-    emit("changed", past);
-  }
+  });
+  // A failure MAY come after some languages were scheduled or ran.
+  emit("changed", past);
 }
 
-async function cancel(id: string) {
-  error.value = "";
-  busy.value = true;
-  try {
+const cancel = (id: string) =>
+  run(async () => {
     await props.schedules.cancel(id);
     emit("changed", false);
-  } catch (e) {
-    error.value = (e as Error).message;
-  } finally {
-    busy.value = false;
-  }
-}
+  });
 
 const date = (job: Job) => formatDateTime(job.runAt, locale.value, timeZone.value);
 const style = (job: Job) => actions[scheduledAction(job) ?? "publish"];

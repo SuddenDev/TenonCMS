@@ -69,6 +69,7 @@ export default defineConfig(({ command }) => ({
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),
+      "@core": path.resolve(import.meta.dirname, "../core/src"),
     },
   },
   server: {

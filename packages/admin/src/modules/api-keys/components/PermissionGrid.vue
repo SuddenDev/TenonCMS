@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import type { ApiKeyOp, ApiKeyPermissions } from "../../../../../core/src/client";
+import type { ApiKeyOp, ApiKeyPermissions } from "@core/client";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";

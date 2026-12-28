@@ -1,28 +1,30 @@
 <script setup lang="ts">
-import { computed, inject, ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
-import { client } from "@/shared/api";
-import ConfirmDialog from "@/modules/users/components/ConfirmDialog.vue";
-import UserPane from "@/modules/users/components/UserPane.vue";
+import { client, errorMessage } from "@/shared/api";
+import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
+import DetailPane from "@/shared/components/pane/DetailPane.vue";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import KeyStatus from "../components/KeyStatus.vue";
 import PermissionGrid from "../components/PermissionGrid.vue";
-import { apiKeysKey, gridGroups, keyStatus } from "../api-keys";
+import { injectApiKeys, gridGroups, keyStatus } from "../api-keys";
+import { formatDate } from "@/shared/utils";
 
 const { t, locale } = useI18n();
-const { formatDate } = useTimeZone();
+const { timeZone } = useTimeZone();
 const route = useRoute();
 const router = useRouter();
-const ctx = inject(apiKeysKey)!;
+const ctx = injectApiKeys();
 
 const key = computed(() => ctx.keys.value.find((k) => k.id === String(route.params.id)));
 const label = computed(() => key.value?.name ?? `${key.value?.start}…`);
 const groups = gridGroups();
-const date = (iso: string | null, empty: string) => (iso ? formatDate(iso, locale.value) : empty);
+const date = (iso: string | null, empty: string) =>
+  iso ? formatDate(iso, locale.value, timeZone.value) : empty;
 
 const rollOpen = ref(false);
 const revokeOpen = ref(false);
@@ -32,7 +34,7 @@ async function run(action: "roll" | "revoke" | "delete") {
     const rolled = await client.apiKeys[action](key.value!.id);
     if (rolled) ctx.showKey(rolled);
   } catch (e) {
-    return toast.error((e as Error).message);
+    return toast.error(errorMessage(e));
   }
   await ctx.load().catch(() => {});
   if (action === "delete") await router.push("/api-keys");
@@ -40,7 +42,7 @@ async function run(action: "roll" | "revoke" | "delete") {
 </script>
 
 <template>
-  <UserPane v-if="key" :title="label" :kind="t('apiKeys.key')" back="/api-keys" wide>
+  <DetailPane v-if="key" :title="label" :kind="t('apiKeys.key')" back="/api-keys" wide>
     <Card>
       <CardContent>
         <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
@@ -98,7 +100,7 @@ async function run(action: "roll" | "revoke" | "delete") {
       destructive
       @confirm="run('delete')"
     />
-  </UserPane>
+  </DetailPane>
   <p v-else-if="!ctx.loading.value" class="text-muted-foreground flex-1 p-6 text-sm">
     {{ t("apiKeys.notFound") }}
   </p>

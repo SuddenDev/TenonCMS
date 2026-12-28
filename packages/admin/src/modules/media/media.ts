@@ -1,6 +1,6 @@
-import { accepts } from "../../../../core/src/media/library/names";
-import { API_BASE } from "../../../../core/src/client/constants";
-import type { IconName } from "../../../../core/src/admin/icons";
+import { accepts } from "@core/media/library/names";
+import { API_BASE } from "@core/client/constants";
+import type { IconName } from "@core/admin/icons";
 
 /**
  * Builds a native download link for originals or a ZIP of files and folders.

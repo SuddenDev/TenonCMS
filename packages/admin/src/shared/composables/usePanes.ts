@@ -2,7 +2,6 @@ import { useResizeObserver, useStorage } from "@vueuse/core";
 import {
   computed,
   type ComputedRef,
-  inject,
   type InjectionKey,
   onBeforeUnmount,
   onScopeDispose,
@@ -14,6 +13,7 @@ import {
   watch,
 } from "vue";
 import { useRouter } from "vue-router";
+import { requireInject } from "@/shared/utils";
 
 /** Width of a collapsed pane in px. */
 export const COLLAPSED = 44;
@@ -103,8 +103,10 @@ export function providePanes(row: Ref<HTMLElement | undefined>) {
   provide(key, { entries, list, collapsed, stacked, active, expanded, width });
 }
 
+const injectPanes = () => requireInject(key, "the panes");
+
 /** Whether the row is too narrow for panes side by side, so only one shows. */
-export const useStacked = () => inject(key)!.stacked;
+export const useStacked = () => injectPanes().stacked;
 
 /**
  * Registers a pane of `width` px (default `min`), resizable between `min` and `max`. A toggle pins the
@@ -119,7 +121,7 @@ export function usePane(
   width = min,
   storageKey?: string,
 ) {
-  const panes = inject(key)!;
+  const panes = injectPanes();
   const entry = reactive({
     el,
     min,
@@ -167,7 +169,6 @@ export function usePane(
 
   return {
     expanded,
-    toggleExpand,
     collapsed,
     collapsible,
     hidden,

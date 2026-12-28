@@ -1,10 +1,7 @@
 import type { Extensions } from "@tiptap/core";
 import { schema } from "@/shared/api";
-import { type ClientRegistry, loadClientRef } from "../../../../core/src/admin/browser/lazy-mount";
-import type {
-  RichtextBrowserExtension,
-  RichtextDocument,
-} from "../../../../core/src/richtext/config/types";
+import { type ClientRegistry, loadClientRef } from "@core/admin/browser/lazy-mount";
+import type { RichtextBrowserExtension, RichtextDocument } from "@core/richtext/config/types";
 
 /**
  * Renders rich text of a draft as HTML, for a page that reads HTML. The renderer and the custom extensions load on the
@@ -25,7 +22,7 @@ export function createRichtextRenderer(registry: ClientRegistry) {
 }
 
 async function loadRenderer(registry: ClientRegistry) {
-  const { renderRichtext } = await import("../../../../core/src/richtext/runtime/render");
+  const { renderRichtext } = await import("@core/richtext/runtime/render");
   const extensions: Record<string, Extensions> = {};
 
   for (const [name, { client }] of Object.entries(schema.value.admin?.richtext?.extensions ?? {}))

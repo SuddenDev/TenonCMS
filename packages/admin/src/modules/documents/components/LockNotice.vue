@@ -18,14 +18,10 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <Item
-    data-testid="lock-notice"
-    variant="outline"
-    class="mt-4 border-amber-500/30 bg-amber-500/10"
-  >
+  <Item data-testid="lock-notice" variant="outline" class="border-warning/30 bg-warning/10 mt-4">
     <ItemMedia
       variant="icon"
-      class="size-10 rounded-[6px] border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:border-amber-500/30 dark:bg-amber-500/5 dark:text-amber-500"
+      class="border-warning/30 bg-warning/10 text-warning dark:bg-warning/5 size-10 rounded-[6px] border"
     >
       <Icon name="circle-exclamation-point" class="text-base" />
     </ItemMedia>
@@ -42,7 +38,7 @@ const { t } = useI18n();
     <ItemActions>
       <Button
         size="sm"
-        class="bg-amber-600 dark:bg-amber-500"
+        class="bg-warning dark:bg-warning"
         data-testid="lock-takeover"
         @click="emit('takeover')"
       >

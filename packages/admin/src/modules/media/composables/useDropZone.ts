@@ -2,37 +2,24 @@ import { computed, ref, shallowRef, type MaybeRefOrGetter, type ShallowRef } fro
 import { useEventListener } from "@vueuse/core";
 import type { FileWithPath, useFileHandler } from "./useFileHandler";
 
-export type { FileWithPath } from "./useFileHandler";
-
-/** Reactive files, drag feedback and directory-read errors of one drop zone. */
+/** Drag feedback and directory-read errors of one drop zone. */
 export interface UseDropZoneReturn {
-  files: ShallowRef<FileWithPath[] | null>;
   isOverDropZone: ShallowRef<boolean>;
   isReading: Readonly<ShallowRef<boolean>>;
   error: ShallowRef<Error | null>;
-}
-
-/** Optional drag callbacks and handling for non-file drags. */
-export interface UseDropZoneOptions {
-  onEnter?: (files: FileWithPath[] | null, event: DragEvent) => void;
-  onLeave?: (files: FileWithPath[] | null, event: DragEvent) => void;
-  onOver?: (files: FileWithPath[] | null, event: DragEvent) => void;
-  preventDefaultForUnhandled?: boolean;
 }
 
 /**
  * Reads file and directory drops and keeps drag feedback stable across children.
  * @param target Element or document that receives file drags.
  * @param fileHandler Shared selection and upload handler for drops and dialogs.
- * @returns Reactive files, reading state, errors and drag feedback. Listeners follow the Vue scope.
+ * @returns Reading state, errors and drag feedback. Listeners follow the Vue scope.
  */
 export function useDropZone(
   target: MaybeRefOrGetter<HTMLElement | Document | null | undefined>,
   fileHandler: ReturnType<typeof useFileHandler>,
-  options: UseDropZoneOptions = {},
 ): UseDropZoneReturn {
   const isOverDropZone = shallowRef(false);
-  const files = shallowRef<FileWithPath[] | null>(null);
   const error = shallowRef<Error | null>(null);
   const reading = ref(0);
   let depth = 0;
@@ -48,44 +35,33 @@ export function useDropZone(
   }
 
   function handleDrag(event: DragEvent, kind: "enter" | "over" | "leave") {
-    if (!acceptsDrag(event) && !(kind === "leave" && depth)) {
-      if (options.preventDefaultForUnhandled) event.preventDefault();
-      return;
-    }
+    if (!acceptsDrag(event) && !(kind === "leave" && depth)) return;
     event.preventDefault();
     event.stopPropagation();
     if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
     if (kind === "enter") depth++;
     if (kind === "leave") depth = Math.max(0, depth - 1);
     isOverDropZone.value = kind === "over" || depth > 0;
-    if (kind === "enter") options.onEnter?.(null, event);
-    if (kind === "over") options.onOver?.(null, event);
-    if (kind === "leave") options.onLeave?.(null, event);
   }
 
   async function drop(event: DragEvent) {
     depth = 0;
     isOverDropZone.value = false;
-    if (!acceptsDrag(event)) {
-      if (options.preventDefaultForUnhandled) event.preventDefault();
-      return;
-    }
+    if (!acceptsDrag(event)) return;
     event.preventDefault();
     event.stopPropagation();
     error.value = null;
-    files.value = null;
     let selected: FileWithPath[];
     reading.value++;
     try {
-      selected = await droppedFiles(event.dataTransfer!, fileHandler.acceptDirectories);
+      selected = await droppedFiles(event.dataTransfer!);
     } catch (cause) {
       error.value = cause instanceof Error ? cause : new Error(String(cause));
       return;
     } finally {
       reading.value--;
     }
-    const processed = await fileHandler.processDroppedFiles(selected);
-    files.value = processed.length ? processed : null;
+    await fileHandler.processDroppedFiles(selected);
   }
 
   useEventListener(target, "dragenter", (event) => handleDrag(event as DragEvent, "enter"));
@@ -95,7 +71,7 @@ export function useDropZone(
     void drop(event as DragEvent);
   });
 
-  return { files, isOverDropZone, isReading: computed(() => reading.value > 0), error };
+  return { isOverDropZone, isReading: computed(() => reading.value > 0), error };
 }
 
 async function readEntry(entry: FileSystemEntry, path: string): Promise<FileWithPath[]> {
@@ -116,7 +92,7 @@ async function readEntry(entry: FileSystemEntry, path: string): Promise<FileWith
   }
 }
 
-async function droppedFiles(data: DataTransfer, acceptDirectories: boolean) {
+async function droppedFiles(data: DataTransfer) {
   // DataTransfer MUST be read before the first await; browsers protect it after dispatch.
   const sources = Array.from(data.items ?? [])
     .filter((item) => item.kind === "file")
@@ -128,9 +104,8 @@ async function droppedFiles(data: DataTransfer, acceptDirectories: boolean) {
   if (!sources.length) return fallback;
   const files: FileWithPath[] = [];
   for (const { entry, file } of sources) {
-    if (entry) {
-      if (entry.isFile || acceptDirectories) files.push(...(await readEntry(entry, entry.name)));
-    } else if (file) files.push(file);
+    if (entry) files.push(...(await readEntry(entry, entry.name)));
+    else if (file) files.push(file);
   }
   return files;
 }

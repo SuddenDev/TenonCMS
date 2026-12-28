@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { useHead } from "@unhead/vue";
+import { useHead, type ReactiveHead } from "@unhead/vue";
 import { computed, inject, provide, ref, watchEffect } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useSession } from "@/modules/auth/composables/useSession";
-import { layouts } from "@/shared/layouts";
+import DefaultLayout from "@/shell/default.vue";
 import { useTheme } from "@/shared/composables/useTheme";
 import { useBrand } from "@/shared/composables/useBrand";
 import { CONTENT, optionsKey, sessionKey } from "@/shared/options";
@@ -40,9 +40,6 @@ function back(redirect: unknown) {
 // Applied here, so the theme also holds on screens without the sidebar, like the login.
 useTheme();
 
-// The same layout component is patched, not remounted, so it survives navigation.
-const layout = computed(() => layouts[route.meta.layout ?? "default"]);
-
 // A view with child routes stays mounted while its children change, e.g. the list next to a document.
 // A query change never remounts: views and host pages follow it themselves.
 const viewKey = computed(() =>
@@ -62,16 +59,19 @@ const defaultFavicon = `data:image/svg+xml,${encodeURIComponent(
   ),
 )}`;
 
+function faviconLinks(): ReactiveHead["link"] {
+  const icon = favicon.value;
+  if (!icon) return [{ rel: "icon", type: "image/svg+xml", href: defaultFavicon }];
+  if (typeof icon === "string") return [{ rel: "icon", href: icon }];
+  return [
+    { rel: "icon", href: icon.light, media: "(prefers-color-scheme: light)" },
+    { rel: "icon", href: icon.dark, media: "(prefers-color-scheme: dark)" },
+  ];
+}
+
 useHead(() => ({
   titleTemplate: (title) => (title ? `${title} · ${name.value}` : name.value),
-  link: !favicon.value
-    ? [{ rel: "icon", type: "image/svg+xml", href: defaultFavicon }]
-    : typeof favicon.value === "string"
-      ? [{ rel: "icon", href: favicon.value }]
-      : [
-          { rel: "icon", href: favicon.value.light, media: "(prefers-color-scheme: light)" },
-          { rel: "icon", href: favicon.value.dark, media: "(prefers-color-scheme: dark)" },
-        ],
+  link: faviconLinks(),
 }));
 </script>
 
@@ -80,8 +80,8 @@ useHead(() => ({
   <div v-else-if="loading" />
   <p v-else-if="error" role="alert" class="p-4">{{ error }}</p>
   <div v-else-if="!user || (route.meta.admin && user.role !== 'admin')" />
-  <component :is="layout" v-else>
+  <DefaultLayout v-else>
     <RouterView :key="viewKey" />
-  </component>
+  </DefaultLayout>
   <Toaster />
 </template>

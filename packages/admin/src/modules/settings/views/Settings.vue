@@ -2,8 +2,9 @@
 import { useHead } from "@unhead/vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
-import { Pane, PaneMenu, PaneMenuItem, PaneMenuLabel, Icon } from "@/shared/";
-import { useSettings } from "@/shared/composables/useMenu";
+import { Pane, PaneMenu, PaneMenuItem, PaneMenuLabel } from "@/shared/components/pane";
+import Icon from "@/shared/components/Icon.vue";
+import { useSettings } from "@/shell/composables/useMenu";
 
 const { t } = useI18n();
 useHead({ title: () => t("nav.settings") });

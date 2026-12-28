@@ -4,17 +4,25 @@ import { computed, provide, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import { defineShortcuts } from "@/shared/composables/defineShortcuts";
-import { CmsError, type Data, type Field, type Fields, type Layout } from "@/shared/api";
-import { onLocaleFlush } from "@/shared/composables/useLocale";
-import { active, structureKey, normalize } from "@/modules/documents/fields";
+import {
+  CmsError,
+  type Data,
+  type Field,
+  type Fields,
+  type Layout,
+  errorMessage,
+} from "@/shared/api";
+import { registerPendingEdit } from "@/shared/composables/usePendingEdits";
+import { active, normalize } from "@/modules/documents/fields/fields";
+import { structureKey } from "@/modules/documents/context";
 import { untranslatedIds } from "@/modules/documents/sync-structure";
 import { ago } from "@/shared/utils";
 import { Button } from "@/shared/components/ui/button";
-import FieldInput from "./FieldInput.vue";
+import FieldInput from "../fields/components/FieldInput.vue";
 import PublishButton from "./PublishButton.vue";
-import FieldLayout from "./fields/FieldLayout.vue";
+import FieldLayout from "../fields/components/FieldLayout.vue";
 import { useAutosave } from "@/modules/documents/composables/useAutosave";
-import { provideLinks } from "@/modules/documents/composables/useLinks";
+import { provideLinks } from "@/modules/documents/fields/composables/useLinks";
 
 // `isNew`: plain `default` values pre-fill the form, and slugs follow their `from` field. Function defaults are not in the schema; the server fills them.
 // `id`: the form's id, so a button outside of it can submit it with `form`.
@@ -80,7 +88,7 @@ const autosave = useAutosave(async () => {
 });
 const { pending, saving } = autosave;
 // A switch of the language or the perspective saves the pending edit first. Without drafts, it asks about an edit.
-if (drafts || props.save) onLocaleFlush(flush);
+if (drafts || props.save) registerPendingEdit(flush);
 const shared = (f: Field) => !!props.localized && f.localized === false;
 // Lists of a synced document share their items with every language.
 provide(
@@ -158,8 +166,7 @@ async function attempt(action: () => Promise<void>) {
 
     errors.value = (e instanceof CmsError && e.body?.errors) || {};
     const fieldErrors = Object.keys(errors.value).some((key) => key !== "");
-    error.value =
-      errors.value[""] ?? (fieldErrors ? t("documents.fixFields") : (e as Error).message);
+    error.value = errors.value[""] ?? (fieldErrors ? t("documents.fixFields") : errorMessage(e));
   } finally {
     busy.value = false;
   }
@@ -225,12 +232,9 @@ defineShortcuts(() => ({
 }));
 
 async function discard() {
+  const unpublished = props.localized ? "documents.discardLocale" : "documents.discardNew";
   const message = t(
-    current.value.publishedAt || props.global
-      ? "documents.discardPublished"
-      : props.localized
-        ? "documents.discardLocale"
-        : "documents.discardNew",
+    current.value.publishedAt || props.global ? "documents.discardPublished" : unpublished,
   );
   if (!confirm(message)) return;
 
@@ -302,7 +306,7 @@ async function discard() {
       <span v-else-if="error" class="text-destructive text-xs" role="alert">{{ error }}</span>
       <template v-else-if="drafts">
         <span v-if="autosave.error.value" class="text-destructive text-xs" role="alert">
-          {{ (autosave.error.value as Error).message }}
+          {{ errorMessage(autosave.error.value) }}
         </span>
         <span v-else-if="saving" class="text-muted-foreground text-xs" role="status">{{
           t("documents.saving")

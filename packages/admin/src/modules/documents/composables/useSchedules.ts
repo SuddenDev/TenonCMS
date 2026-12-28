@@ -1,8 +1,8 @@
 import { computed, ref, watch } from "vue";
 import { client } from "@/shared/api";
-import { listScheduled, scheduledAction, type JobTarget } from "@/modules/jobs/jobs";
-import type { Job } from "../../../../../core/src/jobs/types";
-import type { ScheduleAction } from "../../../../../core/src/schedule/types";
+import { listScheduled, scheduledAction, type JobTarget } from "@/modules/documents/schedules";
+import type { Job } from "@core/jobs/types";
+import type { ScheduleAction } from "@core/schedule/types";
 
 /**
  * The scheduled publishes and unpublishes of one document or global.

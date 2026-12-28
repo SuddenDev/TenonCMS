@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it } from "vitest";
-import { createApp, defineComponent, h, nextTick, ref, type App } from "vue";
+import { createApp, defineComponent, h, nextTick, ref, type App, type Slots } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { i18n } from "@/shared/i18n";
 import { providePanes } from "@/shared/composables/usePanes";
+import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import Pane from "./Pane.vue";
+import PaneExpandButton from "./PaneExpandButton.vue";
 
 let app: App | undefined;
 
@@ -14,7 +16,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-function mount(props: Record<string, unknown> = {}) {
+function mount(props: Record<string, unknown> = {}, slots?: Slots) {
   app?.unmount();
   const router = createRouter({
     history: createMemoryHistory(),
@@ -24,7 +26,10 @@ function mount(props: Record<string, unknown> = {}) {
     setup() {
       const row = ref<HTMLElement>();
       providePanes(row);
-      return () => h("div", { ref: row }, h(Pane, { title: "List", ...props }));
+      return () =>
+        h(TooltipProvider, () =>
+          h("div", { ref: row }, h(Pane, { title: "List", ...props }, slots)),
+        );
     },
   });
   app = createApp(View).use(i18n).use(router);
@@ -73,4 +78,19 @@ it("stores no width without a storage key", async () => {
   await nextTick();
 
   expect(localStorage.length).toBe(0);
+});
+
+it("fills the row and goes back through the expand button in its actions", async () => {
+  const pane = mount({}, { actions: () => [h(PaneExpandButton)] });
+  const button = pane.querySelector<HTMLElement>("[aria-expanded]")!;
+  button.click();
+  await nextTick();
+
+  expect(pane.dataset.expanded).toBe("true");
+  expect(button.getAttribute("aria-expanded")).toBe("true");
+
+  button.click();
+  await nextTick();
+
+  expect(pane.dataset.expanded).toBe("false");
 });

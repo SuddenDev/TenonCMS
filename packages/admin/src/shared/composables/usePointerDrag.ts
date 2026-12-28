@@ -54,7 +54,8 @@ export function usePointerDrag<Place>(options: {
     const area = options.scroller(now.x, now.y);
     if (area) {
       const { top, bottom } = area.getBoundingClientRect();
-      const by = now.y < top + EDGE ? -8 : now.y > bottom - EDGE ? 8 : 0;
+      const down = now.y > bottom - EDGE ? 8 : 0;
+      const by = now.y < top + EDGE ? -8 : down;
       const before = area.scrollTop;
       if (by) area.scrollTop += by;
       if (area.scrollTop !== before) update();

@@ -159,8 +159,6 @@ export default {
     noPasskeys: "Il n'y a pas encore de clés d'accès.",
     removePasskey: "Retirer {name}",
     removePasskeyConfirm: "Voulez-vous vraiment retirer la clé d'accès `{name}` ?",
-    removePasskeyText:
-      "La clé d'accès sera retirée de ce compte. Vous ne pourrez plus vous connecter avec cet appareil.",
     addedOn: "Ajoutée {date}",
     signInStep: {
       title: "Comment voulez-vous vous connecter ?",
@@ -687,7 +685,6 @@ export default {
     attempts: "Tentatives",
     createdBy: "Créée par",
     lastError: "Dernière erreur",
-    actions: "Actions",
     details: "Détails",
     document: "Document",
     locale: "Langue",
@@ -1003,12 +1000,9 @@ export default {
     folderName: "Nom du dossier",
     folders: "Dossiers",
     itemCount: "Aucun élément | 1 élément | {count} éléments",
-    library: "Médiathèque",
     missingFile: "Fichier manquant",
-    moveFolder: "Déplacer ce dossier vers",
     newFolder: "Nouveau dossier",
     notAllowed: "Non autorisé pour ce champ",
-    notAllowedHere: "{name} n'est pas autorisé ici",
     notFound: "Introuvable",
     notMoved: "Certains fichiers n'ont pas été déplacés. Renommez à nouveau pour réessayer.",
     previewsCreated:

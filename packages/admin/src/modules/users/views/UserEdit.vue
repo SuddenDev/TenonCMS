@@ -6,21 +6,22 @@ import { toast } from "vue-sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/shared/components/ui/field";
-import { schema } from "@/shared/api";
+import { schema, errorMessage } from "@/shared/api";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
-import { sessionKey } from "@/shared/options";
-import ConfirmDialog from "../components/ConfirmDialog.vue";
+import { adminUrl, injectSession } from "@/shared/options";
+import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
 import RoleSelect from "../components/RoleSelect.vue";
-import UserPane from "../components/UserPane.vue";
+import DetailPane from "@/shared/components/pane/DetailPane.vue";
 import UserStatus from "../components/UserStatus.vue";
 import { rows } from "../status";
 import * as api from "../users";
+import { formatDate } from "@/shared/utils";
 
 const { t, locale } = useI18n();
-const { formatDate } = useTimeZone();
+const { timeZone } = useTimeZone();
 const route = useRoute();
 const router = useRouter();
-const session = inject(sessionKey)!;
+const session = injectSession();
 const ctx = inject(api.usersKey)!;
 
 const row = computed(() => rows(ctx.users.value, []).find((r) => r.id === String(route.params.id)));
@@ -38,7 +39,7 @@ async function run(action: () => Promise<unknown>, success?: string) {
     if (success) toast.success(success);
   } catch (e) {
     done = false;
-    toast.error((e as Error).message);
+    toast.error(errorMessage(e));
   }
   await ctx.load().catch(() => {});
   return done;
@@ -64,7 +65,13 @@ async function confirm() {
 </script>
 
 <template>
-  <UserPane v-if="row" :title="name" :kind="t('users.user')" :subtitle="row.name ? row.email : ''">
+  <DetailPane
+    back="/users"
+    v-if="row"
+    :title="name"
+    :kind="t('users.user')"
+    :subtitle="row.name ? row.email : ''"
+  >
     <Card>
       <CardContent>
         <FieldGroup class="gap-6">
@@ -76,7 +83,7 @@ async function confirm() {
             <dt class="text-muted-foreground">{{ t("users.status") }}</dt>
             <dd><UserStatus :status="row.status" /></dd>
             <dt class="text-muted-foreground">{{ t("users.date") }}</dt>
-            <dd data-testid="user-date">{{ formatDate(row.date, locale) }}</dd>
+            <dd data-testid="user-date">{{ formatDate(row.date, locale, timeZone) }}</dd>
           </dl>
         </FieldGroup>
       </CardContent>
@@ -87,7 +94,7 @@ async function confirm() {
         variant="outline"
         @click="
           run(
-            () => api.sendPasswordReset(row!.email, api.adminUrl(router, '/reset-password')),
+            () => api.sendPasswordReset(row!.email, adminUrl(router, '/reset-password')),
             t('users.resetSent', { email: row!.email }),
           )
         "
@@ -125,7 +132,7 @@ async function confirm() {
       :destructive="confirming === 'remove'"
       @confirm="confirm"
     />
-  </UserPane>
+  </DetailPane>
   <p v-else-if="!ctx.loading.value" class="text-muted-foreground flex-1 p-6 text-sm">
     {{ t("users.notFound") }}
   </p>

@@ -7,7 +7,6 @@ import { onScopeDispose, ref } from "vue";
  */
 export function useAutosave(save: () => Promise<void>, delay = 800) {
   const saving = ref(false);
-  const savedAt = ref<Date | null>(null);
   const error = ref<unknown>(null);
   const pending = ref(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -32,7 +31,6 @@ export function useAutosave(save: () => Promise<void>, delay = 800) {
       while (pending.value) {
         pending.value = false;
         await save();
-        savedAt.value = new Date();
       }
       error.value = null;
     } catch (e) {
@@ -49,5 +47,5 @@ export function useAutosave(save: () => Promise<void>, delay = 800) {
     else clearTimeout(timer);
   });
 
-  return { schedule, flush, pending, saving, savedAt, error };
+  return { schedule, flush, pending, saving, error };
 }

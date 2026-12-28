@@ -1,7 +1,7 @@
 import { refDebounced } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { usePageSize } from "@/shared/composables/usePageSize";
+import { usePageSize } from "./usePageSize";
 import type { TableColumn } from "@/modules/documents/table/columns";
 import { readState, writeState, type TableState } from "@/modules/documents/table/url-state";
 

@@ -1,7 +1,10 @@
 import type { InjectionKey, Ref, ShallowRef } from "vue";
-import type { StoredTranslations } from "../../../../core/src/translations/types";
+import type { StoredTranslations } from "@core/translations/types";
 import type { useLock } from "@/modules/documents/composables/useLock";
+import type { Fields } from "@/shared/api";
+import { text } from "@/shared/i18n";
 import { CONTENT } from "@/shared/options";
+import { requireInject } from "@/shared/utils";
 
 /** The saved texts of one language by group and key. `null`: nothing saved. `""`: the editor cleared the field. */
 export type Texts = Record<string, Record<string, string | null>>;
@@ -21,6 +24,7 @@ export type TranslationsState = {
 };
 
 export const translationsKey: InjectionKey<TranslationsState> = Symbol("translations");
+export const injectTranslations = () => requireInject(translationsKey, "the translations");
 
 export const TRANSLATIONS = "translations";
 export const STRUCTURE = "tenon:structure";
@@ -68,6 +72,51 @@ export function matchesQuery(query: string, parts: (string | undefined)[]) {
     .toLocaleLowerCase()
     .split(/\s+/)
     .every((word) => haystack.includes(word));
+}
+
+/** One text as a row: `from` is the text to translate, the one of the default language or the code default. */
+export type TextRow = ReturnType<typeof textOf> & {
+  key: string;
+  /** `group.key` */
+  id: string;
+  label: string;
+  from: string;
+};
+
+export type TextGroup = { group: string; label: string; rows: TextRow[]; missing: number };
+
+/**
+ * The groups of texts that the page of `locale` shows, in schema order. A row stays when `pinned` has it, if set, and
+ * when it matches `query`. A group without rows is left out.
+ */
+export function translationGroups(options: {
+  fields: Fields;
+  defaults: StoredTranslations["defaults"];
+  /** The texts of each language. */
+  values: Record<string, Texts>;
+  locale: string;
+  defaultLocale: string;
+  pinned?: Set<string>;
+  query: string;
+}): TextGroup[] {
+  const { defaults, values, locale, defaultLocale, pinned } = options;
+  const query = options.query.trim();
+
+  return Object.entries(options.fields).flatMap(([group, field]) => {
+    const label = text(field.label) ?? group;
+    const rows = Object.entries((field as { fields: Fields }).fields).flatMap(([key, f]) => {
+      const own = textOf(defaults, values[locale], locale, group, key);
+      const from =
+        locale === defaultLocale
+          ? (own.codeDefault ?? "")
+          : textOf(defaults, values[defaultLocale], defaultLocale, group, key).value;
+      const row = { key, id: `${group}.${key}`, label: text(f.label) ?? key, from, ...own };
+      if (pinned && !pinned.has(row.id)) return [];
+      return matchesQuery(query, [key, label, row.label, from, own.value]) ? [row] : [];
+    });
+    if (!rows.length) return [];
+    return [{ group, label, rows, missing: rows.filter((r) => r.missing).length }];
+  });
 }
 
 /**

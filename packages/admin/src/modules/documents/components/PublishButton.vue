@@ -6,16 +6,7 @@ import { useLocale } from "@/shared/composables/useLocale";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { localeLabel } from "@/shared/locale";
 import { formatDateTime } from "@/shared/utils";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/components/ui/alert-dialog";
+import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
 import { Button } from "@/shared/components/ui/button";
 import { ButtonGroup, ButtonGroupSeparator } from "@/shared/components/ui/button-group";
 import {
@@ -116,28 +107,17 @@ const scheduledTitle = computed(
       </DropdownMenuContent>
     </DropdownMenu>
   </ButtonGroup>
-  <AlertDialog v-model:open="confirming">
-    <AlertDialogContent>
-      <AlertDialogHeader>
-        <AlertDialogTitle>{{ t("documents.unpublishTitle") }}</AlertDialogTitle>
-        <AlertDialogDescription>
-          {{
-            localized && locale
-              ? t("documents.unpublishLocaleText", { language: localeLabel(locale) })
-              : t("documents.unpublishText")
-          }}
-        </AlertDialogDescription>
-      </AlertDialogHeader>
-      <AlertDialogFooter>
-        <AlertDialogCancel>{{ t("common.cancel") }}</AlertDialogCancel>
-        <AlertDialogAction
-          variant="destructive"
-          data-testid="doc-unpublish-confirm"
-          @click="emit('unpublish')"
-        >
-          {{ t("documents.unpublish") }}
-        </AlertDialogAction>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialog>
+  <ConfirmDialog
+    v-model:open="confirming"
+    :title="t('documents.unpublishTitle')"
+    :text="
+      localized && locale
+        ? t('documents.unpublishLocaleText', { language: localeLabel(locale) })
+        : t('documents.unpublishText')
+    "
+    :action="t('documents.unpublish')"
+    destructive
+    test-id="doc-unpublish-confirm"
+    @confirm="emit('unpublish')"
+  />
 </template>

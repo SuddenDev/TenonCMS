@@ -1,5 +1,5 @@
 import { computed, inject } from "vue";
-import { logoAt } from "../../../../core/src/admin/browser/logo";
+import { logoAt } from "@core/admin/browser/logo";
 import { optionsKey } from "@/shared/options";
 
 /** Branding follows the public branding before sign-in and the admin registration after. */

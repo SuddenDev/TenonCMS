@@ -1,9 +1,8 @@
 import { ref, shallowRef, watch } from "vue";
-import type { Collection } from "../../../../../../core/src/schema";
-import { client } from "@/shared/api";
+import type { Collection } from "@core/schema";
+import { errorMessage, untypedClient } from "@/shared/api";
 import { useScheduledByDoc } from "@/modules/documents/composables/useScheduledByDoc";
-
-type Doc = Record<string, any>;
+import type { Doc } from "@/modules/documents/fields/fields";
 
 /** What one load of the table reads: the `find` and `count` options, and the page they show. */
 export type TableRequest = { find: object; count: object; page: number; pageSize: number };
@@ -39,8 +38,8 @@ export function useTableRows(
 
     try {
       const [docs, matching] = await Promise.all([
-        client.find(name, find as never) as Promise<Doc[]>,
-        client.count(name, count as never),
+        untypedClient.find(name, find),
+        untypedClient.count(name, count),
       ]);
       if (at !== loads) return;
 
@@ -55,7 +54,7 @@ export function useTableRows(
       total.value = matching;
       failure.value = "";
     } catch (e) {
-      if (at === loads) failure.value = (e as Error).message;
+      if (at === loads) failure.value = errorMessage(e);
     } finally {
       if (at === loads) loading.value = false;
     }

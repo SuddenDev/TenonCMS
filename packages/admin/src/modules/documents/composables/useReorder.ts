@@ -1,9 +1,9 @@
 import { type Ref, ref, watch } from "vue";
 import { toast } from "vue-sonner";
-import { client } from "@/shared/api";
+import { client, errorMessage } from "@/shared/api";
 import { askConfirm } from "@/shared/composables/useAction";
 import { i18n } from "@/shared/i18n";
-import { moveItem } from "@/modules/documents/items";
+import { moveItem } from "@/shared/utils";
 
 type Placement = { before: string } | { after: string };
 
@@ -83,7 +83,7 @@ export function useReorder(
       hasOrder.value = true;
       return true;
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorMessage(e));
       await reload();
       return false;
     }

@@ -8,11 +8,13 @@ import { client, CmsError, schema } from "@/shared/api";
 import { pendingConfirm } from "@/shared/composables/useAction";
 import { linkedDeletion } from "@/shared/linked-deletion";
 import { i18n } from "@/shared/i18n";
-import { providePanes, useLocale, usePerspective } from "@/shared";
+import { providePanes } from "@/shared/composables/usePanes";
+import { useLocale } from "@/shared/composables/useLocale";
+import { usePerspective } from "@/shared/composables/usePerspective";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
-import { reloadKey, tableBackKey } from "@/modules/documents/fields";
+import { reloadKey, tableBackKey } from "@/modules/documents/context";
 import { holdDoc } from "@/modules/documents/composables/useOpenDocs";
-import { parentsChanged } from "@/modules/documents/composables/useParentGate";
+import { parentsChanged } from "@/modules/documents/levels/composables/useParentGate";
 import DocPane from "./DocPane.vue";
 
 vi.mock("vue-sonner", () => ({ toast: vi.fn() }));

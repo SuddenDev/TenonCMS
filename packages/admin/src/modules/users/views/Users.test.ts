@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { client, type Session } from "@/shared/api";
 import { useAdminLocale } from "@/shared/i18n";
 import { nextTick } from "vue";
-import { cleanup, fill, render, submit, loadViews } from "@/modules/auth/components/render";
+import { cleanup, fill, render, submit, loadViews } from "@/tests/render";
 
 beforeAll(loadViews);
 
@@ -144,13 +144,11 @@ it("creates a user with a generated password", async () => {
   const password = root.querySelector<HTMLInputElement>("#new-user-password")!;
   expect(password.type).toBe("text");
   expect(password.value).toHaveLength(20);
-  request.mockImplementation(async (path: string) =>
-    path === "/auth/admin/create-user"
-      ? { user: { id: "u2", name: "Ed" } }
-      : path === "/auth/admin/list-users"
-        ? { users: [], total: 0 }
-        : {},
-  );
+  const answers: Record<string, object> = {
+    "/auth/admin/create-user": { user: { id: "u2", name: "Ed" } },
+    "/auth/admin/list-users": { users: [], total: 0 },
+  };
+  request.mockImplementation(async (path: string) => answers[path] ?? {});
   submit(root);
   await vi.waitFor(() =>
     expect(request).toHaveBeenCalledWith("/auth/admin/create-user", {

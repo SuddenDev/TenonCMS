@@ -3,16 +3,7 @@ import { computed, ref, shallowRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { localeLabel } from "@/shared/locale";
 import Icon from "@/shared/components/Icon.vue";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/components/ui/alert-dialog";
+import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
 import { Button } from "@/shared/components/ui/button";
 import {
   DropdownMenu,
@@ -30,10 +21,7 @@ import {
 } from "@/shared/components/ui/dropdown-menu";
 import { type localeStatus, localeDialog } from "@/modules/documents/locale-status";
 import { structureDialog, type StructureMenu } from "@/modules/documents/sync-structure";
-import type {
-  StructureCounts,
-  SyncChoice,
-} from "../../../../../core/src/content/writes/sync-structure";
+import type { StructureCounts, SyncChoice } from "@core/content/writes/sync-structure";
 
 // The "…" menu of a document or global. Every language action asks first and then emits.
 // `history`: offers the version history. `duplicate`: offers a copy of the document. `languages`: the states from `localeStatus()`; without them the language
@@ -47,7 +35,6 @@ const props = defineProps<{
   languages?: ReturnType<typeof localeStatus>;
   locale?: string;
   defaultLocale?: string;
-  busy?: boolean;
   structure?: StructureMenu;
   dryRun?: (sync: SyncChoice) => Promise<StructureCounts>;
 }>();
@@ -107,9 +94,10 @@ function confirm() {
   else emit("discardAll");
 }
 
-const structureValue = computed(() =>
-  props.structure?.followsDefault ? "default" : props.structure?.synced ? "same" : "separate",
-);
+const structureValue = computed(() => {
+  if (props.structure?.followsDefault) return "default";
+  return props.structure?.synced ? "same" : "separate";
+});
 // Turning one structure on changes what other languages show, so it asks with the counts first.
 async function chooseStructure(sync: SyncChoice) {
   const next = sync === "default" ? props.structure!.defaultOn : sync;
@@ -125,7 +113,6 @@ async function chooseStructure(sync: SyncChoice) {
         variant="ghost"
         size="icon-sm"
         :aria-label="t('documents.actions')"
-        :disabled="busy"
         data-testid="doc-actions"
       >
         <Icon name="ellipsis" />
@@ -255,22 +242,13 @@ async function chooseStructure(sync: SyncChoice) {
       </DropdownMenuGroup>
     </DropdownMenuContent>
   </DropdownMenu>
-  <AlertDialog v-model:open="open">
-    <AlertDialogContent v-if="text">
-      <AlertDialogHeader>
-        <AlertDialogTitle>{{ text.title }}</AlertDialogTitle>
-        <AlertDialogDescription>{{ text.description }}</AlertDialogDescription>
-      </AlertDialogHeader>
-      <AlertDialogFooter>
-        <AlertDialogCancel>{{ t("common.cancel") }}</AlertDialogCancel>
-        <AlertDialogAction
-          :variant="text.destructive ? 'destructive' : 'default'"
-          data-testid="doc-action-confirm"
-          @click="confirm"
-        >
-          {{ text.action }}
-        </AlertDialogAction>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialog>
+  <ConfirmDialog
+    v-model:open="open"
+    :title="text?.title ?? ''"
+    :text="text?.description ?? ''"
+    :action="text?.action ?? ''"
+    :destructive="text?.destructive"
+    test-id="doc-action-confirm"
+    @confirm="confirm"
+  />
 </template>

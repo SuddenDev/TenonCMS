@@ -152,8 +152,6 @@ export default {
     noPasskeys: "No passkeys yet.",
     removePasskey: "Remove {name}",
     removePasskeyConfirm: "Are you sure that you want to remove the passkey `{name}`?",
-    removePasskeyText:
-      "The passkey will be removed from this account. You will no longer be able to sign in with this device.",
     addedOn: "Added {date}",
     signInStep: {
       title: "How do you want to sign in?",
@@ -655,7 +653,6 @@ export default {
     attempts: "Attempts",
     createdBy: "Created by",
     lastError: "Last error",
-    actions: "Actions",
     details: "Details",
     document: "Document",
     locale: "Locale",
@@ -964,12 +961,9 @@ export default {
     folderName: "Folder name",
     folders: "Folders",
     itemCount: "No items | 1 item | {count} items",
-    library: "Library",
     missingFile: "Missing file",
-    moveFolder: "Move this folder to",
     newFolder: "New folder",
     notAllowed: "Not allowed for this field",
-    notAllowedHere: "{name} is not allowed here",
     notFound: "Not found",
     notMoved: "Some files did not move. Rename again to retry.",
     previewsCreated:

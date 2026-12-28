@@ -1,11 +1,11 @@
 import { useStorage } from "@vueuse/core";
 import { computed, type Ref, shallowRef } from "vue";
-import type { Collection } from "../../../../../../core/src/schema";
-import { client } from "@/shared/api";
-import { useNestedCounts } from "@/modules/documents/composables/useNestedCounts";
-import { levelWhere } from "@/modules/documents/nested";
+import type { Collection } from "@core/schema";
+import { errorMessage, untypedClient } from "@/shared/api";
+import { useNestedCounts } from "@/modules/documents/levels/composables/useNestedCounts";
+import { levelWhere } from "@/modules/documents/levels/nested";
+import type { Doc } from "@/modules/documents/fields/fields";
 
-type Doc = Record<string, any>;
 type Level = { docs: Doc[]; more: boolean; failure?: string };
 
 /** The row below the documents of a level that still loads, failed to load or has more. `level` is its depth. */
@@ -85,16 +85,16 @@ export function useTableTree(
     loads.set(parent, at);
     try {
       // One more than it shows tells whether there is a rest.
-      const docs = (await client.find(name, {
+      const docs = await untypedClient.find(name, {
         ...read(),
         where: levelWhere(collection().nested, parent),
         limit: limit + 1,
-      } as never)) as Doc[];
+      });
       const level = { docs: docs.slice(0, limit), more: docs.length > limit };
       found.set(parent, { level, at });
       await readOpen(level.docs, found);
     } catch (e) {
-      const failure = (e as Error).message;
+      const failure = errorMessage(e);
       found.set(parent, { level: { docs: loaded(parent), more: false, failure }, at });
     }
   }

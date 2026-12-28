@@ -2,7 +2,7 @@
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { client, type Session } from "@/shared/api";
 import { useAdminLocale } from "@/shared/i18n";
-import { cleanup, loadViews, render } from "@/modules/auth/components/render";
+import { cleanup, loadViews, render } from "@/tests/render";
 
 beforeAll(loadViews);
 

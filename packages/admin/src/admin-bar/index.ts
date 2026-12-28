@@ -1,5 +1,5 @@
 import { createApp, h, shallowRef } from "vue";
-import type { AdminBarContext } from "../../../core/src/admin/index.d.ts";
+import type { AdminBarContext } from "@core/admin/index.d.ts";
 import AdminBar from "./AdminBar.vue";
 import css from "./style.css?inline";
 

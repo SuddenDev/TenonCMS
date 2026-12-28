@@ -2,7 +2,7 @@
 import type { PrimitiveProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import type { RouterLinkProps } from "vue-router";
-import type { IconName } from "../../../../../core/src/admin/icons";
+import type { IconName } from "@core/admin/icons";
 
 export interface PaneMenuItemProps extends Omit<PrimitiveProps, "asChild"> {
   to?: RouterLinkProps["to"];

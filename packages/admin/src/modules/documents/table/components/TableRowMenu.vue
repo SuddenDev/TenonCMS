@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import type { Collection } from "../../../../../../core/src/schema";
+import type { Collection } from "@core/schema";
 import { can } from "@/shared/access";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";

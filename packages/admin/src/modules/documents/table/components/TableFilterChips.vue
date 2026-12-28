@@ -8,6 +8,7 @@ import type { TableColumn } from "@/modules/documents/table/columns";
 import type { TableFilter } from "@/modules/documents/table/filters";
 import TableFilterForm from "./TableFilterForm.vue";
 import type { useChoices } from "@/modules/documents/table/composables/useChoices";
+import { formatDate } from "@/shared/utils";
 
 // A click on a chip opens its condition to edit it.
 const props = defineProps<{
@@ -26,10 +27,7 @@ const { t, locale } = useI18n();
 const editing = ref<string>();
 const idOf = (filter: TableFilter) => `${filter.key}-${filter.op}`;
 
-const day = (value: string) =>
-  new Intl.DateTimeFormat(locale.value, { dateStyle: "medium", timeZone: "UTC" }).format(
-    new Date(value),
-  );
+const day = (value: string) => formatDate(value, locale.value, "UTC");
 
 // e.g. `Pickup day after Dec 1, 2026`
 function chip(filter: TableFilter) {

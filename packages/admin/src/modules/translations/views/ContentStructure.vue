@@ -2,10 +2,10 @@
 import { useHead } from "@unhead/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { client, schema } from "@/shared/api";
+import { client, schema, errorMessage } from "@/shared/api";
 import { can } from "@/shared/access";
 import { text } from "@/shared/i18n";
-import { Pane } from "@/shared";
+import { Pane } from "@/shared/components/pane";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import ApplyStructure from "../components/ApplyStructure.vue";
 import { STRUCTURE } from "../translations";
@@ -30,7 +30,7 @@ const error = ref("");
 const busy = ref("");
 client.getGlobal(STRUCTURE, { populate: false }).then(
   (d) => (values.value = d),
-  (e: Error) => (error.value = e.message),
+  (e) => (error.value = errorMessage(e)),
 );
 const same = (row: (typeof rows.value)[number]) =>
   typeof values.value[row.name] === "boolean" ? values.value[row.name] : row.codeDefault;
@@ -44,7 +44,7 @@ async function set(name: string, value: boolean) {
     await client.setGlobal(STRUCTURE, { [name]: value });
   } catch (e) {
     values.value = { ...values.value, [name]: before };
-    error.value = (e as Error).message;
+    error.value = errorMessage(e);
   } finally {
     busy.value = "";
   }

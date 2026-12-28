@@ -3,8 +3,8 @@ import { computed, ref, watch } from "vue";
 import { Translation, useI18n } from "vue-i18n";
 import { text } from "@/shared/i18n";
 import { client, schema } from "@/shared/api";
-import { Pane, PaneMenu, PaneMenuItem, PaneMenuLabel } from "@/shared";
-import { titleField } from "@/modules/documents/fields";
+import { Pane, PaneMenu, PaneMenuItem, PaneMenuLabel } from "@/shared/components/pane";
+import { documentTitle } from "@/modules/documents/fields/fields";
 import { type PageDocument, type PageRow, keyOf, pageRows } from "@/modules/preview/page-rows";
 
 // The documents the page in the preview reports, in page order, each with the documents its relations point to.
@@ -35,12 +35,9 @@ function item(r: PageRow) {
   const entry = entryOf(r)!;
   const type = text(entry.label) ?? r.collection;
   const doc = data.value[r.key];
+  const title = () => (doc === undefined ? "…" : documentTitle(doc, entry) || t("common.untitled"));
   return {
-    label: !r.id
-      ? type
-      : doc === undefined
-        ? "…"
-        : String(doc?.[titleField(entry)] || "") || t("common.untitled"),
+    label: r.id ? title() : type,
     subtitle: r.id ? type : t("documents.global"),
     icon: entry.nav?.icon ?? (r.id ? "file-text" : "settings"),
     to: r.id

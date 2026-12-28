@@ -157,8 +157,6 @@ export default {
     noPasskeys: "Noch keine Passkeys.",
     removePasskey: "{name} entfernen",
     removePasskeyConfirm: "Bist du sicher, dass du `{name}` entfernen möchtest?",
-    removePasskeyText:
-      "Der Passkey wird von diesem Konto entfernt. Du kannst dich dann nicht mehr mit diesem Gerät anmelden.",
     addedOn: "Hinzugefügt am {date}",
     signInStep: {
       title: "Wie möchtest du dich anmelden?",
@@ -686,7 +684,6 @@ export default {
     attempts: "Versuche",
     createdBy: "Erstellt von",
     lastError: "Letzter Fehler",
-    actions: "Aktionen",
     details: "Details",
     document: "Dokument",
     locale: "Sprache",
@@ -1003,12 +1000,9 @@ export default {
     folderName: "Ordnername",
     folders: "Ordner",
     itemCount: "Keine Einträge | 1 Eintrag | {count} Einträge",
-    library: "Mediathek",
     missingFile: "Datei fehlt",
-    moveFolder: "Diesen Ordner verschieben nach",
     newFolder: "Neuer Ordner",
     notAllowed: "Für dieses Feld nicht erlaubt",
-    notAllowedHere: "{name} ist hier nicht erlaubt",
     notFound: "Nicht gefunden",
     notMoved: "Einige Dateien wurden nicht verschoben. Zum Wiederholen erneut umbenennen.",
     previewsCreated:

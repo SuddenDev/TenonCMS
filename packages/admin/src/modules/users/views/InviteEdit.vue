@@ -1,28 +1,30 @@
 <script setup lang="ts">
-import { computed, inject, ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
-import { client, schema } from "@/shared/api";
+import { client, schema, errorMessage } from "@/shared/api";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
-import ConfirmDialog from "../components/ConfirmDialog.vue";
-import UserPane from "../components/UserPane.vue";
+import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
+import DetailPane from "@/shared/components/pane/DetailPane.vue";
 import UserStatus from "../components/UserStatus.vue";
 import { rows } from "../status";
-import { adminUrl, roleLabel, sendingInvite, usersKey } from "../users";
+import { roleLabel, sendingInvite, injectUsers } from "../users";
+import { adminUrl } from "@/shared/options";
+import { formatDate } from "@/shared/utils";
 
 const { t, locale } = useI18n();
-const { formatDate } = useTimeZone();
+const { timeZone } = useTimeZone();
 const route = useRoute();
 const router = useRouter();
-const ctx = inject(usersKey)!;
+const ctx = injectUsers();
 
 const invite = computed(() => ctx.invites.value.find((i) => i.id === String(route.params.id)));
 const row = computed(() => invite.value && rows([], [invite.value])[0]);
 const role = computed(() => (invite.value ? roleLabel(invite.value.role) : ""));
-const date = (iso: string) => formatDate(iso, locale.value);
+const date = (iso: string) => formatDate(iso, locale.value, timeZone.value);
 
 /** With email, the invite is sent. Without, or when sending failed, the admin copies the link. */
 async function resend() {
@@ -32,7 +34,7 @@ async function resend() {
       client.invites.resend(invite.value!.id, { url: adminUrl(router, "/invite") }),
     );
   } catch (e) {
-    return toast.error((e as Error).message);
+    return toast.error(errorMessage(e));
   }
   const { result, failed } = sent;
   if (result.sent) toast.success(t("users.inviteSent", { email: result.invite.email }));
@@ -45,7 +47,7 @@ async function revoke() {
   try {
     await client.invites.revoke(invite.value!.id);
   } catch (e) {
-    return toast.error((e as Error).message);
+    return toast.error(errorMessage(e));
   }
   await ctx.load().catch(() => {});
   await router.push("/users");
@@ -53,7 +55,12 @@ async function revoke() {
 </script>
 
 <template>
-  <UserPane v-if="invite && row" :title="invite.email" :kind="t('users.inviteKind')">
+  <DetailPane
+    back="/users"
+    v-if="invite && row"
+    :title="invite.email"
+    :kind="t('users.inviteKind')"
+  >
     <Card>
       <CardContent>
         <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
@@ -82,7 +89,7 @@ async function revoke() {
       destructive
       @confirm="revoke"
     />
-  </UserPane>
+  </DetailPane>
   <p v-else-if="!ctx.loading.value" class="text-muted-foreground flex-1 p-6 text-sm">
     {{ t("users.notFound") }}
   </p>

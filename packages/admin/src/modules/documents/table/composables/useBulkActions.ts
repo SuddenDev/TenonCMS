@@ -1,9 +1,9 @@
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
-import type { BulkAction } from "../../../../../../core/src/collections/endpoints/bulk.endpoint";
-import type { LinkedReference } from "../../../../../../core/src/errors";
-import { client } from "@/shared/api";
+import type { BulkAction } from "@core/collections/endpoints/bulk.endpoint";
+import type { LinkedReference } from "@core/errors";
+import { client, errorMessage } from "@/shared/api";
 import { confirmLinkedDeletion } from "@/shared/linked-deletion";
 
 /**
@@ -46,7 +46,7 @@ export function useBulkActions(
       if (failed.length)
         toast.error(t("table.failed", { count: failed.length, message: failed[0]!.message }));
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(errorMessage(e));
     } finally {
       busy.value = false;
       await after();
