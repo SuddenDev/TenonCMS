@@ -4,7 +4,7 @@ import { useHead } from "@unhead/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
-import { client, schema, errorMessage, fieldErrors } from "@/shared/api";
+import { client, schema, errorMessage } from "@/shared/api";
 import MediaLibrary from "@/modules/media/components/MediaLibrary.vue";
 import MediaRenameDialog from "../components/dialogs/MediaRenameDialog.vue";
 import MediaFile from "../components/MediaFile.vue";
@@ -41,8 +41,6 @@ const detailOpen = computed({
 });
 const error = ref("");
 const renameOpen = ref(false);
-const renameBusy = ref(false);
-const renameError = ref("");
 
 const { t } = useI18n();
 useHead({ title: () => t("nav.media") });
@@ -72,27 +70,6 @@ async function remakeThumbnail(id: string, url: string) {
   const res = await fetch(url).catch(() => undefined);
   return res?.ok ? storeThumbnail(id, await res.blob()) : false;
 }
-
-function startRename() {
-  renameError.value = "";
-  renameOpen.value = true;
-}
-
-async function rename(to: string) {
-  if (renameBusy.value) return;
-  renameError.value = "";
-  renameBusy.value = true;
-  try {
-    const result = await library.value!.renameFolder(to);
-    if (result.failed.length)
-      renameError.value = `${t("media.notMoved")} ${result.failed.map((file) => `${file.id}: ${file.message}`).join("; ")}`;
-    else renameOpen.value = false;
-  } catch (e) {
-    renameError.value = fieldErrors(e).join("; ") || errorMessage(e);
-  } finally {
-    renameBusy.value = false;
-  }
-}
 </script>
 
 <template>
@@ -116,7 +93,7 @@ async function rename(to: string) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" class="min-w-48">
-          <DropdownMenuItem v-if="folder" @select="startRename">{{
+          <DropdownMenuItem v-if="folder" @select="renameOpen = true">{{
             t("media.renameFolder")
           }}</DropdownMenuItem>
           <DropdownMenuSeparator v-if="folder && schema.media?.thumbnails" />
@@ -159,9 +136,7 @@ async function rename(to: string) {
     v-model:open="renameOpen"
     :name="folder"
     :label="t('media.folder')"
-    :error="renameError"
-    :busy="renameBusy"
-    @submit="rename"
+    :rename="(to) => library!.renameFolder(to)"
   />
   <Sheet v-model:open="detailOpen">
     <SheetContent
