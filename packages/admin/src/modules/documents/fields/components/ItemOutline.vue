@@ -34,12 +34,11 @@ const full = () => props.field.maxRows !== undefined && props.items.length >= pr
 
 const lists = (item: Item, i: number) => nestedLists(props.field, item, itemPath(i));
 const hasChildren = (item: Item, i: number) => lists(item, i).some((l) => l.items.length);
-const shownLists = (item: Item, i: number) =>
-  !props.tree
-    ? lists(item, i)
-    : outline.open.has(item.id) || !hasChildren(item, i)
-      ? lists(item, i).filter((l) => l.items.length || outline.dragged.value)
-      : [];
+const shownLists = (item: Item, i: number) => {
+  if (!props.tree) return lists(item, i);
+  if (!outline.open.has(item.id) && hasChildren(item, i)) return [];
+  return lists(item, i).filter((l) => l.items.length || outline.dragged.value);
+};
 </script>
 
 <template>

@@ -46,7 +46,8 @@ export function useFieldDescription(
     try {
       const value = source();
       const fn = typeof value === "function" ? value : callback.value;
-      const result = fn ? fn(context()) : isRef(value) ? undefined : value;
+      const plain = isRef(value) ? undefined : value;
+      const result = fn ? fn(context()) : plain;
       if (result == null || result === "") return {};
       if (!isText(result))
         throw new Error("tenoncms: field description MUST return text synchronously");

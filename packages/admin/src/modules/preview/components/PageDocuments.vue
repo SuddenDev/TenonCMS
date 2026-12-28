@@ -35,12 +35,9 @@ function item(r: PageRow) {
   const entry = entryOf(r)!;
   const type = text(entry.label) ?? r.collection;
   const doc = data.value[r.key];
+  const title = () => (doc === undefined ? "…" : documentTitle(doc, entry) || t("common.untitled"));
   return {
-    label: !r.id
-      ? type
-      : doc === undefined
-        ? "…"
-        : documentTitle(doc, entry) || t("common.untitled"),
+    label: r.id ? title() : type,
     subtitle: r.id ? type : t("documents.global"),
     icon: entry.nav?.icon ?? (r.id ? "file-text" : "settings"),
     to: r.id

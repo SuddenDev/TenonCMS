@@ -50,6 +50,10 @@ const code = ref<string[]>([]);
 // `undefined` asks for the email, `choose` offers every method, `password` only the remembered one, an email method
 // waits for its email.
 const step = ref<"choose" | "password" | EmailMethod>();
+const titles: Record<string, string> = {
+  emailOtp: "auth.emailCode.title",
+  magicLink: "auth.emailLink.checkInbox",
+};
 const { busy, error, run } = useBusy((e) => {
   if (cancelled(e)) return "";
   const key = e instanceof CmsError ? errors[e.body?.code as string] : undefined;
@@ -182,15 +186,7 @@ async function withPasskey() {
 
 <template>
   <AuthCard
-    :title="
-      t(
-        step === 'emailOtp'
-          ? 'auth.emailCode.title'
-          : step === 'magicLink'
-            ? 'auth.emailLink.checkInbox'
-            : 'auth.signIn',
-      )
-    "
+    :title="t(titles[step ?? ''] ?? 'auth.signIn')"
     :description="step === 'emailOtp' ? t('auth.emailCode.sent', { email: form.email }) : undefined"
     :heading="sent"
   >

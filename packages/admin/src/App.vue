@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useHead } from "@unhead/vue";
+import { useHead, type ReactiveHead } from "@unhead/vue";
 import { computed, inject, provide, ref, watchEffect } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useSession } from "@/modules/auth/composables/useSession";
@@ -59,16 +59,19 @@ const defaultFavicon = `data:image/svg+xml,${encodeURIComponent(
   ),
 )}`;
 
+function faviconLinks(): ReactiveHead["link"] {
+  const icon = favicon.value;
+  if (!icon) return [{ rel: "icon", type: "image/svg+xml", href: defaultFavicon }];
+  if (typeof icon === "string") return [{ rel: "icon", href: icon }];
+  return [
+    { rel: "icon", href: icon.light, media: "(prefers-color-scheme: light)" },
+    { rel: "icon", href: icon.dark, media: "(prefers-color-scheme: dark)" },
+  ];
+}
+
 useHead(() => ({
   titleTemplate: (title) => (title ? `${title} · ${name.value}` : name.value),
-  link: !favicon.value
-    ? [{ rel: "icon", type: "image/svg+xml", href: defaultFavicon }]
-    : typeof favicon.value === "string"
-      ? [{ rel: "icon", href: favicon.value }]
-      : [
-          { rel: "icon", href: favicon.value.light, media: "(prefers-color-scheme: light)" },
-          { rel: "icon", href: favicon.value.dark, media: "(prefers-color-scheme: dark)" },
-        ],
+  link: faviconLinks(),
 }));
 </script>
 

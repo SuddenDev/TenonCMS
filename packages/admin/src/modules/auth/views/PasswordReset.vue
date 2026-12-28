@@ -16,6 +16,9 @@ const resetting = computed(() => route.path === "/reset-password");
 const token = computed(() => (typeof route.query.token === "string" ? route.query.token : ""));
 const invalid = computed(() => resetting.value && (!token.value || route.query.error != null));
 const title = computed(() => t(resetting.value ? "auth.resetPassword" : "auth.forgotPassword"));
+const submitLabel = computed(() =>
+  t(resetting.value ? "auth.resetPassword" : "auth.sendResetLink"),
+);
 const email = ref("");
 const password = ref("");
 const confirmation = ref("");
@@ -107,9 +110,7 @@ async function submit() {
         </label>
         <p v-if="error" role="alert" class="text-destructive text-sm">{{ error }}</p>
         <Button type="submit" size="lg" :disabled="busy">
-          {{
-            t(busy ? "auth.pleaseWait" : resetting ? "auth.resetPassword" : "auth.sendResetLink")
-          }}
+          {{ busy ? t("auth.pleaseWait") : submitLabel }}
         </Button>
       </fieldset>
     </form>

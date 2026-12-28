@@ -31,7 +31,8 @@ export function lengthHint(text: string, { min, max }: Limits): LengthHint {
     };
 
   const share = length / min;
-  const status = length === 0 ? "missing" : share > 0.9 ? "almost" : "short";
+  const started = share > 0.9 ? "almost" : "short";
+  const status = length === 0 ? "missing" : started;
   return { status, progress: share, rest: "toGo", n: min - length };
 }
 

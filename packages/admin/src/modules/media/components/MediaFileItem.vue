@@ -34,11 +34,12 @@ const { t, locale } = useI18n();
       variant="ghost"
       :data-selected="selected"
       class="hover:bg-muted/50 border-border h-auto w-full overflow-hidden rounded-lg text-left font-normal whitespace-normal disabled:opacity-40"
-      :class="
+      :class="[
         list
-          ? ['flex-row items-center gap-3 py-1.5 pl-10', pick ? 'pr-3' : 'pr-12']
-          : 'flex-col items-stretch gap-0 p-1.5 @2xl:p-2'
-      "
+          ? 'flex-row items-center gap-3 py-1.5 pl-10'
+          : 'flex-col items-stretch gap-0 p-1.5 @2xl:p-2',
+        list && (pick ? 'pr-3' : 'pr-12'),
+      ]"
       :disabled="!allowed || disabled"
       :aria-pressed="pick ? selected : undefined"
       :title="allowed ? doc.filename : `${doc.filename}: ${t('media.notAllowed')}`"

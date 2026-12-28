@@ -6,6 +6,8 @@ import { Slider } from "@/shared/components/ui/slider";
 
 const props = defineProps<FieldProps<"number">>();
 const model = defineModel<any>();
+
+const controls = { input: "chevrons", plain: "none", stepper: "stepper" } as const;
 </script>
 
 <template>
@@ -37,13 +39,7 @@ const model = defineModel<any>();
       :disabled="field.readOnly"
       :required="required"
       :invalid="invalid"
-      :controls="
-        field.appearance === 'stepper'
-          ? 'stepper'
-          : field.appearance === 'plain'
-            ? 'none'
-            : 'chevrons'
-      "
+      :controls="controls[field.appearance ?? 'input']"
     />
   </FieldFrame>
 </template>

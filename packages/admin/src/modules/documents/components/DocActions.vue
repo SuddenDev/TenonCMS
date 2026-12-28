@@ -94,9 +94,10 @@ function confirm() {
   else emit("discardAll");
 }
 
-const structureValue = computed(() =>
-  props.structure?.followsDefault ? "default" : props.structure?.synced ? "same" : "separate",
-);
+const structureValue = computed(() => {
+  if (props.structure?.followsDefault) return "default";
+  return props.structure?.synced ? "same" : "separate";
+});
 // Turning one structure on changes what other languages show, so it asks with the counts first.
 async function chooseStructure(sync: SyncChoice) {
   const next = sync === "default" ? props.structure!.defaultOn : sync;

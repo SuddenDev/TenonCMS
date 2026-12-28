@@ -32,7 +32,8 @@ watch(open, (visible) => {
 // A reference's `href` is the resolved path, which the link value does not hold.
 function linkValue(attrs: Record<string, any>) {
   const { reference, href, suffix, target } = attrs;
-  const to = reference ? { reference, ...(suffix && { suffix }) } : href ? { href } : null;
+  const url = href ? { href } : null;
+  const to = reference ? { reference, ...(suffix && { suffix }) } : url;
   return to && { ...to, ...(target && target !== "_self" && { target }) };
 }
 

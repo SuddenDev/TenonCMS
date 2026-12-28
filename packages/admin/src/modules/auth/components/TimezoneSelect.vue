@@ -32,9 +32,10 @@ const value = computed({
   get: () => model.value ?? DEVICE,
   set: (zone: string) => (model.value = zone === DEVICE ? null : zone),
 });
-const region = computed(() =>
-  !model.value ? t("timezone.device") : model.value.includes("/") ? model.value.split("/")[0] : "",
-);
+const region = computed(() => {
+  if (!model.value) return t("timezone.device");
+  return model.value.includes("/") ? model.value.split("/")[0] : "";
+});
 </script>
 
 <template>

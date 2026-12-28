@@ -35,9 +35,8 @@ export function pagePath(
   key: string,
   { route = `/${key}`, nav }: Pick<PageDescriptor, "route" | "nav">,
 ) {
-  const display = nav?.display ?? "content";
-  const prefix =
-    display === "content" ? CONTENT : display === "settings" ? `${CONTENT}/settings` : "";
+  const prefixes: Record<string, string> = { content: CONTENT, settings: `${CONTENT}/settings` };
+  const prefix = prefixes[nav?.display ?? "content"] ?? "";
   return `${prefix}${route}`.replace(/(.)\/$/, "$1");
 }
 

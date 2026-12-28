@@ -23,11 +23,10 @@ beforeEach(() => {
   accounts = [{ providerId: "credential" }];
   status = { password: true, passkeys: false };
   user.value = { id: "u", name: "Admin", email: "admin@example.com" } as Session["user"];
-  request
-    .mockReset()
-    .mockImplementation(async (path: string) =>
-      path === "/auth/list-accounts" ? accounts : path === "/auth-status" ? status : {},
-    );
+  request.mockReset().mockImplementation(async (path: string) => {
+    if (path === "/auth/list-accounts") return accounts;
+    return path === "/auth-status" ? status : {};
+  });
   vi.spyOn(client, "request").mockImplementation(request);
 });
 afterEach(() => {

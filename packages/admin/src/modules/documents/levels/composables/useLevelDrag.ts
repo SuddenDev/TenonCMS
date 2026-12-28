@@ -142,7 +142,8 @@ export function useLevelDrag(options: {
   }
 
   async function moveTo(level: DragLevel, row: Row, { parent, after, before }: LevelPlace) {
-    const place = after ? { after } : before ? { before } : undefined;
+    const placeBefore = before ? { before } : undefined;
+    const place = after ? { after } : placeBefore;
     const moved = await moveInto(row, level.path().at(-1), parent, {
       place,
       locale: options.locale(),

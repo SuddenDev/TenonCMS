@@ -49,15 +49,11 @@ const { expanded, collapsed, hidden, stacked, toggle, back, width, resize, reset
 );
 providePaneElement(currentElement);
 
-const style = computed(() =>
-  stacked.value || expanded.value
-    ? { flex: "1 1 0", minWidth: 0 }
-    : collapsed.value
-      ? { width: `${COLLAPSED}px`, flex: "none" }
-      : props.grow
-        ? { minWidth: `${props.min}px`, flex: "1 1 0" }
-        : { width: `${width.value}px` },
-);
+const style = computed(() => {
+  if (stacked.value || expanded.value) return { flex: "1 1 0", minWidth: 0 };
+  if (collapsed.value) return { width: `${COLLAPSED}px`, flex: "none" };
+  return props.grow ? { minWidth: `${props.min}px`, flex: "1 1 0" } : { width: `${width.value}px` };
+});
 
 function startResize(e: PointerEvent) {
   const handle = e.currentTarget as HTMLElement;

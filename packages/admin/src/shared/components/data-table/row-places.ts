@@ -49,7 +49,9 @@ export function placeAt(
   const { rest, at, level: from } = withoutBlock(rows, key);
   const prev = rest[gap - 1];
   const next = rest[gap];
-  const deepest = !prev || !tree ? 0 : prev.key === undefined ? prev.level : prev.level + 1;
+  // A row with a key can hold the dragged row, one level below itself.
+  const inside = prev?.key === undefined ? 0 : 1;
+  const deepest = prev && tree ? prev.level + inside : 0;
   const level = Math.min(Math.max(wanted, next?.level ?? 0), deepest);
 
   const { above, parent } = around(rest, gap, level);

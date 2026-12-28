@@ -113,11 +113,8 @@ export function defineShortcuts(
       if (key.length > 1 && (chained || key.includes("_")) && !parts.every(Boolean))
         console.warn(`[Shortcut] Invalid key: "${key}"`);
 
-      const enabled = !inInput
-        ? !usingInput.value
-        : typeof inInput === "string"
-          ? usingInput.value === inInput
-          : true;
+      const inNamedInput = typeof inInput !== "string" || usingInput.value === inInput;
+      const enabled = inInput ? inNamedInput : !usingInput.value;
       if (chained) {
         const chain = layoutIndependent ? parts.map(keyToCode) : parts.map((p) => p.toLowerCase());
         return [

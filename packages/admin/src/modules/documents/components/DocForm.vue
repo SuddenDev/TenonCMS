@@ -232,12 +232,9 @@ defineShortcuts(() => ({
 }));
 
 async function discard() {
+  const unpublished = props.localized ? "documents.discardLocale" : "documents.discardNew";
   const message = t(
-    current.value.publishedAt || props.global
-      ? "documents.discardPublished"
-      : props.localized
-        ? "documents.discardLocale"
-        : "documents.discardNew",
+    current.value.publishedAt || props.global ? "documents.discardPublished" : unpublished,
   );
   if (!confirm(message)) return;
 

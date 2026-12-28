@@ -24,9 +24,10 @@ const visible = ref(false);
 const hints = useId();
 const checks = computed(() => passwordChecks(model.value));
 const strength = computed(() => passwordStrength(checks.value));
-const level = computed(() =>
-  strength.value <= 2 ? "weak" : strength.value === 3 ? "fair" : "strong",
-);
+const level = computed(() => {
+  if (strength.value <= 2) return "weak";
+  return strength.value === 3 ? "fair" : "strong";
+});
 </script>
 
 <template>

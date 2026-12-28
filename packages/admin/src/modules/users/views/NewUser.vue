@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
@@ -22,6 +22,12 @@ const ctx = injectUsers();
 
 // `invite`: the user chooses a name and password from a link. `create`: the admin sets both.
 const mode = ref<"invite" | "create">("invite");
+const inviteDescription = computed(() =>
+  t(schema.value.email ? "users.inviteByEmail" : "users.inviteByLink"),
+);
+const inviteLabel = computed(() =>
+  t(schema.value.email ? "users.sendInvite" : "users.createInvite"),
+);
 const email = ref("");
 const name = ref("");
 const password = ref("");
@@ -67,11 +73,7 @@ const submit = () => run(() => (mode.value === "invite" ? invite() : create()));
               </TabsList>
             </Tabs>
             <FieldDescription>
-              {{
-                mode === "create"
-                  ? t("users.createDescription")
-                  : t(schema.email ? "users.inviteByEmail" : "users.inviteByLink")
-              }}
+              {{ mode === "create" ? t("users.createDescription") : inviteDescription }}
             </FieldDescription>
             <fieldset :disabled="busy" class="contents">
               <Field>
@@ -109,11 +111,7 @@ const submit = () => run(() => (mode.value === "invite" ? invite() : create()));
             </fieldset>
             <p v-if="error" role="alert" class="text-destructive text-sm">{{ error }}</p>
             <Button type="submit" class="justify-self-start" :disabled="busy">
-              {{
-                mode === "create"
-                  ? t("users.createUser")
-                  : t(schema.email ? "users.sendInvite" : "users.createInvite")
-              }}
+              {{ mode === "create" ? t("users.createUser") : inviteLabel }}
             </Button>
           </FieldGroup>
         </form>
