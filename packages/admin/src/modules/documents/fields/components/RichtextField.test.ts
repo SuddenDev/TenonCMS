@@ -124,3 +124,22 @@ it("writes null when the text is gone and keeps the empty block the cursor is in
   expect(value.value).toBeNull();
   expect(editor.getJSON().content[0].type).toBe("heading");
 });
+
+it("runs the end controls from the control table and opens the link dialog", async () => {
+  await render(document);
+  const editor = (root.querySelector("[data-testid=richtext-editor]") as any).editor;
+  const undo = root.querySelector<HTMLButtonElement>("[data-testid=richtext-undo]")!;
+
+  expect(undo.disabled).toBe(true);
+
+  editor.commands.insertContent("!");
+  await nextTick();
+  expect(undo.disabled).toBe(false);
+
+  undo.click();
+  expect(editor.getText()).toBe("Hello");
+
+  root.querySelector<HTMLButtonElement>("[data-testid=richtext-link]")!.click();
+  await nextTick();
+  expect(window.document.querySelector("[data-testid=link-dialog]")).not.toBeNull();
+});
