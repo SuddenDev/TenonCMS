@@ -7,6 +7,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/shared/components/ui/field";
 import { schema } from "@/shared/api";
+import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { sessionKey } from "@/shared/options";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
 import RoleSelect from "../components/RoleSelect.vue";
@@ -16,6 +17,7 @@ import { rows } from "../status";
 import * as api from "../users";
 
 const { t, locale } = useI18n();
+const { formatDate } = useTimeZone();
 const route = useRoute();
 const router = useRouter();
 const session = inject(sessionKey)!;
@@ -25,15 +27,21 @@ const row = computed(() => rows(ctx.users.value, []).find((r) => r.id === String
 const name = computed(() => row.value?.name || row.value?.email || "");
 const isMe = computed(() => row.value?.id === session.user.value?.id);
 
-/** Runs an action, shows its message, then reloads the list. */
+/**
+ * Runs an action, shows its message, then reloads the list.
+ * @returns `false` when the action failed.
+ */
 async function run(action: () => Promise<unknown>, success?: string) {
+  let done = true;
   try {
     await action();
     if (success) toast.success(success);
   } catch (e) {
+    done = false;
     toast.error((e as Error).message);
   }
   await ctx.load().catch(() => {});
+  return done;
 }
 
 const setRole = (role: string) =>
@@ -51,8 +59,7 @@ function ask(kind: "deactivate" | "remove") {
 async function confirm() {
   const id = row.value!.id;
   if (confirming.value === "deactivate") return run(() => api.deactivate(id));
-  await run(() => api.removeUser(id));
-  await router.push("/users");
+  if (await run(() => api.removeUser(id))) await router.push("/users");
 }
 </script>
 
@@ -69,7 +76,7 @@ async function confirm() {
             <dt class="text-muted-foreground">{{ t("users.status") }}</dt>
             <dd><UserStatus :status="row.status" /></dd>
             <dt class="text-muted-foreground">{{ t("users.date") }}</dt>
-            <dd>{{ new Date(row.date).toLocaleDateString(locale) }}</dd>
+            <dd data-testid="user-date">{{ formatDate(row.date, locale) }}</dd>
           </dl>
         </FieldGroup>
       </CardContent>
@@ -104,7 +111,9 @@ async function confirm() {
         <Button v-else variant="outline" @click="ask('deactivate')">
           {{ t("users.deactivate") }}
         </Button>
-        <Button variant="destructive" @click="ask('remove')">{{ t("users.remove") }}</Button>
+        <Button variant="destructive" data-testid="user-remove" @click="ask('remove')">
+          {{ t("users.remove") }}
+        </Button>
       </template>
     </div>
     <ConfirmDialog

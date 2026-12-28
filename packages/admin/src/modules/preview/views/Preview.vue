@@ -170,16 +170,17 @@ function navigate(value: string) {
   frame.value++;
 }
 
-// A save that changes the document's URL moves the page there. Otherwise the page refetches what it shows.
+// The page refetches what it shows, in the frame and in every tab. A save that changes the document's URL also moves the
+// frame there. Tabs stay on their page.
 // The page MAY show the URL in another spelling or have followed the document already, so both URLs count.
 async function savedMain(doc?: Record<string, unknown>) {
   stored.value = doc;
+  saved(name.value, id.value);
   const at = scope.value;
   const next =
     entry.value?.preview && doc ? safeUrl(await previewUrl(doc).catch(() => null)) : null;
   if (at !== scope.value) return;
   if (next && next !== url.value && next !== href.value) navigate(next);
-  else saved(name.value, id.value);
 }
 
 // Image, file and relation fields go out as their documents, read like a page reads them, in the target's language.
@@ -273,6 +274,7 @@ function close() {
       handle="left"
       :grow="false"
       storage-key="preview-side"
+      data-testid="preview-editor"
       @change="change"
       @saved="savedMain"
       @deleted="router.push('/presentation')"
@@ -293,6 +295,7 @@ function close() {
       :open="openAt(i)"
       closable
       previewing
+      data-testid="preview-reference"
       @saved="saved(r.collection, r.id)"
       @close="closeAt(i)"
       @deleted="closeAt(i)"
@@ -308,6 +311,7 @@ function close() {
     handle="left"
     :grow="false"
     storage-key="preview-side"
+    data-testid="preview-editor"
     @change="change"
     @saved="saved(name, '', true)"
   >

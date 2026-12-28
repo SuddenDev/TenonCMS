@@ -20,13 +20,13 @@ useHead({ title: () => t("auth.device.title") });
 
 // Signs in first and comes back with the code. Claiming the code ties it to this user, so only they can approve it.
 onMounted(async () => {
-  const session = await client.getSession();
-  if (!session) {
-    await router.replace({ path: "/login", query: { redirect: route.fullPath } });
-    return;
-  }
-  email.value = session.user.email;
   try {
+    const session = await client.getSession();
+    if (!session) {
+      await router.replace({ path: "/login", query: { redirect: route.fullPath } });
+      return;
+    }
+    email.value = session.user.email;
     if (!userCode) throw new Error("missing code");
     await client.device.verify(userCode);
     state.value = "ready";
@@ -57,7 +57,12 @@ const description = computed(() =>
 
 <template>
   <AuthCard :title="t('auth.device.title')" :description="description" :heading="true">
-    <p v-if="state === 'invalid'" role="alert" class="text-destructive text-sm">
+    <p
+      v-if="state === 'invalid'"
+      role="alert"
+      class="text-destructive text-sm"
+      data-testid="device-invalid"
+    >
       {{ t("auth.device.invalid") }}
     </p>
     <p v-else-if="state === 'approved'" role="status" class="text-sm">
@@ -72,7 +77,7 @@ const description = computed(() =>
         {{ userCode }}
       </p>
       <p v-if="error" role="alert" class="text-destructive text-sm">{{ error }}</p>
-      <Button size="lg" :disabled="busy" @click="answer(true)">
+      <Button size="lg" :disabled="busy" data-testid="device-approve" @click="answer(true)">
         {{ t(busy ? "auth.pleaseWait" : "auth.device.approve") }}
       </Button>
       <Button variant="outline" size="lg" :disabled="busy" @click="answer(false)">

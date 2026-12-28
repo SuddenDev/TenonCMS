@@ -79,8 +79,8 @@ const autosave = useAutosave(async () => {
   await props.saveDraft!(body);
 });
 const { pending, saving } = autosave;
-// A language switch saves the pending edit first.
-if (drafts) onLocaleFlush(flush);
+// A switch of the language or the perspective saves the pending edit first. Without drafts, it asks about an edit.
+if (drafts || props.save) onLocaleFlush(flush);
 const shared = (f: Field) => !!props.localized && f.localized === false;
 // Lists of a synced document share their items with every language.
 provide(
@@ -205,8 +205,12 @@ async function flush() {
   return !autosave.pending.value;
 }
 
+// `false`: stay. A form without drafts asks before a navigation drops its edit.
+// A draft saves when the form closes, and a save that runs has the edit already.
+const leave = async () => drafts || busy.value || (await flush()) || confirm(t("common.unsaved"));
+
 // The schedule dialog's Publish now runs the same publish as the button.
-defineExpose({ publish, flush });
+defineExpose({ publish, flush, leave });
 
 // Cmd/Ctrl+S saves now. A draft saves on its own anyway, so the toast says so.
 defineShortcuts(() => ({
@@ -284,7 +288,14 @@ async function discard() {
     >
       <template v-if="conflicted">
         <span class="text-destructive text-xs" role="alert">{{ t("documents.conflict") }}</span>
-        <Button v-if="reload" type="button" variant="outline" size="sm" @click="reloadStored">
+        <Button
+          v-if="reload"
+          type="button"
+          variant="outline"
+          size="sm"
+          data-testid="doc-reload"
+          @click="reloadStored"
+        >
           {{ t("documents.reload") }}
         </Button>
       </template>

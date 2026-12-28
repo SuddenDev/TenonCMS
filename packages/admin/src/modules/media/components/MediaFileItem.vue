@@ -27,8 +27,9 @@ const { t, locale } = useI18n();
 </script>
 
 <template>
-  <li class="relative">
+  <li data-testid="media-file" class="relative">
     <Button
+      data-testid="media-item-open"
       type="button"
       variant="ghost"
       :data-selected="selected"
@@ -74,6 +75,7 @@ const { t, locale } = useI18n();
       </template>
     </Button>
     <Checkbox
+      data-testid="media-item-select"
       :model-value="selected"
       :disabled="!allowed || disabled"
       :aria-label="t('media.selectFile', { name: doc.filename })"

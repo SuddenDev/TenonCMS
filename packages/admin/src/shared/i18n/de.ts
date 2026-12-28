@@ -84,6 +84,7 @@ export default {
     retry: "Erneut versuchen",
     save: "Speichern",
     saved: "Gespeichert",
+    unsaved: "Einige Änderungen sind nicht gespeichert. Trotzdem fortfahren?",
     untitled: "(ohne Titel)",
   },
   actions: {
@@ -576,8 +577,6 @@ export default {
     notPublished: "Noch nicht veröffentlicht",
     unpublishedChanges: "Unveröffentlichte Änderungen",
     noDraft: "Keine unveröffentlichten Änderungen",
-    perspectiveUnsaved:
-      "Ausstehende Änderungen konnten nicht gespeichert werden. Vor dem Perspektivwechsel erneut versuchen.",
 
     selectDate: "Datum auswählen",
     selectDateTime: "Datum und Uhrzeit auswählen",
@@ -912,7 +911,6 @@ export default {
       "Der Inhalt wird gelöscht, ob veröffentlicht oder nicht. Die anderen Sprachen bleiben.",
     removeTitle: "Übersetzung {locale} entfernen?",
     removeTranslation: "Übersetzung entfernen",
-    unsaved: "Die letzte Änderung konnte nicht gespeichert werden. Trotzdem wechseln?",
   },
   versions: {
     back: "Zurück zum Dokument",

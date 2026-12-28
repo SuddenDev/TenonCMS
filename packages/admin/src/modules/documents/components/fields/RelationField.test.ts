@@ -47,7 +47,14 @@ afterEach(() => {
 
 const settle = () => new Promise((r) => setTimeout(r, 50));
 
-async function mount(value: string | null, { name = "parent", id = "me" as string | null } = {}) {
+async function mount(
+  value: string | null,
+  {
+    name = "parent",
+    id = "me" as string | null,
+    onError = undefined as ((error: unknown) => void) | undefined,
+  } = {},
+) {
   const model = ref<unknown>(value);
   app = createApp({
     render: () =>
@@ -62,6 +69,7 @@ async function mount(value: string | null, { name = "parent", id = "me" as strin
         }),
       ),
   }).use(i18n);
+  if (onError) app.config.errorHandler = onError;
   app.provide(ownerKey, ref({ collection: "talks", ...(id && { id }) }) as never);
   app.mount(document.body.appendChild(document.createElement("div")));
   await settle();
@@ -174,4 +182,20 @@ it.each([
 
   expect(vi.mocked(toast.error).mock.lastCall![0]).toContain('"t2" has no German version yet');
   expect(model.value).toBeNull();
+});
+
+it("keeps the value when the documents do not load, and lists them on the next load", async () => {
+  schema.value.collections!.talks!.localized = true;
+  Object.assign(schema.value, { localization: { locales: ["en", "de"], defaultLocale: "en" } });
+  vi.mocked(client.find).mockRejectedValueOnce(new Error("Offline"));
+  const failed = vi.fn();
+  const model = await mount("t1", { onError: failed });
+
+  expect(failed).not.toHaveBeenCalled();
+  expect(model.value).toBe("t1");
+  expect(document.querySelector("[data-testid=choice-trigger]")!.textContent).toContain("t1");
+
+  useLocale().locale.value = "de";
+  await settle();
+  expect(document.querySelector("[data-testid=choice-trigger]")!.textContent).toContain("Vue");
 });

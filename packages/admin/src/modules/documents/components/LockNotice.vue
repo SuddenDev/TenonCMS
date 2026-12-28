@@ -18,7 +18,11 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <Item variant="outline" class="mt-4 border-amber-500/30 bg-amber-500/10">
+  <Item
+    data-testid="lock-notice"
+    variant="outline"
+    class="mt-4 border-amber-500/30 bg-amber-500/10"
+  >
     <ItemMedia
       variant="icon"
       class="size-10 rounded-[6px] border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:border-amber-500/30 dark:bg-amber-500/5 dark:text-amber-500"
@@ -36,7 +40,12 @@ const { t } = useI18n();
       </ItemDescription>
     </ItemContent>
     <ItemActions>
-      <Button size="sm" class="bg-amber-600 dark:bg-amber-500" @click="emit('takeover')">
+      <Button
+        size="sm"
+        class="bg-amber-600 dark:bg-amber-500"
+        data-testid="lock-takeover"
+        @click="emit('takeover')"
+      >
         {{ t("documents.takeOver") }}
       </Button>
     </ItemActions>

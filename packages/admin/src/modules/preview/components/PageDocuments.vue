@@ -59,17 +59,22 @@ function item(r: PageRow) {
     handle="left"
     storage-key="preview-side"
   >
-    <PaneMenu layout="detailed" @mouseleave="emit('highlight', null)">
+    <PaneMenu layout="detailed" data-testid="page-documents" @mouseleave="emit('highlight', null)">
       <PaneMenuLabel>{{ t("preview.documents") }}</PaneMenuLabel>
       <div
         v-for="r in rows"
         :key="r.key"
+        :data-testid="`page-document-${r.key}`"
         :style="{ paddingLeft: `${r.depth * 20}px` }"
         @mouseenter="emit('highlight', r)"
       >
         <PaneMenuItem v-bind="item(r)" />
       </div>
-      <p v-if="!rows.length" class="text-muted-foreground px-2 py-2 text-sm">
+      <p
+        v-if="!rows.length"
+        class="text-muted-foreground px-2 py-2 text-sm"
+        data-testid="page-documents-empty"
+      >
         <Translation keypath="preview.empty">
           <template #code><code>edit()</code></template>
         </Translation>

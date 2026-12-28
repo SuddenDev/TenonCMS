@@ -18,9 +18,11 @@ import LockNotice from "@/modules/documents/components/LockNotice.vue";
 import ScheduledNotice from "@/modules/documents/components/ScheduledNotice.vue";
 import ScheduleDialog from "@/modules/documents/components/ScheduleDialog.vue";
 import { useSchedules } from "@/modules/documents/composables/useSchedules";
+import { useUnsavedGuard } from "@/modules/documents/composables/useUnsavedGuard";
 import PreviewButtons from "@/modules/preview/components/PreviewButtons.vue";
 import PaneActionsSeparator from "@/shared/components/pane/PaneActionsSeparator.vue";
 import { Pane, useLocale, usePerspective } from "@/shared";
+import { Button } from "@/shared/components/ui/button";
 
 // `previewing`: the pane sits next to the preview, so it shows no preview button.
 withDefaults(
@@ -56,6 +58,11 @@ const lock = useLock({
   onRegain: () => load(),
 });
 const readOnly = computed(() => !editable.value || published.value || !!lock.holder.value);
+// `doc` is the latest saved global. `data` is what the form shows; a draft save leaves it, so typing goes on.
+const doc = ref<Record<string, unknown> | null>(null);
+const data = ref<Record<string, unknown>>({});
+// Why the global did not load. Without it and without `doc`, the global is loading.
+const failure = ref("");
 // A global that was never saved has no draft to publish yet.
 const schedulable = computed(
   () => !!global.value?.schedule && drafts.value && editable.value && !!doc.value?.updatedAt,
@@ -66,9 +73,10 @@ const schedules = useSchedules(
 );
 const scheduling = ref(false);
 const form = useTemplateRef<InstanceType<typeof DocForm>>("form");
-// `doc` is the latest saved global. `data` is what the form shows; a draft save leaves it, so typing goes on.
-const doc = ref<Record<string, unknown> | null>(null);
-const data = ref<Record<string, unknown>>({});
+useUnsavedGuard(
+  (to) => to.params.name === name,
+  () => form.value?.leave(),
+);
 
 useHead({ title: () => text(global.value?.label) ?? name });
 
@@ -91,13 +99,22 @@ function show(d: Record<string, unknown>) {
 }
 
 // A later load wins, so a quick language switch shows the last one.
+// An error shows in place of the global. With a global on show, it goes to the caller.
 let loads = 0;
 async function load() {
   const at = ++loads;
-  const d = await client.getGlobal(name, { populate: false, ...tr.read() });
-  if (at !== loads) return;
+  failure.value = "";
+  try {
+    const d = await client.getGlobal(name, { populate: false, ...tr.read() });
+    if (at !== loads) return;
+    doc.value = data.value = d;
+  } catch (e) {
+    if (at !== loads) return;
+    if (doc.value) throw e;
+    failure.value = (e as Error).message;
+    return;
+  }
 
-  doc.value = data.value = d;
   tr.refresh();
 }
 load();
@@ -311,6 +328,17 @@ const discardAll = () =>
         @changed="$event && load()"
         @publish="publishNow"
       />
+    </div>
+    <div
+      v-else-if="failure"
+      role="alert"
+      class="flex flex-col items-start gap-3 px-6 pt-10 text-sm sm:px-8"
+      data-testid="doc-failure"
+    >
+      <p class="text-destructive">{{ failure }}</p>
+      <Button type="button" variant="outline" size="sm" data-testid="doc-retry" @click="load">
+        {{ t("common.retry") }}
+      </Button>
     </div>
   </Pane>
 </template>

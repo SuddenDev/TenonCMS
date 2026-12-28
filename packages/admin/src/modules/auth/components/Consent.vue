@@ -31,13 +31,13 @@ const local = ["localhost", "127.0.0.1", "[::1]"].includes(redirectUrl?.hostname
 
 // Signs in first and comes back with the same query.
 onMounted(async () => {
-  const session = await client.getSession();
-  if (!session) {
-    await router.replace({ path: "/login", query: { redirect: route.fullPath } });
-    return;
-  }
-  user.value = { email: session.user.email, role: session.user.role ?? "" };
   try {
+    const session = await client.getSession();
+    if (!session) {
+      await router.replace({ path: "/login", query: { redirect: route.fullPath } });
+      return;
+    }
+    user.value = { email: session.user.email, role: session.user.role ?? "" };
     if (!clientHost || !redirectHost) throw new Error("incomplete request");
     // `/schema` has `mcp` only for a user whose role MAY use the agent tools.
     if (!(await client.getSchema()).mcp) {

@@ -35,6 +35,7 @@ import ScheduleDialog from "@/modules/documents/components/ScheduleDialog.vue";
 import PreviewButtons from "@/modules/preview/components/PreviewButtons.vue";
 import { useSchedules } from "@/modules/documents/composables/useSchedules";
 import { registerOpenDoc } from "@/modules/documents/composables/useOpenDocs";
+import { useUnsavedGuard } from "@/modules/documents/composables/useUnsavedGuard";
 import { useLevelChain } from "@/modules/documents/composables/useLevelChain";
 import { useLevelFollow } from "@/modules/documents/composables/useLevelFollow";
 import { useNestedCounts } from "@/modules/documents/composables/useNestedCounts";
@@ -184,6 +185,17 @@ const schedules = useSchedules(
 );
 const scheduling = ref(false);
 const form = useTemplateRef<InstanceType<typeof DocForm>>("form");
+// A reference pane stays while `?ref=` lists its document, the main pane while the route names it.
+useUnsavedGuard(
+  (to) => {
+    if (props.closable)
+      return String(to.query.ref ?? "")
+        .split(",")
+        .includes(`${props.name}:${docId.value}`);
+    return to.params.name === props.name && to.params.id === docId.value;
+  },
+  () => form.value?.leave(),
+);
 const formId = `doc-${props.name}-${props.id}`;
 const error = ref("");
 
@@ -205,6 +217,7 @@ const joins = computed(() =>
   ),
 );
 const joined = ref<Record<string, Record<string, any>[]>>({});
+const joinFailure = ref("");
 const label = (collection: string, d: Record<string, any>) => {
   const c = schema.value.collections?.[collection];
   return String((c && d[titleField(c)]) || d.id);
@@ -260,9 +273,16 @@ async function load() {
 
   if (joins.value.length) {
     const populate = Object.fromEntries(joins.value.map((j) => [j.key, true]));
-    client.findById(props.name, id, { populate, ...tr.read() }).then((j) => {
-      if (at === loads) joined.value = j;
-    });
+    client.findById(props.name, id, { populate, ...tr.read() }).then(
+      (j) => {
+        if (at !== loads) return;
+        joined.value = j;
+        joinFailure.value = "";
+      },
+      (e) => {
+        if (at === loads) joinFailure.value = (e as Error).message;
+      },
+    );
   }
 }
 load();
@@ -502,14 +522,18 @@ async function discard() {
 }
 
 // A language action saves the pending edit first, so no autosave lands after it.
-async function translate(action: () => Promise<void>) {
+// `action` returns `true` when it deleted the document.
+async function translate(action: () => Promise<boolean | void>) {
   error.value = "";
 
   try {
     await flush();
-    await action();
+    const gone = await action();
     reload();
-    emit("saved", doc.value ?? undefined);
+    if (gone) {
+      emit("saved");
+      emit("deleted");
+    } else emit("saved", doc.value ?? undefined);
   } catch (e) {
     if (e instanceof DeletionCancelled) return;
 
@@ -552,8 +576,9 @@ const setStructure = (sync: SyncChoice) =>
 
 const discardAll = () =>
   translate(async () => {
-    if ((await withNested("version", tr.discardAll)) === null) emit("deleted");
-    else await load();
+    const gone = (await withNested("version", tr.discardAll)) === null;
+    if (!gone) await load();
+    return gone;
   });
 
 async function remove() {
@@ -702,6 +727,7 @@ async function remove() {
                   type="button"
                   variant="ghost"
                   class="h-auto w-full justify-between rounded-none px-3 py-2 font-normal"
+                  :data-testid="`join-${j.key}-${d.id}`"
                   @click="open?.(j.field.collection, d.id)"
                 >
                   {{ label(j.field.collection, d) }}
@@ -709,7 +735,7 @@ async function remove() {
                 </Button>
               </li>
               <li v-if="!joined[j.key]?.length" class="text-muted-foreground px-3 py-2 text-sm">
-                {{ t("documents.nothingLinked") }}
+                {{ joinFailure || t("documents.nothingLinked") }}
               </li>
             </ul>
           </section>

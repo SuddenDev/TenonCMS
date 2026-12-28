@@ -1,7 +1,7 @@
 import type { Job } from "../../../../core/src/jobs/types";
 import type { ScheduleAction } from "../../../../core/src/schedule/types";
 import { client } from "@/shared/api";
-import { CONTENT } from "@/shared/options";
+import { CONTENT, globalPath } from "@/shared/options";
 
 const enc = encodeURIComponent;
 
@@ -88,9 +88,7 @@ export function jobTargetLink(job: Pick<Job, "target" | "docId">, schema: Entrie
   const name = job.target.slice(colon + 1);
   if (kind === "collection" && schema.collections?.[name] && job.docId)
     return { kind, name, to: `${CONTENT}/collections/${enc(name)}/${enc(job.docId)}` };
-  if (kind === "global" && schema.globals?.[name]) {
-    const settings = schema.globals[name].nav?.display === "settings";
-    return { kind, name, to: `${CONTENT}/${settings ? "settings/" : ""}globals/${enc(name)}` };
-  }
+  if (kind === "global" && schema.globals?.[name])
+    return { kind, name, to: globalPath(name, schema.globals[name]) };
   return undefined;
 }

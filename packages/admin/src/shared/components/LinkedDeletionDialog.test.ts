@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { createApp, nextTick, type App } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { i18n } from "@/shared/i18n";
-import { CmsError } from "@/shared/api";
+import { CmsError, schema } from "@/shared/api";
 import { DeletionCancelled, withLinkedDeletion } from "@/shared/linked-deletion";
 import LinkedDeletionDialog from "./LinkedDeletionDialog.vue";
 
@@ -11,6 +11,7 @@ let app: App | undefined;
 afterEach(() => {
   app?.unmount();
   document.body.innerHTML = "";
+  schema.value = {};
 });
 
 function mountDialog() {
@@ -56,4 +57,29 @@ it("cancels when the editor closes the dialog", async () => {
   button(/cancel/i).click();
 
   await expect(result).rejects.toBeInstanceOf(DeletionCancelled);
+});
+
+it("links a settings global to the Settings pages and any other global to the content pages", async () => {
+  schema.value = {
+    globals: { seo: { fields: {}, nav: { display: "settings" } }, navigation: { fields: {} } },
+  };
+  mountDialog();
+  const result = withLinkedDeletion(async () => {
+    throw new CmsError(409, {
+      code: "LINKED_CONTENT",
+      references: [
+        { global: "seo", field: "link" },
+        { global: "navigation", field: "main.0.link" },
+      ],
+    });
+  });
+  result.catch(() => {});
+
+  await nextTick();
+  await frame();
+
+  expect([...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href"))).toEqual([
+    "/content/settings/globals/seo",
+    "/content/globals/navigation",
+  ]);
 });

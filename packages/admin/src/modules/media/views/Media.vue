@@ -52,11 +52,11 @@ useHead({ title: () => t("nav.media") });
 const job = ref<{ done: number; total: number; created: number } | null>(null);
 async function createPreviews() {
   error.value = "";
-  const images = (await client.find("media", { populate: false })).filter((d) =>
-    String(d.mimeType).startsWith("image/"),
-  );
-  job.value = { done: 0, total: images.length, created: 0 };
   try {
+    const images = (await client.find("media", { populate: false })).filter((d) =>
+      String(d.mimeType).startsWith("image/"),
+    );
+    job.value = { done: 0, total: images.length, created: 0 };
     for (const d of images) {
       const { needsThumbnail } = await client.media.regenerate(d.id);
       if (needsThumbnail && (await remakeThumbnail(d.id, d.url))) job.value.created++;
@@ -107,7 +107,13 @@ async function rename(to: string) {
     <template #actions>
       <DropdownMenu v-if="folder || schema.media?.thumbnails">
         <DropdownMenuTrigger as-child>
-          <Button type="button" size="icon" variant="ghost" :aria-label="t('common.advanced')">
+          <Button
+            data-testid="media-page-menu"
+            type="button"
+            size="icon"
+            variant="ghost"
+            :aria-label="t('common.advanced')"
+          >
             <Icon name="ellipsis" />
           </Button>
         </DropdownMenuTrigger>
@@ -116,14 +122,24 @@ async function rename(to: string) {
             t("media.renameFolder")
           }}</DropdownMenuItem>
           <DropdownMenuSeparator v-if="folder && schema.media?.thumbnails" />
-          <DropdownMenuItem v-if="schema.media?.thumbnails" @select="createPreviews">{{
-            t("media.createPreviews")
-          }}</DropdownMenuItem>
+          <DropdownMenuItem
+            v-if="schema.media?.thumbnails"
+            data-testid="media-create-previews"
+            @select="createPreviews"
+            >{{ t("media.createPreviews") }}</DropdownMenuItem
+          >
         </DropdownMenuContent>
       </DropdownMenu>
     </template>
     <template #status>
-      <p v-if="error" class="text-destructive text-sm" role="alert">{{ error }}</p>
+      <p
+        v-if="error"
+        data-testid="media-previews-error"
+        class="text-destructive text-sm"
+        role="alert"
+      >
+        {{ error }}
+      </p>
       <div v-if="job" class="text-sm" role="status">
         <Progress
           :model-value="job.total ? (job.done / job.total) * 100 : 100"

@@ -177,12 +177,19 @@ const chip =
             variant="destructive"
             size="sm"
             :disabled="busy"
+            data-testid="schedule-delete"
             @click="cancel(current.id)"
           >
             <Icon name="trash" />
             {{ t("schedule.delete") }}
           </Button>
-          <Button type="button" size="sm" :disabled="busy" @click="emit('publish')">
+          <Button
+            type="button"
+            size="sm"
+            :disabled="busy"
+            data-testid="schedule-publish-now"
+            @click="emit('publish')"
+          >
             <Icon name="upload" />
             {{ t("schedule.publishNow") }}
           </Button>
@@ -294,7 +301,12 @@ const chip =
         <Button type="button" variant="outline" @click="open = false">
           {{ t("common.cancel") }}
         </Button>
-        <Button type="submit" form="schedule-form" :disabled="busy || nothing">
+        <Button
+          type="submit"
+          form="schedule-form"
+          data-testid="schedule-submit"
+          :disabled="busy || nothing"
+        >
           {{ t(updating ? "schedule.update" : "schedule.submit") }}
         </Button>
       </DialogFooter>

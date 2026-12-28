@@ -83,6 +83,7 @@ export default {
     retry: "Retry",
     save: "Save",
     saved: "Saved",
+    unsaved: "Some edits are not saved. Continue anyway?",
     untitled: "(untitled)",
   },
   actions: {
@@ -553,7 +554,6 @@ export default {
     notPublished: "Not published yet",
     unpublishedChanges: "Unpublished changes",
     noDraft: "No unpublished changes",
-    perspectiveUnsaved: "Could not save pending edits. Retry before switching perspective.",
 
     selectDate: "Select date",
     selectDateTime: "Select date and time",
@@ -877,7 +877,6 @@ export default {
     removeText: "Its content is deleted, published or not. The other languages stay.",
     removeTitle: "Remove the {locale} translation?",
     removeTranslation: "Remove translation",
-    unsaved: "The last edit could not be saved. Switch anyway?",
   },
   versions: {
     back: "Back to document",

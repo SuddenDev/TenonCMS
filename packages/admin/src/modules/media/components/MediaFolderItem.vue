@@ -23,9 +23,10 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <li class="group relative h-12">
+  <li data-testid="media-folder" class="group relative h-12">
     <div v-if="!pick" class="absolute top-1/2 left-3 z-5 -translate-y-1/2">
       <Checkbox
+        data-testid="media-item-select"
         :model-value="selected"
         :disabled="disabled"
         :aria-label="t('media.selectFolder', { name: folder.name })"
@@ -33,6 +34,7 @@ const { t } = useI18n();
       />
     </div>
     <Button
+      data-testid="media-item-open"
       type="button"
       variant="ghost"
       class="hover:bg-muted/50 border-border flex h-full w-full min-w-0 flex-1 items-center justify-start gap-2 rounded-lg font-normal"

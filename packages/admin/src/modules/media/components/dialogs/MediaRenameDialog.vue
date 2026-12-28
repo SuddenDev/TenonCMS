@@ -48,6 +48,7 @@ function submit() {
         <Label :for="`${id}-name`">{{ label }}</Label>
         <Input
           :id="`${id}-name`"
+          data-testid="media-rename-name"
           v-model="name"
           required
           :disabled="busy"
@@ -55,7 +56,13 @@ function submit() {
           :aria-describedby="error ? `${id}-error` : undefined"
           @focus="($event.target as HTMLInputElement).select()"
         />
-        <p v-if="error" :id="`${id}-error`" class="text-destructive text-sm" role="alert">
+        <p
+          v-if="error"
+          data-testid="media-rename-error"
+          :id="`${id}-error`"
+          class="text-destructive text-sm"
+          role="alert"
+        >
           {{ error }}
         </p>
       </form>
@@ -63,7 +70,9 @@ function submit() {
         <Button type="button" variant="outline" :disabled="busy" @click="open = false">{{
           t("common.cancel")
         }}</Button>
-        <Button type="submit" :form="id" :disabled="!canSubmit">{{ t("media.rename") }}</Button>
+        <Button data-testid="media-rename-submit" type="submit" :form="id" :disabled="!canSubmit">{{
+          t("media.rename")
+        }}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

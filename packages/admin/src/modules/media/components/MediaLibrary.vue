@@ -267,28 +267,37 @@ function choose(d: MediaRead) {
   anchor.value = d.id;
 }
 
+// One assignment for all files: the selection of a picker updates only when its parent renders again.
+function pickUploads(files: MediaRead[]) {
+  const ids = files.filter(allowed).map((file) => file.id);
+  if (!ids.length) return;
+  selected.value = many.value ? [...selected.value, ...ids] : ids.slice(-1);
+  anchor.value = ids.at(-1);
+}
+
 // New folders exist only until their first upload, so they go with it.
 const uploads = computed(() => can(schema.value.collections?.media, "create"));
 
 async function upload(files: Iterable<FileWithPath> | null | undefined) {
   if (!uploads.value) return;
   const uploaded = await uploadFiles(files, { folder: folder.value, rules: props.pick });
-  for (const doc of uploaded) {
-    docs.value = [doc, ...docs.value];
-    if (props.pick) choose(doc);
-  }
-  if (uploaded.length) await load();
+  if (!uploaded.length) return;
+  docs.value = [...uploaded, ...docs.value];
+  if (props.pick) pickUploads(uploaded);
+  await load();
 }
 </script>
 
 <template>
   <div
     ref="dropTarget"
+    data-testid="media-library"
     data-slot="media-library"
     class="relative flex min-h-0 min-w-0 flex-col overflow-hidden"
     :aria-busy="loading || isReading"
   >
     <div
+      data-testid="media-drop-overlay"
       v-if="isOverDropZone"
       class="border-primary bg-background/90 pointer-events-none absolute inset-0 z-20 flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-6 text-center"
       role="status"
@@ -305,8 +314,11 @@ async function upload(files: Iterable<FileWithPath> | null | undefined) {
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
-              <BreadcrumbPage v-if="!folder">{{ t("media.allFiles") }}</BreadcrumbPage>
+              <BreadcrumbPage v-if="!folder" data-testid="media-crumb-current">{{
+                t("media.allFiles")
+              }}</BreadcrumbPage>
               <BreadcrumbLink
+                data-testid="media-crumb"
                 v-else
                 as="button"
                 type="button"
@@ -318,8 +330,13 @@ async function upload(files: Iterable<FileWithPath> | null | undefined) {
             <template v-for="(c, i) in breadcrumbs" :key="c.path">
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage v-if="i === breadcrumbs.length - 1">{{ c.name }}</BreadcrumbPage>
+                <BreadcrumbPage
+                  v-if="i === breadcrumbs.length - 1"
+                  data-testid="media-crumb-current"
+                  >{{ c.name }}</BreadcrumbPage
+                >
                 <BreadcrumbLink
+                  data-testid="media-crumb"
                   v-else
                   as="button"
                   type="button"
@@ -344,15 +361,16 @@ async function upload(files: Iterable<FileWithPath> | null | undefined) {
           :aria-label="t('media.view')"
           @update:model-value="(value) => (view = value === 'list' ? 'list' : 'grid')"
         >
-          <ToggleGroupItem value="grid" :aria-label="t('media.grid')">
+          <ToggleGroupItem data-testid="media-view-grid" value="grid" :aria-label="t('media.grid')">
             <Icon name="layout-grid" />
           </ToggleGroupItem>
-          <ToggleGroupItem value="list" :aria-label="t('media.list')">
+          <ToggleGroupItem data-testid="media-view-list" value="list" :aria-label="t('media.list')">
             <Icon name="list" />
           </ToggleGroupItem>
         </ToggleGroup>
         <slot name="actions" />
         <Button
+          data-testid="media-new-folder"
           v-if="uploads"
           type="button"
           variant="outline"
@@ -364,15 +382,17 @@ async function upload(files: Iterable<FileWithPath> | null | undefined) {
         </Button>
         <DropdownMenu v-if="uploads">
           <DropdownMenuTrigger as-child>
-            <Button type="button" :disabled="selectionBusy"
+            <Button data-testid="media-upload" type="button" :disabled="selectionBusy"
               ><Icon name="upload" />{{ t("media.upload") }}<Icon name="chevron-down"
             /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem @select="openFileDialog({ accept: pickerAccept })"
+            <DropdownMenuItem
+              data-testid="media-upload-files"
+              @select="openFileDialog({ accept: pickerAccept })"
               ><Icon name="file-plus" />{{ t("media.uploadFiles") }}</DropdownMenuItem
             >
-            <DropdownMenuItem @select="openDirectoryDialog()"
+            <DropdownMenuItem data-testid="media-upload-folder" @select="openDirectoryDialog()"
               ><Icon name="folder-plus" />{{ t("media.uploadFolder") }}</DropdownMenuItem
             >
           </DropdownMenuContent>
@@ -393,9 +413,14 @@ async function upload(files: Iterable<FileWithPath> | null | undefined) {
         {{ t("media.readingFiles") }}
       </p>
 
-      <div v-if="error" class="text-destructive flex items-center gap-3 text-sm" role="alert">
+      <div
+        v-if="error"
+        data-testid="media-error"
+        class="text-destructive flex items-center gap-3 text-sm"
+        role="alert"
+      >
         {{ error }}
-        <Button type="button" variant="outline" size="sm" @click="load">{{
+        <Button data-testid="media-retry" type="button" variant="outline" size="sm" @click="load">{{
           t("common.retry")
         }}</Button>
       </div>
@@ -470,6 +495,7 @@ async function upload(files: Iterable<FileWithPath> | null | undefined) {
         </ul>
       </section>
       <div
+        data-testid="media-empty"
         v-if="!loading && !error && !currentFiles.length && !visibleFolders.length"
         class="border-border flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-16 text-center"
       >
