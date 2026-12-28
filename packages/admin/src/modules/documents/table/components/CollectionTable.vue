@@ -15,7 +15,6 @@ import DataTable, {
   type DataTableColumn,
   type RowMove,
 } from "@/shared/components/data-table/DataTable.vue";
-import { LEVEL_INDENT } from "@/shared/components/data-table/useRowDrag";
 import DataTablePagination from "@/shared/components/data-table/DataTablePagination.vue";
 import { PAGE_SIZES } from "@/shared/components/data-table/data-table";
 import { Button } from "@/shared/components/ui/button";
@@ -26,10 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import { Input } from "@/shared/components/ui/input";
-import { Skeleton } from "@/shared/components/ui/skeleton";
-import { TableCell, TableRow } from "@/shared/components/ui/table";
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue";
-import NestedCount from "@/modules/documents/levels/components/NestedCount.vue";
 import PublicationStatus from "@/modules/documents/components/PublicationStatus.vue";
 import { useListLocale } from "@/modules/documents/composables/useListLocale";
 import { useNestedLabels } from "@/modules/documents/levels/composables/useNestedLabels";
@@ -48,7 +44,9 @@ import TableDisplayMenu from "@/modules/documents/table/components/TableDisplayM
 import TableExportSheet from "@/modules/documents/table/components/TableExportSheet.vue";
 import TableFilterChips from "@/modules/documents/table/components/TableFilterChips.vue";
 import TableFilterMenu from "@/modules/documents/table/components/TableFilterMenu.vue";
+import TableLevelTails from "@/modules/documents/table/components/TableLevelTails.vue";
 import TableRowMenu from "@/modules/documents/table/components/TableRowMenu.vue";
+import TableTitleCell from "@/modules/documents/table/components/TableTitleCell.vue";
 import { useBulkActions } from "@/modules/documents/table/composables/useBulkActions";
 import { useChoices } from "@/modules/documents/table/composables/useChoices";
 import { useColumnLabel } from "@/modules/documents/table/composables/useColumnLabel";
@@ -422,65 +420,29 @@ async function download(choice: ExportChoice) {
             :key="column.key"
             #[`cell-${column.key}`]="{ row, value }"
           >
-            <!-- The first cell of a nested collection holds the place in the tree next to the link. -->
-            <div
+            <TableTitleCell
               v-if="i === 0"
-              :class="nested ? 'flex min-w-0 items-center gap-1' : 'contents'"
-              :style="nested && { paddingInlineStart: `${tree.levelOf(row) * LEVEL_INDENT}rem` }"
+              :id="row.id"
+              :collection="collection"
+              :title="titleOf(row)"
+              :to="docTo(row.id)"
+              :level="tree.levelOf(row)"
+              :count="tree.counts.value[row.id]"
+              :expanded="expandable(row) ? tree.isOpen(row.id) : undefined"
+              :spacer="hasExpandable"
+              :inside="insideOf(row) || undefined"
+              @toggle="tree.toggle(row.id)"
             >
-              <Button
-                v-if="expandable(row)"
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                class="text-muted-foreground aria-expanded:text-muted-foreground relative -ms-1.5 shrink-0 after:absolute after:-inset-1.5 aria-expanded:bg-transparent"
-                :aria-expanded="tree.isOpen(row.id)"
-                :aria-label="`${nestedLabels.view()}: ${titleOf(row)}`"
-                :data-testid="`nested-toggle-${row.id}`"
-                @click="tree.toggle(row.id)"
-              >
-                <Icon
-                  :name="tree.isOpen(row.id) ? 'chevron-down' : 'chevron-right'"
-                  class="cn-rtl-flip"
-                />
-              </Button>
-              <span
-                v-else-if="hasExpandable"
-                class="-ms-1.5 w-6 shrink-0"
-                :data-testid="`nested-space-${row.id}`"
+              <PublicationStatus
+                v-if="column.kind === 'status'"
+                :doc="row"
+                :scheduled="scheduled.get(row.id)"
+                compact
+                inline
               />
-              <span v-if="tree.levelOf(row)" class="sr-only">
-                {{ t("nested.level", { n: tree.levelOf(row) + 1 }) }}
-              </span>
-              <RouterLink
-                :to="docTo(row.id)"
-                :class="[
-                  'focus-visible:ring-ring/50 -mx-1 rounded px-1 outline-none focus-visible:ring-2',
-                  nested && 'truncate',
-                ]"
-                :data-testid="`open-${row.id}`"
-              >
-                <PublicationStatus
-                  v-if="column.kind === 'status'"
-                  :doc="row"
-                  :scheduled="scheduled.get(row.id)"
-                  compact
-                  inline
-                />
-                <template v-else-if="column.key === titleKey">{{ titleOf(row) }}</template>
-                <TableCellValue v-else :column="column" :value="value" />
-              </RouterLink>
-              <span v-if="insideOf(row)" class="text-muted-foreground ms-1.5 truncate text-xs">
-                {{ t("nested.inside", { title: insideOf(row) }) }}
-              </span>
-              <NestedCount
-                v-if="tree.counts.value[row.id]"
-                class="ms-1 shrink-0"
-                :count="tree.counts.value[row.id]!"
-                :label="nestedLabels.count(tree.counts.value[row.id]!)"
-                :data-testid="`nested-count-${row.id}`"
-              />
-            </div>
+              <template v-else-if="column.key === titleKey">{{ titleOf(row) }}</template>
+              <TableCellValue v-else :column="column" :value="value" />
+            </TableTitleCell>
             <template v-else-if="column.kind === 'status'">
               <span v-if="!isTranslated(row)" class="text-muted-foreground text-xs">
                 {{ t("common.notTranslated") }}
@@ -507,58 +469,12 @@ async function download(choice: ExportChoice) {
             />
           </template>
           <template v-if="nested" #after="{ row, span }">
-            <TableRow
-              v-for="tail in tree.tailsAfter(row)"
-              :key="tail.parent"
-              class="border-border/60 hover:bg-transparent"
-              :data-level="tail.level"
-              data-level-end
-              :data-testid="`nested-${tail.state}-row-${tail.parent}`"
-            >
-              <TableCell class="h-9 w-9 p-0" />
-              <TableCell :colspan="span - 1" class="h-9 px-3 py-0">
-                <div
-                  class="flex items-center gap-2"
-                  :style="{ paddingInlineStart: `${tail.level * LEVEL_INDENT + 1.375}rem` }"
-                >
-                  <Skeleton
-                    v-if="tail.state === 'loading'"
-                    role="status"
-                    class="h-3.5 w-32"
-                    :aria-label="t('common.loading')"
-                  />
-                  <span
-                    v-else-if="tail.state === 'failed'"
-                    class="text-destructive truncate"
-                    role="alert"
-                    :data-testid="`nested-failed-${tail.parent}`"
-                  >
-                    {{ tail.failure }}
-                  </span>
-                  <Button
-                    v-if="tail.state === 'failed'"
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    :data-testid="`nested-retry-${tail.parent}`"
-                    @click="tree.retry(tail.parent)"
-                  >
-                    {{ t("common.retry") }}
-                  </Button>
-                  <Button
-                    v-else-if="tail.state === 'more'"
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    class="text-muted-foreground -ms-2"
-                    :data-testid="`nested-more-${tail.parent}`"
-                    @click="tree.more(tail.parent)"
-                  >
-                    {{ t("nested.more") }}
-                  </Button>
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableLevelTails
+              :tails="tree.tailsAfter(row)"
+              :span="span"
+              @retry="tree.retry"
+              @more="tree.more"
+            />
           </template>
           <template #empty>
             <div class="flex flex-col items-center gap-2" data-testid="table-empty">
