@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { firstPath, matchesQuery, textOf, textsWhere } from "./translations";
+import type { Fields } from "@/shared/api";
+import { firstPath, matchesQuery, textOf, textsWhere, translationGroups } from "./translations";
 
 const defaults = {
   general: { search: { en: "Search", de: "Suche" }, close: { en: "Close" } },
@@ -50,4 +51,47 @@ it("opens the first language that is not the default one, else Content structure
   expect(firstPath(true, true, ["en", "de"], "en")).toBe("/content/translations/de");
   expect(firstPath(false, true, ["en", "de"], "en")).toBe("/content/translations/structure");
   expect(firstPath(false, false, ["en", "de"], "en")).toBeUndefined();
+});
+
+const fields = {
+  general: {
+    type: "group",
+    label: "General",
+    fields: { search: { type: "text", label: "Search field" }, close: { type: "text" } },
+  },
+  footer: { type: "group", fields: { imprint: { type: "text" } } },
+} as unknown as Fields;
+const groupsOf = (options: { pinned?: Set<string>; query?: string; locale?: string }) =>
+  translationGroups({
+    fields,
+    defaults,
+    values: { en: { general: { close: "Shut" } }, de: {} },
+    locale: "de",
+    defaultLocale: "en",
+    query: "",
+    ...options,
+  });
+
+it("shows the text of the default language to translate, and the code default in the default language", () => {
+  const [general] = groupsOf({});
+  expect(general).toMatchObject({ group: "general", label: "General", missing: 1 });
+  expect(general!.rows).toMatchObject([
+    { id: "general.search", label: "Search field", from: "Search", value: "Suche" },
+    { id: "general.close", label: "close", from: "Shut", missing: true },
+  ]);
+
+  const close = groupsOf({ locale: "en" })[0]!.rows[1];
+  expect(close).toMatchObject({ from: "Close", value: "Shut", changed: true });
+});
+
+it("leaves out the rows that are not pinned or do not match the search, and a group without rows", () => {
+  expect(groupsOf({}).map((g) => g.group)).toEqual(["general", "footer"]);
+
+  const pinned = groupsOf({ pinned: new Set(["general.close"]) });
+  expect(pinned.map((g) => g.rows.map((r) => r.id))).toEqual([["general.close"]]);
+
+  expect(groupsOf({ query: " search field " }).map((g) => g.rows.map((r) => r.id))).toEqual([
+    ["general.search"],
+  ]);
+  expect(groupsOf({ query: "nothing" })).toEqual([]);
 });
