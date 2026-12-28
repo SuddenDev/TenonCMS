@@ -1,7 +1,7 @@
 import { ref, watch } from "vue";
 import type { Collection } from "@core/schema";
-import { untypedClient } from "@/shared/api";
 import { documentTitle } from "@/modules/documents/fields/fields";
+import { parentChain } from "@/modules/documents/levels/parent-chain";
 
 /** One document on the way from the top level to a level. */
 export type LevelStep = { id: string; title: string };
@@ -11,7 +11,7 @@ const MAX_DEPTH = 20;
 
 /**
  * The documents from the top level down to `parent()`, last the parent itself: one pane each. It walks the parent field
- * up, one read per step, in the list's language. A newer walk wins.
+ * up with {@link parentChain}, in the list's language. A newer walk wins.
  * @returns `steps`: empty on the top level. A path seen before or given to `learn()` shows at once, and the walk then
  * refreshes it. While a walk to an unknown level runs, `loading` is true and `steps` holds the parent alone, without a
  * title. `missing`: the parent could not be read, and `steps` holds it the same way. `learn(path)`: the path to a level
@@ -50,15 +50,9 @@ export function useLevelChain(
     missing.value = false;
 
     const found: LevelStep[] = [];
-    const seen = new Set<string>();
     try {
-      for (let id: unknown = start; typeof id === "string" && id && !seen.has(id);) {
-        if (found.length >= MAX_DEPTH) break;
-        seen.add(id);
-        const doc = await untypedClient.findById(name, id, { populate: false, ...read() });
-        found.unshift({ id, title: documentTitle(doc, entry) });
-        id = doc[entry.nested.parent];
-      }
+      for await (const doc of parentChain(name, entry.nested.parent, start, read(), MAX_DEPTH))
+        found.unshift({ id: doc.id, title: documentTitle(doc, entry) });
       if (at !== walks) return;
       learn(found);
       steps.value = found;

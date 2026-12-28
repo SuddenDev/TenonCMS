@@ -6,7 +6,7 @@ import { useLocale } from "@/shared/composables/useLocale";
 import { askConfirm } from "@/shared/composables/useAction";
 import { localeLabel } from "@/shared/locale";
 import { ownerKey } from "@/modules/documents/context";
-import { parentIdOf } from "@/modules/documents/levels/nested";
+import { parentChain } from "@/modules/documents/levels/parent-chain";
 import { readParentState } from "@/modules/documents/levels/composables/useParentGate";
 
 type Titles = { from?: string; to?: string };
@@ -75,23 +75,23 @@ export function useMoveQuestion() {
   async function fits(name: string, id: string | undefined, to: string, maxDepth: number) {
     const { nested, localized } = schema.value.collections![name]!;
     const key = nested!.parent;
-    const read = {
-      populate: false,
-      ...(localized && { locale: locale.value, fallback: true }),
-    };
+    const read = localized ? { locale: locale.value, fallback: true } : {};
 
     let left = maxDepth;
-    for (let next: string | null | undefined = to; next && left > 0; left--) {
-      const doc = await untypedClient.findById(name, next, read);
-      next = parentIdOf(doc[key]);
-    }
+    const above = parentChain(name, key, to, read, maxDepth);
+    while (!(await above.next()).done) left--;
     if (!id) return left > 0;
 
     // ponytail: one level reads 100 documents at most. Core refuses what this misses.
     for (let ids = [id]; ids.length; left--) {
       if (left < 1) return false;
       const where = { [key]: { in: ids } };
-      const inside = await untypedClient.find(name, { ...read, where, limit: 100 });
+      const inside = await untypedClient.find(name, {
+        populate: false,
+        ...read,
+        where,
+        limit: 100,
+      });
       ids = inside.map((doc) => doc.id);
     }
     return true;
