@@ -15,7 +15,7 @@ export type DataTableColumn = {
 export type RowMove<Row> = { row: Row; parent?: Row; after?: Row; before?: Row };
 </script>
 <script setup lang="ts" generic="Row extends Record<string, any>">
-import { computed, ref, useTemplateRef, watch } from "vue";
+import { computed, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import DragMarker from "@/shared/components/DragMarker.vue";
 import Icon from "@/shared/components/Icon.vue";
@@ -33,6 +33,7 @@ import {
 } from "@/shared/components/ui/table";
 import { nextSort } from "./data-table";
 import { placeBy, type RowPlace } from "./row-places";
+import { useColumnDrag } from "./useColumnDrag";
 import { useRowDrag } from "./useRowDrag";
 
 // `sort`: `key` or `-key`, `undefined` for `defaultSort`. `selected`: the keys of the selected rows.
@@ -102,37 +103,11 @@ const toggle = (row: Row, on: boolean | "indeterminate") => {
   const id = idOf(row);
   selected.value = on === true ? [...selected.value, id] : selected.value.filter((s) => s !== id);
 };
-// The column takes the place of `target`, so it lands after a column to its right and before one to its left.
-const dragged = ref<string>();
-const over = ref<string>();
-function move(key: string, target: number) {
-  const keys = props.columns.map((c) => c.key);
-  const from = keys.indexOf(key);
-  if (from === target || target < 0 || target >= keys.length) return;
-  keys.splice(from, 1);
-  keys.splice(target, 0, key);
-  emit("reorder", keys);
-}
-function drop(target: string) {
-  const key = dragged.value;
-  dragged.value = over.value = undefined;
-  if (key)
-    move(
-      key,
-      props.columns.findIndex((c) => c.key === target),
-    );
-}
-function step(e: KeyboardEvent, key: string, index: number) {
-  if (!props.reorderable || !e.altKey) return;
-  const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-  if (!by) return;
-  e.preventDefault();
-  move(key, index + by);
-}
-const dropSide = (index: number) => {
-  if (!dragged.value || over.value !== props.columns[index]?.key) return undefined;
-  return props.columns.findIndex((c) => c.key === dragged.value) < index ? "after" : "before";
-};
+const columnDrag = useColumnDrag({
+  keys: () => props.columns.map((c) => c.key),
+  enabled: () => !!props.reorderable,
+  reorder: (keys) => emit("reorder", keys),
+});
 
 const body = useTemplateRef("body");
 const rowKeys = computed(
@@ -232,30 +207,27 @@ const rowClick = (e: MouseEvent, row: Row) => {
           />
         </TableHead>
         <TableHead
-          v-for="(column, index) in columns"
+          v-for="column in columns"
           :key="column.key"
           :data-testid="`head-${column.key}`"
           :aria-sort="column.sortable ? direction(column.key) : undefined"
           :draggable="reorderable || undefined"
           :tabindex="reorderable && !column.sortable ? 0 : undefined"
           :aria-keyshortcuts="reorderable ? 'Alt+ArrowLeft Alt+ArrowRight' : undefined"
-          :data-dragging="dragged === column.key || undefined"
-          :data-drop="dropSide(index)"
+          :data-dragging="columnDrag.dragged.value === column.key || undefined"
+          :data-drop="columnDrag.dropSide(column.key)"
           :class="[
             'text-muted-foreground h-8 px-3 text-xs font-normal',
             reorderable &&
               'outline-none focus-visible:underline data-[dragging]:opacity-50 data-[drop=after]:shadow-[inset_-2px_0_var(--color-primary)] data-[drop=before]:shadow-[inset_2px_0_var(--color-primary)]',
             column.class,
           ]"
-          @dragstart="
-            reorderable &&
-            ((dragged = column.key), $event.dataTransfer?.setData('text/plain', column.key))
-          "
-          @dragover="dragged && ($event.preventDefault(), (over = column.key))"
-          @dragleave="over === column.key && (over = undefined)"
-          @drop.prevent="drop(column.key)"
-          @dragend="dragged = over = undefined"
-          @keydown="step($event, column.key, index)"
+          @dragstart="columnDrag.onDragstart($event, column.key)"
+          @dragover="columnDrag.onDragover($event, column.key)"
+          @dragleave="columnDrag.onDragleave(column.key)"
+          @drop.prevent="columnDrag.onDrop(column.key)"
+          @dragend="columnDrag.onDragend"
+          @keydown="columnDrag.onKeydown($event, column.key)"
         >
           <Button
             v-if="column.sortable"
