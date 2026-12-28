@@ -1,6 +1,6 @@
 import { ref, shallowRef, watch } from "vue";
 import type { Collection } from "@core/schema";
-import { client, errorMessage } from "@/shared/api";
+import { errorMessage, untypedClient } from "@/shared/api";
 import { useScheduledByDoc } from "@/modules/documents/composables/useScheduledByDoc";
 import type { Doc } from "@/modules/documents/fields/fields";
 
@@ -38,8 +38,8 @@ export function useTableRows(
 
     try {
       const [docs, matching] = await Promise.all([
-        client.find(name, find as never) as Promise<Doc[]>,
-        client.count(name, count as never),
+        untypedClient.find(name, find),
+        untypedClient.count(name, count),
       ]);
       if (at !== loads) return;
 

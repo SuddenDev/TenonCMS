@@ -2,7 +2,7 @@ import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import type { Collection } from "@core/schema";
 import { can } from "@/shared/access";
-import { client, CmsError, errorMessage, fieldErrors } from "@/shared/api";
+import { client, CmsError, errorMessage, fieldErrors, untypedClient } from "@/shared/api";
 import { usePerspective } from "@/shared/composables/usePerspective";
 import { localeLabel } from "@/shared/locale";
 import { holdDoc } from "@/modules/documents/composables/useOpenDocs";
@@ -53,10 +53,10 @@ export function useTreeMove(name: string, collection: () => Collection, reload: 
     try {
       if (!form.saved) return refuse(t("nested.moveUnsavedEdits", { title: doc.title }));
 
-      const own = (await client.findById(name, doc.id, {
+      const own = await untypedClient.findById(name, doc.id, {
         populate: false,
         ...(locale && { locale, fallback: false }),
-      } as never)) as Doc;
+      });
       if (locale && !own.locales.includes(locale)) {
         const language = localeLabel(locale, uiLocale.value);
         return refuse(t("nested.moveUntranslated", { title: doc.title, language }));

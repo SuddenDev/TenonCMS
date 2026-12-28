@@ -1,5 +1,5 @@
 import { computed, ref, shallowRef, watch } from "vue";
-import { client, schema } from "@/shared/api";
+import { schema, untypedClient } from "@/shared/api";
 import { useLocale } from "@/shared/composables/useLocale";
 import { type Doc, documentTitle } from "@/modules/documents/fields/fields";
 
@@ -31,10 +31,10 @@ export async function readParentState(
   const { defaultLocale, fallback } = schema.value.localization ?? {};
   const title = (d: Doc) => documentTitle(d, entry);
   const at = (locale?: string): Promise<Doc> =>
-    client.findById(name as never, id, {
+    untypedClient.findById(name, id, {
       populate: false,
       ...(locale && { locale, fallback: false }),
-    } as never);
+    });
 
   const own = await at(locale);
   if (!locale) {

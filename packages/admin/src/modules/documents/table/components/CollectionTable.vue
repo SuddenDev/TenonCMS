@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 import { can, canAll } from "@/shared/access";
-import { client, schema, errorMessage } from "@/shared/api";
+import { client, schema, errorMessage, untypedClient } from "@/shared/api";
 import { text } from "@/shared/i18n";
 import { documentPath } from "@/shared/options";
 import { Pane } from "@/shared/components/pane";
@@ -265,8 +265,8 @@ const everyLevel = ref(0);
 const exportTotal = computed(() => (isTree.value ? everyLevel.value : total.value));
 async function openExport() {
   if (isTree.value)
-    everyLevel.value = await client
-      .count(props.name, { where: query.value.where, ...localeOptions.value } as never)
+    everyLevel.value = await untypedClient
+      .count(props.name, { where: query.value.where, ...localeOptions.value })
       .catch(() => total.value);
   exportOpen.value = true;
 }

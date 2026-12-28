@@ -33,6 +33,22 @@ export const client: typeof http = {
   getGlobal: (name, options) => http.getGlobal(name, asJson(options)) as never,
 };
 
+/**
+ * The collection reads of `client` for a name and options that are built at runtime, e.g. a `where` from the table's
+ * filters. The typed reads check their options against a literal schema, which the admin does not have. The server
+ * validates them.
+ */
+export const untypedClient = client as unknown as {
+  find(collection: string, options?: object): Promise<Record<string, any>[]>;
+  findById(collection: string, id: string, options?: object): Promise<Record<string, any>>;
+  count(collection: string, options?: object): Promise<number>;
+  countNested(
+    collection: string,
+    ids: readonly string[],
+    options?: object,
+  ): Promise<Record<string, number>>;
+};
+
 /** The message of a thrown value. */
 export const errorMessage = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 

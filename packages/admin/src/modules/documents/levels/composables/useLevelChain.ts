@@ -1,6 +1,6 @@
 import { ref, watch } from "vue";
 import type { Collection } from "@core/schema";
-import { client } from "@/shared/api";
+import { untypedClient } from "@/shared/api";
 import { documentTitle } from "@/modules/documents/fields/fields";
 
 /** One document on the way from the top level to a level. */
@@ -55,10 +55,7 @@ export function useLevelChain(
       for (let id: unknown = start; typeof id === "string" && id && !seen.has(id);) {
         if (found.length >= MAX_DEPTH) break;
         seen.add(id);
-        const doc = await client.findById(name as never, id, {
-          populate: false,
-          ...read(),
-        } as never);
+        const doc = await untypedClient.findById(name, id, { populate: false, ...read() });
         found.unshift({ id, title: documentTitle(doc, entry) });
         id = doc[entry.nested.parent];
       }

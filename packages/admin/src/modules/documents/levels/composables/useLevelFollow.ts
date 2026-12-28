@@ -2,7 +2,7 @@ import { inject } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
-import { client, schema } from "@/shared/api";
+import { schema, untypedClient } from "@/shared/api";
 import { CONTENT } from "@/shared/options";
 import { useStacked } from "@/shared/composables/usePanes";
 import { documentTitle } from "@/modules/documents/fields/fields";
@@ -55,8 +55,8 @@ export function useLevelFollow(name: string) {
     const entry = schema.value.collections?.[name];
     if (!entry) return;
     if (!parent) return void toast(t("nested.movedTop"));
-    const doc = await client
-      .findById(name as never, parent, { populate: false } as never)
+    const doc = await untypedClient
+      .findById(name, parent, { populate: false })
       .catch(() => undefined);
     toast(t("nested.moved", { title: documentTitle(doc, entry) || t("common.untitled") }));
   }

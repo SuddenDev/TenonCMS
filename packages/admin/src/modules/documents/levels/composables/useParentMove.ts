@@ -1,14 +1,13 @@
 import { computed, inject } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
-import { client, schema } from "@/shared/api";
+import { schema, untypedClient } from "@/shared/api";
 import { useLocale } from "@/shared/composables/useLocale";
 import { askConfirm } from "@/shared/composables/useAction";
 import { localeLabel } from "@/shared/locale";
 import { ownerKey } from "@/modules/documents/context";
 import { parentIdOf } from "@/modules/documents/levels/nested";
 import { readParentState } from "@/modules/documents/levels/composables/useParentGate";
-import type { Doc } from "@/modules/documents/fields/fields";
 
 type Titles = { from?: string; to?: string };
 
@@ -51,10 +50,10 @@ export function useMoveQuestion() {
       const [parent, own] = await Promise.all([
         readParentState(name, to, active),
         id
-          ? client.findById(name as never, id, {
+          ? untypedClient.findById(name, id, {
               populate: false,
               ...(active && { locale: active, fallback: false }),
-            } as never)
+            })
           : undefined,
       ]);
       const title = parent.title || t("common.untitled");
@@ -83,7 +82,7 @@ export function useMoveQuestion() {
 
     let left = maxDepth;
     for (let next: string | null | undefined = to; next && left > 0; left--) {
-      const doc = (await client.findById(name as never, next, read as never)) as Doc;
+      const doc = await untypedClient.findById(name, next, read);
       next = parentIdOf(doc[key]);
     }
     if (!id) return left > 0;
@@ -92,8 +91,8 @@ export function useMoveQuestion() {
     for (let ids = [id]; ids.length; left--) {
       if (left < 1) return false;
       const where = { [key]: { in: ids } };
-      const inside = await client.find(name as never, { ...read, where, limit: 100 } as never);
-      ids = (inside as Doc[]).map((doc) => doc.id);
+      const inside = await untypedClient.find(name, { ...read, where, limit: 100 });
+      ids = inside.map((doc) => doc.id);
     }
     return true;
   }
@@ -112,7 +111,7 @@ export function useMoveQuestion() {
       ? { locale: locale.value, fallback: true }
       : {};
     try {
-      return (await client.countNested(name as never, [id], read as never))[id] ?? 0;
+      return (await untypedClient.countNested(name, [id], read))[id] ?? 0;
     } catch {
       return 0;
     }

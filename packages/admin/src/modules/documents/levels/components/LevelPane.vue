@@ -4,7 +4,7 @@ import { computed, inject, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
 import { can, canAll } from "@/shared/access";
-import { client, schema, errorMessage } from "@/shared/api";
+import { client, schema, errorMessage, untypedClient } from "@/shared/api";
 import { text } from "@/shared/i18n";
 import { documentPath } from "@/shared/options";
 import { ago } from "@/shared/utils";
@@ -243,7 +243,7 @@ async function loadDocs(offset: number, limit: number) {
   const at = ++loads;
   busy.value = true;
   try {
-    const found: Doc[] = await client.find(name, { ...options.value, offset, limit } as never);
+    const found = await untypedClient.find(name, { ...options.value, offset, limit });
     if (at !== loads) return;
     docs.value = offset ? [...docs.value, ...found] : found;
     done.value = found.length < limit;
@@ -302,14 +302,11 @@ watch(
     const read = localeOptions.value;
     try {
       const [every, here] = await Promise.all([
-        client.count(name as never, { where, ...read } as never),
-        client.count(
-          name as never,
-          {
-            where: { ...where, ...levelWhere(nested.value, undefined) },
-            ...read,
-          } as never,
-        ),
+        untypedClient.count(name, { where, ...read }),
+        untypedClient.count(name, {
+          where: { ...where, ...levelWhere(nested.value, undefined) },
+          ...read,
+        }),
       ]);
       if (at === hints) others.value = Math.max(every - here, 0);
     } catch {

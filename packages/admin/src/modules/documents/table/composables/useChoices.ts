@@ -1,6 +1,6 @@
 import { reactive } from "vue";
 import { useI18n } from "vue-i18n";
-import { client, schema } from "@/shared/api";
+import { schema, untypedClient } from "@/shared/api";
 import { relatedTitle, selectLabels } from "@/modules/documents/table/cells";
 import { titleField, type Doc } from "@/modules/documents/fields/fields";
 import type { TableColumn } from "@/modules/documents/table/columns";
@@ -60,12 +60,12 @@ export function useChoices() {
     const text = TEXT.includes(target.fields[title]?.type ?? "");
     const q = query.trim();
     try {
-      const docs: Doc[] = await client.find(field.collection, {
+      const docs = await untypedClient.find(field.collection, {
         populate: false,
         limit: RESULTS,
         ...(text && { sort: title }),
         ...(text && q && { where: { [title]: { contains: q } } }),
-      } as never);
+      });
       remember(field.collection, docs);
       const found = docs.map((d) => ({ value: d.id, label: titles[field.collection]![d.id]! }));
       return text ? found : found.filter((c) => c.label.toLowerCase().includes(q.toLowerCase()));
@@ -84,9 +84,9 @@ export function useChoices() {
     const key = `${field.collection}:${value}`;
     if (known === undefined && !reading.has(key)) {
       reading.add(key);
-      client
-        .findById(field.collection, value, { populate: false } as never)
-        .then((doc: Doc) => remember(field.collection, [doc]))
+      untypedClient
+        .findById(field.collection, value, { populate: false })
+        .then((doc) => remember(field.collection, [doc]))
         .catch(() => {});
     }
     return known ?? value;

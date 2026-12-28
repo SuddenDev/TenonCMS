@@ -1,7 +1,7 @@
 import { useStorage } from "@vueuse/core";
 import { computed, type Ref, shallowRef } from "vue";
 import type { Collection } from "@core/schema";
-import { client, errorMessage } from "@/shared/api";
+import { errorMessage, untypedClient } from "@/shared/api";
 import { useNestedCounts } from "@/modules/documents/levels/composables/useNestedCounts";
 import { levelWhere } from "@/modules/documents/levels/nested";
 import type { Doc } from "@/modules/documents/fields/fields";
@@ -85,11 +85,11 @@ export function useTableTree(
     loads.set(parent, at);
     try {
       // One more than it shows tells whether there is a rest.
-      const docs = (await client.find(name, {
+      const docs = await untypedClient.find(name, {
         ...read(),
         where: levelWhere(collection().nested, parent),
         limit: limit + 1,
-      } as never)) as Doc[];
+      });
       const level = { docs: docs.slice(0, limit), more: docs.length > limit };
       found.set(parent, { level, at });
       await readOpen(level.docs, found);

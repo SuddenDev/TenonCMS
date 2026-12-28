@@ -1,6 +1,6 @@
 import { ref } from "vue";
 import type { Collection } from "@core/schema";
-import { client } from "@/shared/api";
+import { untypedClient } from "@/shared/api";
 
 // The most ids the server counts in one request.
 const BATCH = 100;
@@ -26,7 +26,7 @@ export function useNestedCounts(
     );
     try {
       const found = await Promise.all(
-        batches.map((batch) => client.countNested(name as never, batch, read() as never)),
+        batches.map((batch) => untypedClient.countNested(name, batch, read())),
       );
       if (at === refreshes) counts.value = Object.assign({}, ...found);
     } catch {
