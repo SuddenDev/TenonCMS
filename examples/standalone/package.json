@@ -16,8 +16,8 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
-    "nitro": "3.0.260903-beta",
+    "nitro": "3.0.26122300",
     "typescript": "^6.0.3",
-    "vite": "^8.4.4"
+    "vite": "^8.4.6"
   }
 }

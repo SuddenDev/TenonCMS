@@ -13,11 +13,11 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.11",
-    "astro": "^7.5.2",
+    "astro": "^7.5.3",
     "tenoncms": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^6.0.3",
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.177.0"
   }
 }
