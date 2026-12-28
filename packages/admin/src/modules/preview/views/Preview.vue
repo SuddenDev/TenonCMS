@@ -6,7 +6,7 @@ import { client, schema, type Fields } from "@/shared/api";
 import { focusKey } from "@/modules/documents/context";
 import { useRefs } from "@/modules/documents/composables/useRefs";
 import DocPane from "@/modules/documents/components/DocPane.vue";
-import GlobalEdit from "@/modules/documents/views/GlobalEdit.vue";
+import GlobalPane from "@/modules/documents/components/GlobalPane.vue";
 import { useLocale } from "@/shared/composables/useLocale";
 import Icon from "@/shared/components/Icon.vue";
 import { Button } from "@/shared/components/ui/button";
@@ -251,9 +251,10 @@ function close() {
       @deleted="closeAt(i)"
     />
   </template>
-  <GlobalEdit
+  <GlobalPane
     v-else-if="isGlobal"
     :key="key"
+    :name="name"
     previewing
     :min="300"
     :max="Infinity"
@@ -272,7 +273,7 @@ function close() {
         </Button>
       </WithTooltip>
     </template>
-  </GlobalEdit>
+  </GlobalPane>
   <PageDocuments
     v-else
     :documents="onPage"
