@@ -43,7 +43,7 @@ import { canNest, levelQuery, levelWhere, parentIdOf } from "@/modules/documents
 import LevelCrumbs from "@/modules/documents/levels/components/LevelCrumbs.vue";
 import LevelScope from "@/modules/documents/levels/components/LevelScope.vue";
 import NestedCount from "@/modules/documents/levels/components/NestedCount.vue";
-import { titleField } from "@/modules/documents/fields/fields";
+import { titleField, type Doc, documentTitle } from "@/modules/documents/fields/fields";
 import { changeViewKey } from "@/modules/documents/context";
 import { populatedFiles, populateFor } from "@/modules/documents/table/cells";
 import type { Job } from "@core/jobs/types";
@@ -56,8 +56,6 @@ import TableFilterMenu from "@/modules/documents/table/components/TableFilterMen
 import { useChoices } from "@/modules/documents/table/composables/useChoices";
 import { useColumnLabel } from "@/modules/documents/table/composables/useColumnLabel";
 import { useTableColumns } from "@/modules/documents/table/composables/useTableColumns";
-
-type Doc = Record<string, any>;
 
 // The list of a collection in one pane. A nested collection gets a pane per open level, each with its own search,
 // filters and sort. `path`: the documents from the top level down to this level, empty for the top level and for a
@@ -197,7 +195,7 @@ const hasChevrons = computed(() => rows.value.some((row) => row.nested));
 function insideOf(d: Doc) {
   const parent = nested.value && d[nested.value.parent];
   if (!parent || typeof parent !== "object") return undefined;
-  return String(parent[titleField(collection.value)] || "") || t("common.untitled");
+  return documentTitle(parent, collection.value) || t("common.untitled");
 }
 
 // The title and the custom order go first to last, the times newest first.

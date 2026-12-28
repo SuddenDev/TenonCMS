@@ -1,9 +1,7 @@
 import { shallowRef, watch } from "vue";
 import { client, schema } from "@/shared/api";
-import { titleField } from "@/modules/documents/fields/fields";
+import { type Doc, documentTitle } from "@/modules/documents/fields/fields";
 import { useListLocale } from "@/modules/documents/composables/useListLocale";
-
-type Doc = Record<string, any>;
 
 /**
  * The documents that a relation to `collection` can point to, in the active language with fallback. They load again
@@ -33,7 +31,7 @@ export function useRelationTargets(collection: string) {
 
   function title(doc: Doc) {
     const entry = schema.value.collections?.[collection];
-    return String((entry && doc[titleField(entry)]) || doc.id);
+    return (entry && documentTitle(doc, entry)) || String(doc.id);
   }
 
   return { docs, title, isTranslated };

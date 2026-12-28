@@ -1,9 +1,7 @@
 import { schema } from "@/shared/api";
 import { text } from "@/shared/i18n";
-import { titleField } from "@/modules/documents/fields/fields";
+import { type Doc, documentTitle } from "@/modules/documents/fields/fields";
 import type { TableColumn } from "./columns";
-
-type Doc = Record<string, any>;
 
 /** A value or a list of values, as a list. A missing value is an empty list. */
 export function asList(value: unknown): unknown[] {
@@ -25,7 +23,7 @@ export function relatedTitle(collection: string, doc: unknown): string {
   if (typeof doc !== "object" || doc === null) return String(doc ?? "");
   const target = schema.value.collections?.[collection];
   const d = doc as Doc;
-  return String((target && d[titleField(target)]) || d.id || "");
+  return (target && documentTitle(d, target)) || String(d.id || "");
 }
 
 /** The populated files of a `media` column. An id that did not populate is left out. */

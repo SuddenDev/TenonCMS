@@ -21,6 +21,17 @@ export function ago(date: string | number | Date, locale: string) {
   return rtf.format(0, "second");
 }
 
+/**
+ * The format of a day in `locale`, in `timeZone`, e.g. "Jan 5, 2027".
+ * A `date` field stores a day without a time, so its day is read in `UTC`.
+ */
+export const dayFormat = (locale: string, timeZone: string) =>
+  new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone });
+
+/** "Jan 5, 2027": the day of an instant in `locale`, in `timeZone`. */
+export const formatDate = (date: string | number | Date, locale: string, timeZone: string) =>
+  dayFormat(locale, timeZone).format(new Date(date));
+
 /** "Jan 5, 2027, 9:00 AM": a date and time in `locale`, in `timeZone`. */
 export function formatDateTime(date: string | number | Date, locale: string, timeZone: string) {
   return new Intl.DateTimeFormat(locale, {

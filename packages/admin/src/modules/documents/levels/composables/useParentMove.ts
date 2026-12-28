@@ -8,8 +8,8 @@ import { localeLabel } from "@/shared/locale";
 import { ownerKey } from "@/modules/documents/context";
 import { parentIdOf } from "@/modules/documents/levels/nested";
 import { readParentState } from "@/modules/documents/levels/composables/useParentGate";
+import type { Doc } from "@/modules/documents/fields/fields";
 
-type Doc = Record<string, any>;
 type Titles = { from?: string; to?: string };
 
 /**

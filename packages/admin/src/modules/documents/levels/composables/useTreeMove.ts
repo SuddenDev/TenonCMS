@@ -8,8 +8,8 @@ import { localeLabel } from "@/shared/locale";
 import { holdDoc } from "@/modules/documents/composables/useOpenDocs";
 import { parentsChanged } from "@/modules/documents/levels/composables/useParentGate";
 import { useMoveQuestion } from "@/modules/documents/levels/composables/useParentMove";
+import type { Doc } from "@/modules/documents/fields/fields";
 
-type Doc = Record<string, any>;
 type Named = { id: string; title: string };
 type Place = { before: string } | { after: string };
 

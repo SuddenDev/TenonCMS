@@ -4,8 +4,8 @@ import type { Collection } from "@core/schema";
 import { client, errorMessage } from "@/shared/api";
 import { useNestedCounts } from "@/modules/documents/levels/composables/useNestedCounts";
 import { levelWhere } from "@/modules/documents/levels/nested";
+import type { Doc } from "@/modules/documents/fields/fields";
 
-type Doc = Record<string, any>;
 type Level = { docs: Doc[]; more: boolean; failure?: string };
 
 /** The row below the documents of a level that still loads, failed to load or has more. `level` is its depth. */

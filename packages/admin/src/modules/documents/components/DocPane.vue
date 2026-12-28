@@ -10,7 +10,7 @@ import { useRoute, useRouter } from "vue-router";
 import { client, CmsError, schema, type Data, type Fields, errorMessage } from "@/shared/api";
 import { askConfirm } from "@/shared/composables/useAction";
 import { can } from "@/shared/access";
-import { titleField } from "@/modules/documents/fields/fields";
+import { documentTitle } from "@/modules/documents/fields/fields";
 import {
   keepPaneKey,
   openRefKey,
@@ -233,18 +233,16 @@ const joined = ref<Record<string, Record<string, any>[]>>({});
 const joinFailure = ref("");
 const label = (collection: string, d: Record<string, any>) => {
   const c = schema.value.collections?.[collection];
-  return String((c && d[titleField(c)]) || d.id);
+  return (c && documentTitle(d, c)) || String(d.id);
 };
 
 const title = () =>
   isNew.value
     ? t("documents.newTitle", { type: text(collection.value?.label) ?? props.name })
-    : String(
-        (collection.value &&
-          (doc.value?.[titleField(collection.value)] ||
-            tr.defaults.value?.[titleField(collection.value)])) ||
-          (doc.value || failure.value ? t("documents.untitled") : t("common.loading")),
-      );
+    : (collection.value &&
+        (documentTitle(doc.value, collection.value) ||
+          documentTitle(tr.defaults.value, collection.value))) ||
+      (doc.value || failure.value ? t("documents.untitled") : t("common.loading"));
 
 if (!props.closable) useHead({ title });
 

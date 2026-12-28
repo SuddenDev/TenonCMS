@@ -13,9 +13,10 @@ import { useTimeZone } from "@/shared/composables/useTimeZone";
 import CopyDialog from "@/shared/components/CopyDialog.vue";
 import KeyStatus from "../components/KeyStatus.vue";
 import { apiKeysKey, grantsLabel, keyStatus } from "../api-keys";
+import { formatDate } from "@/shared/utils";
 
 const { t, locale } = useI18n();
-const { formatDate } = useTimeZone();
+const { timeZone } = useTimeZone();
 const route = useRoute();
 useHead({ title: () => t("nav.apiKeys") });
 
@@ -42,7 +43,7 @@ provide(apiKeysKey, { keys, loading, load, showKey });
 const to = (key: ApiKey) => `/api-keys/${key.id}`;
 function expiry(key: ApiKey) {
   if (!key.expiresAt) return t("apiKeys.noExpiry");
-  const date = formatDate(key.expiresAt, locale.value);
+  const date = formatDate(key.expiresAt, locale.value, timeZone.value);
   return t(Date.parse(key.expiresAt) < Date.now() ? "apiKeys.expired" : "apiKeys.expiresOn", {
     date,
   });

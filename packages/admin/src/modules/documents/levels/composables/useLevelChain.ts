@@ -1,7 +1,7 @@
 import { ref, watch } from "vue";
 import type { Collection } from "@core/schema";
 import { client } from "@/shared/api";
-import { titleField } from "@/modules/documents/fields/fields";
+import { documentTitle } from "@/modules/documents/fields/fields";
 
 /** One document on the way from the top level to a level. */
 export type LevelStep = { id: string; title: string };
@@ -59,7 +59,7 @@ export function useLevelChain(
           populate: false,
           ...read(),
         } as never);
-        found.unshift({ id, title: String(doc[titleField(entry)] || "") });
+        found.unshift({ id, title: documentTitle(doc, entry) });
         id = doc[entry.nested.parent];
       }
       if (at !== walks) return;

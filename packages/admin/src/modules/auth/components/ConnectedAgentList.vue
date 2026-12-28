@@ -14,9 +14,10 @@ import {
 import { Switch } from "@/shared/components/ui/switch";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { useAgentList } from "../composables/useAgentList";
+import { formatDate } from "@/shared/utils";
 
 const { t, locale } = useI18n();
-const { formatDate } = useTimeZone();
+const { timeZone } = useTimeZone();
 const {
   items: agents,
   admin,
@@ -35,7 +36,7 @@ const revoke = (agent: ConnectedAgent) => {
 };
 
 function details(agent: ConnectedAgent) {
-  const date = formatDate(agent.connectedAt, locale.value);
+  const date = formatDate(agent.connectedAt, locale.value, timeZone.value);
   return [
     everyUser.value && (agent.user?.email ?? t("account.agents.noUser")),
     agent.host,

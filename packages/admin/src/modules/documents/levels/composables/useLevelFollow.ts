@@ -5,7 +5,7 @@ import { toast } from "vue-sonner";
 import { client, schema } from "@/shared/api";
 import { CONTENT } from "@/shared/options";
 import { useStacked } from "@/shared/composables/usePanes";
-import { titleField } from "@/modules/documents/fields/fields";
+import { documentTitle } from "@/modules/documents/fields/fields";
 import { tableBackKey } from "@/modules/documents/context";
 import { levelOf, levelQuery } from "@/modules/documents/levels/nested";
 
@@ -58,8 +58,6 @@ export function useLevelFollow(name: string) {
     const doc = await client
       .findById(name as never, parent, { populate: false } as never)
       .catch(() => undefined);
-    toast(
-      t("nested.moved", { title: String(doc?.[titleField(entry)] || "") || t("common.untitled") }),
-    );
+    toast(t("nested.moved", { title: documentTitle(doc, entry) || t("common.untitled") }));
   }
 }

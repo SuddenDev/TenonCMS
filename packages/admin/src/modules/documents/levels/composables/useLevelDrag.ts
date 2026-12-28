@@ -3,8 +3,8 @@ import type { Collection } from "@core/schema";
 import { inView, scrollerOf, usePointerDrag } from "@/shared/composables/usePointerDrag";
 import type { LevelStep } from "@/modules/documents/levels/composables/useLevelChain";
 import { useTreeMove } from "@/modules/documents/levels/composables/useTreeMove";
+import type { Doc } from "@/modules/documents/fields/fields";
 
-type Doc = Record<string, any>;
 type Row = { id: string; title: string; doc: Doc };
 
 /** One pane, as a drag sees it. */

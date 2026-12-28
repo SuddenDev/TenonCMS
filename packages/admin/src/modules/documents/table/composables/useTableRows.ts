@@ -2,8 +2,7 @@ import { ref, shallowRef, watch } from "vue";
 import type { Collection } from "@core/schema";
 import { client, errorMessage } from "@/shared/api";
 import { useScheduledByDoc } from "@/modules/documents/composables/useScheduledByDoc";
-
-type Doc = Record<string, any>;
+import type { Doc } from "@/modules/documents/fields/fields";
 
 /** What one load of the table reads: the `find` and `count` options, and the page they show. */
 export type TableRequest = { find: object; count: object; page: number; pageSize: number };

@@ -19,9 +19,10 @@ import { Switch } from "@/shared/components/ui/switch";
 import CopyDialog from "@/shared/components/CopyDialog.vue";
 import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { useAgentList } from "../composables/useAgentList";
+import { formatDate } from "@/shared/utils";
 
 const { t, locale } = useI18n();
-const { formatDate } = useTimeZone();
+const { timeZone } = useTimeZone();
 const {
   items: tokens,
   admin,
@@ -51,7 +52,7 @@ const revoke = (token: AgentToken) => {
   run(() => client.agentTokens.revoke(token.id));
 };
 
-const date = (iso: string) => formatDate(iso, locale.value);
+const date = (iso: string) => formatDate(iso, locale.value, timeZone.value);
 
 function details(token: AgentToken) {
   const expired = Date.parse(token.expiresAt) < Date.now();

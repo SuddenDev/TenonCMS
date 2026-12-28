@@ -1,9 +1,7 @@
 import { computed, ref, shallowRef, watch } from "vue";
 import { client, schema } from "@/shared/api";
 import { useLocale } from "@/shared/composables/useLocale";
-import { titleField } from "@/modules/documents/fields/fields";
-
-type Doc = Record<string, any>;
+import { type Doc, documentTitle } from "@/modules/documents/fields/fields";
 
 // Counts the writes of every open pane, because the parent MAY be saved in the pane next to the document.
 const writes = ref(0);
@@ -31,7 +29,7 @@ export async function readParentState(
 ): Promise<ParentState> {
   const entry = schema.value.collections![name]!;
   const { defaultLocale, fallback } = schema.value.localization ?? {};
-  const title = (d: Doc) => String(d[titleField(entry)] || "");
+  const title = (d: Doc) => documentTitle(d, entry);
   const at = (locale?: string): Promise<Doc> =>
     client.findById(name as never, id, {
       populate: false,

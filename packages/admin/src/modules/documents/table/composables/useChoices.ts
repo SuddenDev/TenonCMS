@@ -2,12 +2,10 @@ import { reactive } from "vue";
 import { useI18n } from "vue-i18n";
 import { client, schema } from "@/shared/api";
 import { relatedTitle, selectLabels } from "@/modules/documents/table/cells";
-import { titleField } from "@/modules/documents/fields/fields";
+import { titleField, type Doc } from "@/modules/documents/fields/fields";
 import type { TableColumn } from "@/modules/documents/table/columns";
 
 export type Choice = { value: string; label: string };
-
-type Doc = Record<string, any>;
 
 // Text titles are searched on the server.
 const TEXT = ["text", "textarea", "slug"];

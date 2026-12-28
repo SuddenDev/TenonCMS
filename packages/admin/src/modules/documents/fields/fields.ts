@@ -18,6 +18,15 @@ export function titleField(collection: Pick<Collection, "titleField" | "fields">
   );
 }
 
+/** A stored document, as a read returns it. */
+export type Doc = Record<string, any>;
+
+/** The title of a document of `collection`, or `""` without one. */
+export const documentTitle = (
+  doc: Doc | null | undefined,
+  collection: Pick<Collection, "titleField" | "fields">,
+): string => String(doc?.[titleField(collection)] || "");
+
 /** A group value is empty when every value is null, '', false, [] or an empty group. */
 export function isEmpty(value: unknown): boolean {
   if (value === null || value === undefined || value === "" || value === false) return true;

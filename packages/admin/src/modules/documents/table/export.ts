@@ -3,8 +3,8 @@ import { buildCsv, downloadCsv } from "@/modules/documents/table/csv";
 import type { Collection } from "@core/schema";
 import { cellText, populateFor, rawCell } from "./cells";
 import type { TableColumn } from "./columns";
+import type { Doc } from "@/modules/documents/fields/fields";
 
-type Doc = Record<string, any>;
 type Read = {
   where?: object;
   sort?: string;

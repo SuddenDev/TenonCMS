@@ -13,9 +13,10 @@ import UserStatus from "../components/UserStatus.vue";
 import { rows } from "../status";
 import { roleLabel, sendingInvite, usersKey } from "../users";
 import { adminUrl } from "@/shared/options";
+import { formatDate } from "@/shared/utils";
 
 const { t, locale } = useI18n();
-const { formatDate } = useTimeZone();
+const { timeZone } = useTimeZone();
 const route = useRoute();
 const router = useRouter();
 const ctx = inject(usersKey)!;
@@ -23,7 +24,7 @@ const ctx = inject(usersKey)!;
 const invite = computed(() => ctx.invites.value.find((i) => i.id === String(route.params.id)));
 const row = computed(() => invite.value && rows([], [invite.value])[0]);
 const role = computed(() => (invite.value ? roleLabel(invite.value.role) : ""));
-const date = (iso: string) => formatDate(iso, locale.value);
+const date = (iso: string) => formatDate(iso, locale.value, timeZone.value);
 
 /** With email, the invite is sent. Without, or when sending failed, the admin copies the link. */
 async function resend() {

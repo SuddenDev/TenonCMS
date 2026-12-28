@@ -15,9 +15,10 @@ import DetailPane from "@/shared/components/pane/DetailPane.vue";
 import UserStatus from "../components/UserStatus.vue";
 import { rows } from "../status";
 import * as api from "../users";
+import { formatDate } from "@/shared/utils";
 
 const { t, locale } = useI18n();
-const { formatDate } = useTimeZone();
+const { timeZone } = useTimeZone();
 const route = useRoute();
 const router = useRouter();
 const session = inject(sessionKey)!;
@@ -82,7 +83,7 @@ async function confirm() {
             <dt class="text-muted-foreground">{{ t("users.status") }}</dt>
             <dd><UserStatus :status="row.status" /></dd>
             <dt class="text-muted-foreground">{{ t("users.date") }}</dt>
-            <dd data-testid="user-date">{{ formatDate(row.date, locale) }}</dd>
+            <dd data-testid="user-date">{{ formatDate(row.date, locale, timeZone) }}</dd>
           </dl>
         </FieldGroup>
       </CardContent>

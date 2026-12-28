@@ -16,9 +16,10 @@ import { useTimeZone } from "@/shared/composables/useTimeZone";
 import { addPasskey, cancelled, listPasskeys, removePasskey, type Passkey } from "../passkey";
 import { errorMessage } from "@/shared/api";
 import { useBusy } from "@/shared/composables/useBusy";
+import { formatDate } from "@/shared/utils";
 
 const { t, locale } = useI18n();
-const { formatDate } = useTimeZone();
+const { timeZone } = useTimeZone();
 const passkeys = ref<Passkey[]>([]);
 const name = ref("");
 const { busy, error, run: runOne } = useBusy((e) => (cancelled(e) ? "" : errorMessage(e)));
@@ -42,7 +43,7 @@ const remove = (p: Passkey) => {
   run(() => removePasskey(p.id));
 };
 
-const date = (iso: string) => formatDate(iso, locale.value);
+const date = (iso: string) => formatDate(iso, locale.value, timeZone.value);
 </script>
 
 <template>

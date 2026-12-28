@@ -34,7 +34,7 @@ import PublicationStatus from "@/modules/documents/components/PublicationStatus.
 import { useListLocale } from "@/modules/documents/composables/useListLocale";
 import { useNestedLabels } from "@/modules/documents/levels/composables/useNestedLabels";
 import { useHasCustomOrder, useReorder } from "@/modules/documents/composables/useReorder";
-import { titleField } from "@/modules/documents/fields/fields";
+import { titleField, type Doc, documentTitle } from "@/modules/documents/fields/fields";
 import { changeViewKey } from "@/modules/documents/context";
 import { canNest, levelQuery, levelWhere } from "@/modules/documents/levels/nested";
 import { populateFor, relatedTitle } from "@/modules/documents/table/cells";
@@ -58,8 +58,6 @@ import { useTableRows } from "@/modules/documents/table/composables/useTableRows
 import { useTableState } from "@/modules/documents/table/composables/useTableState";
 import { useTableTree } from "@/modules/documents/table/composables/useTableTree";
 import { useTreeMove } from "@/modules/documents/levels/composables/useTreeMove";
-
-type Doc = Record<string, any>;
 
 const props = defineProps<{ name: string }>();
 const { t } = useI18n();
@@ -159,7 +157,7 @@ const depthOf = (doc: Doc) => (isTree.value ? tree.levelOf(doc) + 1 : insideOf(d
 watch(shown, (docs) => {
   if (nested.value) selected.value = selected.value.filter((id) => docs.some((d) => d.id === id));
 });
-const titleOf = (doc: Doc) => String(doc[titleKey.value] || "") || t("common.untitled");
+const titleOf = (doc: Doc) => documentTitle(doc, collection.value) || t("common.untitled");
 
 // In the custom order, first to last, each row the editor MAY update moves. In another order, a move first saves that
 // order as the custom order, which needs `update` on every document, and the table then shows the custom order. In a

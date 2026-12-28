@@ -12,9 +12,10 @@ import { useTimeZone } from "@/shared/composables/useTimeZone";
 import KeyStatus from "../components/KeyStatus.vue";
 import PermissionGrid from "../components/PermissionGrid.vue";
 import { apiKeysKey, gridGroups, keyStatus } from "../api-keys";
+import { formatDate } from "@/shared/utils";
 
 const { t, locale } = useI18n();
-const { formatDate } = useTimeZone();
+const { timeZone } = useTimeZone();
 const route = useRoute();
 const router = useRouter();
 const ctx = inject(apiKeysKey)!;
@@ -22,7 +23,8 @@ const ctx = inject(apiKeysKey)!;
 const key = computed(() => ctx.keys.value.find((k) => k.id === String(route.params.id)));
 const label = computed(() => key.value?.name ?? `${key.value?.start}…`);
 const groups = gridGroups();
-const date = (iso: string | null, empty: string) => (iso ? formatDate(iso, locale.value) : empty);
+const date = (iso: string | null, empty: string) =>
+  iso ? formatDate(iso, locale.value, timeZone.value) : empty;
 
 const rollOpen = ref(false);
 const revokeOpen = ref(false);
