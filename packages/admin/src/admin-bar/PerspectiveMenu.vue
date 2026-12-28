@@ -43,7 +43,11 @@ const select = (value: unknown) => {
         </Button>
       </ToolbarButton>
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="start" :side="ctx.position.startsWith('top-') ? 'bottom' : 'top'">
+    <DropdownMenuContent
+      align="start"
+      :side="ctx.position.startsWith('top-') ? 'bottom' : 'top'"
+      data-testid="admin-bar-perspective-menu"
+    >
       <DropdownMenuRadioGroup :model-value="ctx.perspective" @update:model-value="select">
         <DropdownMenuRadioItem
           v-for="p in perspectives"

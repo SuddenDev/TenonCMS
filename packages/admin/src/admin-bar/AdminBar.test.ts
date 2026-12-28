@@ -191,23 +191,18 @@ describe("dropdown children", () => {
       ]),
     );
     const menu = await open();
-    const link = menu.querySelector("[role=menuitem] a, a[role=menuitem]");
+    const items = [...menu.querySelectorAll("[data-testid=admin-bar-menu-item]")];
+    const link = items.find((el) => el.textContent?.includes("Docs"));
     expect(link?.getAttribute("href")).toBe("/docs");
-    const run = [...menu.querySelectorAll("[role=menuitem]")].find((el) =>
-      el.textContent?.includes("Run"),
-    )!;
+    const run = items.find((el) => el.textContent?.includes("Run"))!;
     run.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
     run.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(onClick).toHaveBeenCalledOnce();
     expect(mount).toHaveBeenCalledOnce();
     expect(menu.textContent).toContain("custom child");
-    expect(menu.querySelectorAll("[role=menuitem]").length).toBe(2);
+    expect(items).toHaveLength(2);
     // The mount owns its semantics: it is not wrapped in a menu item.
-    expect(
-      [...menu.querySelectorAll("[role=menuitem]")].some((el) =>
-        el.textContent?.includes("custom child"),
-      ),
-    ).toBe(false);
+    expect(items.some((el) => el.textContent?.includes("custom child"))).toBe(false);
   });
 
   it("leave the page visible to screen readers while a menu is open", async () => {
@@ -219,15 +214,20 @@ describe("dropdown children", () => {
         { id: "perspective", label: "Drafts", builtIn: true },
       ]),
     );
-    for (const id of ["admin-bar-menu-trigger", "admin-bar-perspective-trigger"]) {
+    const menus = [
+      ["admin-bar-menu-trigger", "admin-bar-menu"],
+      ["admin-bar-perspective-trigger", "admin-bar-perspective-menu"],
+    ];
+    for (const [trigger, menu] of menus) {
+      const shown = () => root.querySelector(`[data-testid=${menu}]`);
       root
-        .querySelector<HTMLElement>(`[data-testid=${id}]`)!
+        .querySelector<HTMLElement>(`[data-testid=${trigger}]`)!
         .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-      await vi.waitFor(() => expect(root.querySelector("[role=menu]")).not.toBeNull());
+      await vi.waitFor(() => expect(shown()).not.toBeNull());
       await nextTick();
       expect(page.hasAttribute("aria-hidden")).toBe(false);
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      await vi.waitFor(() => expect(root.querySelector("[role=menu]")).toBeNull());
+      await vi.waitFor(() => expect(shown()).toBeNull());
     }
     page.remove();
   });

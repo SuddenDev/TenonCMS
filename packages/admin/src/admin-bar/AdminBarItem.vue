@@ -65,13 +65,23 @@ const label = computed(() => itemLabel(props.item, props.ctx.mode, text));
     >
       <template v-for="child in item.children" :key="child.id">
         <MountItem v-if="childKind(child) === 'mount'" :mount="child.mount!" :ctx />
-        <DropdownMenuItem v-else-if="childKind(child) === 'link'" as-child class="py-1 text-xs">
+        <DropdownMenuItem
+          v-else-if="childKind(child) === 'link'"
+          as-child
+          class="py-1 text-xs"
+          data-testid="admin-bar-menu-item"
+        >
           <a :href="child.href">
             <Icon v-if="child.icon" :name="child.icon" />
             {{ text.label(child.label) }}
           </a>
         </DropdownMenuItem>
-        <DropdownMenuItem v-else class="py-1 text-xs" @select="child.onClick?.()">
+        <DropdownMenuItem
+          v-else
+          class="py-1 text-xs"
+          data-testid="admin-bar-menu-item"
+          @select="child.onClick?.()"
+        >
           <Icon v-if="child.icon" :name="child.icon" />
           {{ text.label(child.label) }}
         </DropdownMenuItem>
