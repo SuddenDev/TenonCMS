@@ -5,7 +5,7 @@ import { createApp, h, nextTick, shallowRef, type App } from "vue";
 import { i18n } from "@/shared/i18n";
 import { RouterView } from "vue-router";
 import { client, CmsError } from "@/shared/api";
-import PageTitle from "@/shell/PageTitle.vue";
+import PageTitle from "@/shell/components/PageTitle.vue";
 import { tenonKey, pageDataKey, registryKey, sessionKey } from "@/shared/options";
 import { loadViews } from "@/tests/render";
 import { createAdminRouter } from "./router";

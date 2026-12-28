@@ -14,8 +14,8 @@ import {
 } from "@/shared/components/ui/sheet";
 import { useAction } from "@/shared/composables/useAction";
 import { useBrand } from "@/shared/composables/useBrand";
-import ContentMenu from "@/shell/ContentMenu.vue";
-import type { Tool } from "@/shell/useMenu";
+import ContentMenu from "@/shell/components/ContentMenu.vue";
+import type { Tool } from "@/shell/composables/useMenu";
 
 // The menu of small screens: the tools of the top bar, the content menu and the link to the site.
 const props = defineProps<{ tools: Tool[] }>();

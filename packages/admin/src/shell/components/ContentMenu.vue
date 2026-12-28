@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useRoute } from "vue-router";
 import { PaneMenu, PaneMenuItem, PaneMenuLabel } from "@/shared/components/pane";
-import { type MenuItem, useMenu } from "@/shell/useMenu";
+import { type MenuItem, useMenu } from "@/shell/composables/useMenu";
 import Icon from "@/shared/components/Icon.vue";
 import { useAction } from "@/shared/composables/useAction";
 

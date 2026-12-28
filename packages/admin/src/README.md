@@ -31,7 +31,10 @@ The Vue admin and the admin bar. Core builds both into its package and serves th
 src/
   App.vue main.ts index.ts router.ts style.css env.d.ts
   admin-bar/
-  shell/                        default.vue, the menus, useMenu.ts, host-page.ts
+  shell/                        default.vue is the layout
+    components/                 the header menus, the content menu, the page title
+    composables/useMenu.ts
+    host-page.ts route-meta.ts
   tests/render.ts
   modules/
     <module>/
@@ -61,10 +64,10 @@ src/
 6. The direction is `shell` → `modules` → `shared` → core. `shared/` MUST NOT import a module.
 7. A module imports another one only along these edges: `documents → media`, `preview → documents`, `backup → documents`, `translations → documents` and `users → auth`.
 8. No barrels, except shadcn's `ui/*/index.ts` and `pane/index.ts`. Import the owning file.
-9. Routes stay in `router.ts`, menu entries in `shell/useMenu.ts`. There is no registration API.
+9. Routes stay in `router.ts`, menu entries in `shell/composables/useMenu.ts`. There is no registration API.
 10. Links to collections, documents and globals go through `collectionPath()`, `documentPath()` and `globalPath()` in `shared/options.ts`.
 
-`oxlint` checks rules 6 and 7 for imports through `@/` (`no-restricted-imports` in `.oxlintrc.json`). A relative import across modules is not caught. One exception is listed there: `settings/views/Settings.vue` reads `useSettings()` from `shell/useMenu.ts`.
+`oxlint` checks rules 6 and 7 for imports through `@/` (`no-restricted-imports` in `.oxlintrc.json`). A relative import across modules is not caught. One exception is listed there: `settings/views/Settings.vue` reads `useSettings()` from `shell/composables/useMenu.ts`.
 
 ## What must not break
 
